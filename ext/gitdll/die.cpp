@@ -1,6 +1,6 @@
 ﻿// TortoiseGit - a Windows shell extension for easy version control
 
-// Copyright (C) 2008-2011, 2013, 2016-2017 - TortoiseGit
+// Copyright (C) 2008-2011, 2013, 2016-2017, 2026 - TortoiseGit
 
 // This program is free software; you can redistribute it and/or
 // modify it under the terms of the GNU General Public License
@@ -17,122 +17,52 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 
-#include <cstdarg>
+// The proxy's error contract. git no longer runs in this process, so there is
+// no die routine, no vc_exit and no close_all here any more: git dies in
+// tgit-gitserver.exe, which reports the message as a FATAL frame, and the proxy
+// rethrows it through Fail() exactly as die_dll used to throw it.
+
 #include <windows.h>
+
+#include <exception>
 #include <string>
-#include <format>
+#include <string_view>
+#include <utility>
 
-using std::operator ""s;
+#include "gitdll_internal.h"
 
-extern "C" int close_all();
+namespace gitdll
+{
 
 namespace
 {
-inline int dyingRecCnt = 0;
-std::string g_last_error_s{};
-
-void reset_dll_state()
-{
-	close_all();
-	dyingRecCnt = 0;
-}
-
-[[noreturn]] [[maybe_unused]] void die(const std::string_view  err, const std::string_view msg = {})
-{
-	g_last_error_s = std::vformat(err, std::make_format_args(msg));
-	reset_dll_state();
-	throw std::exception{ g_last_error_s.c_str() };
-}
-
-[[noreturn]] void die(const std::string_view  err, int code, const std::string_view msg = {})
-{
-	g_last_error_s = std::vformat(err, std::make_format_args(code, msg));
-	reset_dll_state();
-	throw std::exception{ g_last_error_s.c_str() };
-}
+// Per thread: two threads failing at once must not overwrite each other's text.
+thread_local std::string t_lastError;
 } // namespace
 
-void v_print_debug(const std::string_view fmt, const std::format_args args)
+void Fail(std::string message)
 {
-	// Safely formats the arguments into a modern std::string
-	const std::string message = std::vformat(fmt, args);
-
-	// Output directly to the native Windows debug stream
-	OutputDebugStringA(message.c_str());
+	t_lastError = std::move(message);
+	throw std::exception{ t_lastError.c_str() };
 }
 
-void v_print_debug(const std::string_view fmt, va_list params) {
-	v_print_debug(fmt, std::make_format_args(params));
-}
-
-std::string v_format_legacy(const char* fmt, va_list args)
+const std::string& LastError() noexcept
 {
-	// 1. Create a copy to measure the string size without corrupting the original list
-	va_list args_copy;
-	va_copy(args_copy, args);
-	const int length = vsnprintf(nullptr, 0, fmt, args_copy);
-	va_end(args_copy);
-
-	if (length <= 0)
-		return std::string{};
-
-	std::string result(length, '\0');
-	std::ignore = vsnprintf(result.data(), length + 1, fmt, args);
-	return result;
+	return t_lastError;
 }
 
-extern "C"
+void DebugLog(const std::string_view message) noexcept
 {
-
-char* HandOffToC(const std::string& cpp_str) noexcept
-{
-	const auto len = cpp_str.size() + 1;
-	const auto c_buffer = static_cast<char*>(std::malloc(len));
-
-	if (!c_buffer)
-		return nullptr;
-
-	strcpy_s(c_buffer, len, cpp_str.c_str());
-
-	return c_buffer;
+	try
+	{
+		std::string line{ "[gitdll] " };
+		line.append(message);
+		line.push_back('\n');
+		OutputDebugStringA(line.c_str());
+	}
+	catch (...)
+	{
+	}
 }
 
-void print_debug(const std::string_view fmt)
-{
-	const std::string message = "[gitdll] "s + std::string{fmt};
-	OutputDebugStringA(message.c_str());
-}
-
-void handle_error(const char* fmt, const va_list params)
-{
-	const std::string message = "[error] "s + v_format_legacy(fmt, params);
-	print_debug(message);
-}
-
-void handle_warning(const char* fmt, const va_list params)
-{
-	const std::string message = "[warning] "s + v_format_legacy(fmt, params);
-	print_debug(message);
-}
-
-[[noreturn]] void die_dll(const char* err, const va_list params)
-{
-	g_last_error_s = v_format_legacy(err, params);
-	reset_dll_state();
-	throw std::exception{ g_last_error_s.c_str() };
-}
-
-[[noreturn]] void vc_exit(const int code)
-{
-	if (g_last_error_s.empty())
-		die("libgit called \"exit(%d)\".", code);
-
-	const auto msg = g_last_error_s.c_str();
-	die("libgit called \"exit(%d)\". Last error was:\n%s", code, msg);
-}
-
-int die_is_recursing_dll()
-{
-	return dyingRecCnt++;
-}
-}
+} // namespace gitdll

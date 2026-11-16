@@ -1,14 +1,22 @@
-# SHARED, never STATIC: the DLL boundary is what keeps libgit.lib (real git) off
-# every consumer's link line - a consumer that also links git2.lib would get two
-# implementations of odb/refs/packfiles and first-match collisions. A static
-# library would hand its PRIVATE libgit on to whoever links it.
+# gitdll.dll is a proxy (doc\GitServer.md): it keeps every gitdll.h export and
+# forwards the git work over two pipes to tgit-gitserver.exe (ext\gitserver),
+# one server per working copy. It links neither libgit nor zlib - real git lives
+# only in the server - and it includes no git header. The exclude-list verbs,
+# mailmap lookups, commit parsing and git_mkdir run in process, so TortoiseShell
+# (inside explorer.exe) and TGitCache never start a server.
+#
+# Still SHARED: every consumer imports gitdll.dll, and the proxy finds the
+# server beside its own module (GetModuleFileNameW on __ImageBase).
 add_library(gitdll SHARED)
 
 target_sources(gitdll
     PRIVATE
         die.cpp
-        gitdll.c
+        gitdll_proxy.cpp
+        gitdll_exclude.cpp
+        gitdll_internal.h
         gitdll.h
+        gitserver_protocol.h        # shared with tgit-gitserver (plain C), the wire format
         gitdll.rc
         resource.h
 )
@@ -29,31 +37,23 @@ install(TARGETS gitdll
 
 target_include_directories(gitdll
     PRIVATE
-        "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/include/tgit-libgit/compat/poll"
-        "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/include/tgit-libgit/compat/fnmatch"
-        "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/include/tgit-libgit/compat/regex"
-        "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/include/tgit-libgit/compat/win32"
-        "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/include/tgit-libgit/compat/vcbuild/include"
         "${CMAKE_CURRENT_SOURCE_DIR}"
 )
 
 target_compile_definitions(gitdll
     PRIVATE
         GITDLL_EXPORTS
-        MICROSOFT_WINDOWS_WINBASE_H_DEFINE_INTERLOCKED_CPLUSPLUS_OVERLOADS
 )
 
+# kernel32 and advapi32 (pipe DACL: ConvertSidToStringSid,
+# ConvertStringSecurityDescriptorToSecurityDescriptor, GetTokenInformation)
+# are all the proxy needs; wil is header-only from the vcpkg include directory.
 target_link_libraries(gitdll
     PRIVATE
-        ntdll
-        ws2_32
         advapi32
-        user32
-        winhttp
-        rpcrt4
-        gdi32
-        crypt32
-
-        libgit
-        ZLIB::ZLIB
 )
+
+# The proxy is useless without the server it spawns: building anything that
+# links gitdll builds tgit-gitserver.exe too. The root CMakeLists.txt must
+# add_subdirectory(ext/gitserver) (next to ext/gitdll) for this target to exist.
+add_dependencies(gitdll tgit-gitserver)
