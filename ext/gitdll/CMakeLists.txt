@@ -45,6 +45,17 @@ target_compile_definitions(gitdll
         GITDLL_EXPORTS
 )
 
+# Every export is extern "C" and throws std::exception (the gitdll.h contract).
+# Under the default /EHsc the compiler assumes extern "C" functions never throw
+# and drops their unwind code, so a throw from git_init() skipped the round-trip
+# lock's destructor: the mutex stayed owned and the next call reported a
+# re-entrant call (doc\GitServer.md, open question 5). /EHc- keeps /EHs and
+# drops only that assumption. Consumers still compile with /EHsc.
+target_compile_options(gitdll
+    PRIVATE
+        /EHc-
+)
+
 # kernel32 and advapi32 (pipe DACL: ConvertSidToStringSid,
 # ConvertStringSecurityDescriptorToSecurityDescriptor, GetTokenInformation)
 # are all the proxy needs; wil is header-only from the vcpkg include directory.
