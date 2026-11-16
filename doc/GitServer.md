@@ -315,10 +315,13 @@ config slot
   process, a `git_init` on the same repository left another thread's walk
   running; restarting at once would end it with -11, which both walkers show
   as an error (`ForceReInitDll` from `CLogDataVector::ParserFromLog` while
-  LogThread loads). The deferring caller is served by the old server, so it
-  may see refs and decorations as they were when that server loaded them -
-  as the second cursor already does on a server whose decorations are loaded
-  (LOG_OPEN's RESTART rule).
+  LogThread loads). The deferring caller is served by the old server. Refs
+  are still fresh (LOG_OPEN resets the ref store per open), but a
+  `--simplify-by-decoration` open on a server whose decorations are loaded
+  gets LOG_OPEN's ERROR ("close the other log first") while the other cursor
+  is live, where the immediate restart would have served it by ending the
+  other walk. Its config (and anything else INIT cached) is the old
+  server's until the deferred restart.
 - **Process exit.** The proxy does no I/O in `DllMain` or static destructors.
   The OS closes the proxy's pipe ends; an idle server reads EOF and exits
   normally. A busy server learns of it from the parent watch (below).
@@ -962,9 +965,12 @@ differently under an upper-case fold).
    `RepositoryFixtures` TearDown. No existing export changes. It is its own
    commit so it can be dropped if the ABI should not widen. Not addressed:
    TortoiseGit's own remove/rename of a working copy its server is bound to;
-   those paths would call it the same way. The standalone `libgit` tests that
-   leave the test process's cwd inside their temp dir pin it themselves,
-   proxy or not. (The config slot runs in the exe's directory and pins no WC.)
+   those paths would call it the same way. A full run still leaves 7 roots
+   (was 37): 5 come from the standalone `libgit.*` tests (reproduced with
+   `--gtest_filter=libgit.*`), which leave the test process's cwd inside
+   their temp dir and do not stop their server; the cause of the other 2 is
+   not established. (The config slot runs in the exe's directory and pins no
+   WC.)
 3. *Resolved.* Verbs before any `git_init`: config verbs go to the config
    slot (as in-process, they saw no local config then);
    `git_default_notes_ref` never throws ("Which server answers"); repo verbs
