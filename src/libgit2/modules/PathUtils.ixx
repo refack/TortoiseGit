@@ -7,7 +7,6 @@
 
 export module PathUtils;
 import std;
-import gsl;
 import wil;
 import str_utils;
 import RIAA;

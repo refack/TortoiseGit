@@ -139,14 +139,14 @@ void CGitStatusCache::Create()
 exit:
 	DeleteFile(path2);
 	m_pInstance->watcher.ClearInfoMap();
-	TracePrintf(__FUNCTION__ ": cache loaded from disk successfully!\n");
+	TracePrintf(__FUNCTION__ L": cache loaded from disk successfully!\n");
 	return;
 error:
 	DeleteFile(path2);
 	m_pInstance->watcher.ClearInfoMap();
 	Destroy();
 	m_pInstance = new CGitStatusCache;
-	TracePrintf(__FUNCTION__ ": cache not loaded from disk\n");
+	TracePrintf(__FUNCTION__ L": cache not loaded from disk\n");
 }
 
 bool CGitStatusCache::SaveCache()

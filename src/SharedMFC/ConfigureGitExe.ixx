@@ -7,7 +7,6 @@ module;
 
 export module ConfigureGitExe;
 import std;
-import gsl;
 import wil;
 import str_utils;
 import git_h;

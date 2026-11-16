@@ -45,7 +45,7 @@ void CFolderCrawler::Stop()
 	{
 		SetEvent(m_hTerminationEvent);
 		if (m_hThread.IsValid() && WaitForSingleObject(m_hThread, 4000) != WAIT_OBJECT_0)
-			TracePrintf(__FUNCTION__ ": Error terminating crawler thread\n");
+			TracePrintf(__FUNCTION__ L": Error terminating crawler thread\n");
 	}
 	m_hThread.CloseHandle();
 	m_hTerminationEvent.CloseHandle();

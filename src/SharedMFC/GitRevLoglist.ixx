@@ -532,7 +532,7 @@ public:
 					m_shallowAnchors.insert(hash);
 				}
 			} catch (CFileException* pE) {
-				tgit::DebugOutput::TracePrintf(__FUNCTION__ ": CFileException loading shallow file commits list\n");
+				tgit::DebugOutput::TracePrintf(__FUNCTION__ L": CFileException loading shallow file commits list\n");
 				pE->Delete();
 			}
 		}
@@ -806,7 +806,7 @@ public:
 				constexpr LARGE_INTEGER start{};
 				SetFilePointerEx(m_DataFile, start, &offset, FILE_CURRENT);
 				if (SaveOneItem(val, offset)) {
-					tgit::DebugOutput::TracePrintf(__FUNCTION__ ": Save one item error\n");
+					tgit::DebugOutput::TracePrintf(__FUNCTION__ L": Save one item error\n");
 					if (!SetFilePointerEx(m_DataFile, offset, &offset, FILE_BEGIN))
 						break;
 					continue;

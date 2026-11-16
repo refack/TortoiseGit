@@ -3953,7 +3953,7 @@ TEST_P(CGitWorkingTreeChangesWithEmptyRepositoryFixture, GetWorkingTreeChanges)
 	EXPECT_EQ(CTGitPath::StagingStatus::TotallyStaged, list[1].m_stagingStatus);
 }
 
-static int DoSubmodule(const wil::ArgvData& cmd, CGit& git, const fs::path& submoduleDir, std::string& output)
+static int DoSubmodule(const til::ArgvData& cmd, CGit& git, const fs::path& submoduleDir, std::string& output)
 {
 	output.clear();
 	const fs::path old = git.m_CurrentDir;
@@ -4851,9 +4851,9 @@ TEST(CGit, QuoteParameter_Cygwin)
 	QuoteParameter_Msys2Cygwin();
 }
 
-// SerializeArgv moved onto wil::ArgvData and takes the msys/cygwin switch explicitly;
+// SerializeArgv moved onto til::ArgvData and takes the msys/cygwin switch explicitly;
 // these tests flip GitCall's flags and expect the serialization to follow them.
-static std::wstring SerializeArgv(const wil::ArgvData& argv)
+static std::wstring SerializeArgv(const til::ArgvData& argv)
 {
 	return argv.SerializeArgv(GitCall::has_weird_paths());
 }

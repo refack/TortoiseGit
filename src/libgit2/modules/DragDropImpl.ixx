@@ -7,7 +7,6 @@
 export module DragDrop;
 import std;
 import wil;
-import gsl;
 
 import str_utils;
 

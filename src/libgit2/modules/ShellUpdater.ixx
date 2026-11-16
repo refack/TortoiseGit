@@ -94,7 +94,7 @@ void CShellUpdater::Flush()
 	if (m_pathsForUpdating.IsEmpty())
 		return;
 
-	tgit::DebugOutput::TracePrintf(__FUNCTION__ ": Flushing shell update list\n");
+	tgit::DebugOutput::TracePrintf(__FUNCTION__ L": Flushing shell update list\n");
 
 	UpdateShell();
 	m_pathsForUpdating.Clear();
@@ -103,7 +103,7 @@ void CShellUpdater::Flush()
 void CShellUpdater::UpdateShell()
 {
 	// Tell the shell extension to purge its cache
-	tgit::DebugOutput::TracePrintf(__FUNCTION__ ": Setting cache invalidation event %I64u\n", GetTickCount64());
+	tgit::DebugOutput::TracePrintf(__FUNCTION__ L": Setting cache invalidation event %I64u\n", GetTickCount64());
 	SetEvent(m_hInvalidationEvent);
 
 	// We use the SVN 'notify' call-back to add items to the list
@@ -136,7 +136,7 @@ void CShellUpdater::UpdateShell()
 			nullptr, // don't set maximum bytes
 			nullptr)) // don't set maximum time
 	{
-		tgit::DebugOutput::TracePrintf(__FUNCTION__ ": SetNamedPipeHandleState failed\n");
+		tgit::DebugOutput::TracePrintf(__FUNCTION__ L": SetNamedPipeHandleState failed\n");
 		return;
 	}
 

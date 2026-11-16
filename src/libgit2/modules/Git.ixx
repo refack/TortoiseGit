@@ -29,7 +29,6 @@ export module git_h;
 import std;
 
 import wil;		// qualified at every use; no using-directive
-import gsl;
 import DebugOutput;
 import GitHash;
 import PathUtils;
@@ -40,8 +39,6 @@ import libgit2;
 import Registry;
 import ShellEnvironment;
 export import GitCall;	// CGitCall, the TGIT_GIT_* codes and G_OK/GFail are part of git_h's surface
-
-using namespace std::literals;
 
 using TGitHash::CGitHash;
 using namespace tgit;
@@ -71,6 +68,8 @@ constexpr auto scope_flag(const CONFIG_TYPE t) {
 export namespace TGitH {
 
 namespace fs = std::filesystem;
+using namespace wil::literals;
+
 
 using ::CONFIG_TYPE;
 
@@ -108,7 +107,7 @@ struct TGitRef {
 // A list of *commands*, each one an argv vector. Named because the distinction
 // was previously invisible: CProgressDlg's list of whole command lines was also
 // spelled as a single argv, one alias away from a single command's arguments.
-using ARGV_VECTOR = std::vector<wil::ArgvData>;
+using ARGV_VECTOR = std::vector<til::ArgvData>;
 using MAP_HASH_NAME = std::unordered_map<CGitHash, std::vector<std::wstring>>;
 using REF_VECTOR = std::vector<TGitRef>;
 
@@ -128,15 +127,15 @@ constexpr unsigned ConvertVersionToInt(const unsigned major, const unsigned mino
 
 // Value names under HKCU\Registry::TortoiseGitKey. Arrays, not views: they go
 // straight to the registry API, so they are NUL-terminated by construction.
-constexpr auto REG_MSYSGIT_PATH = L"MSysGit"sv;
-constexpr auto REG_SYSTEM_GITCONFIGPATH = L"SystemConfig"sv;
-constexpr auto REG_MSYSGIT_EXTRA_PATH = L"MSysGitExtra"sv;
+constexpr auto REG_MSYSGIT_PATH = L"MSysGit"_zv;
+constexpr auto REG_SYSTEM_GITCONFIGPATH = L"SystemConfig"_zv;
+constexpr auto REG_MSYSGIT_EXTRA_PATH = L"MSysGitExtra"_zv;
 
 // The REG_SOFTWARE_ROOT / REG_SOFTWARE32_ROOT / REG_UNINSTALL_TGIT_SUBKEY macros
 // spelled these by literal concatenation; the bytes are the same.
-constexpr auto UNINSTALL_REG_VALUE = L"InstallLocation"sv;
-constexpr auto UNINSTALL_REG_SUBKEY = LR"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Git_is1)"sv;
-constexpr auto UNINSTALL_RGSK_WOW64 = LR"(SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Git_is1)"sv;
+constexpr auto UNINSTALL_REG_VALUE = L"InstallLocation"_zv;
+constexpr auto UNINSTALL_REG_SUBKEY = LR"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Git_is1)"_zv;
+constexpr auto UNINSTALL_RGSK_WOW64 = LR"(SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Git_is1)"_zv;
 
 
 
@@ -336,12 +335,12 @@ CStringW UnescapeGitQuotePath(const std::wstring_view s) {
 
 /// What CAutoRepository(std::wstring_view) / Open(std::wstring_view) did: the one
 /// place a wide repository path is encoded for libgit2 - UTF-8, through
-/// StdGetUTF8 - and then opened through wil::OpenGitRepository, which latches the
+/// StdGetUTF8 - and then opened through til::OpenGitRepository, which latches the
 /// object format. A caller holding a wide path uses this, never its own narrow
 /// conversion (CStringA(path) would be the ACP). Check the result with (bool) /
 /// is_valid(): empty on failure, and git_error_last() says why.
 wil::unique_git_repository OpenGitRepository(const std::wstring_view gitDir) {
-	return wil::OpenGitRepository(CUnicodeUtils::StdGetUTF8(gitDir).c_str());
+	return til::OpenGitRepository(str::WStringToUTF8(gitDir));
 }
 
 
@@ -719,12 +718,12 @@ fs::path GetGitGlobalXDGConfig() {
  */
 fs::path GetGitSystemConfig() {
 	static constexpr std::array<std::array<std::wstring_view, 2>, 6> knownSuffixes{{
-		{ L"mingw64"sv, L"bin"sv },
-		{ L"mingw32"sv, L"bin"sv },
-		{ L"clangarm64"sv, L"bin"sv },
-		{ L"usr"sv, L"bin"sv },
-		{ L"cmd"sv, {} },
-		{ L"bin"sv, {} },
+		{ L"mingw64"_zv, L"bin"_zv },
+		{ L"mingw32"_zv, L"bin"_zv },
+		{ L"clangarm64"_zv, L"bin"_zv },
+		{ L"usr"_zv, L"bin"_zv },
+		{ L"cmd"_zv, {} },
+		{ L"bin"_zv, {} },
 	}};
 
 	std::vector<fs::path> parts{ ms_LastMsysGitDir.begin(), ms_LastMsysGitDir.end() };
@@ -848,12 +847,12 @@ public:
 
 
 	/// the most common signature
-	static int Run(const wil::ArgvData& argv, std::string* out = nullptr, std::string* err = nullptr) {
+	static int Run(const til::ArgvData& argv, std::string* out = nullptr, std::string* err = nullptr) {
 		CGitCall call{ argv.SerializeArgv(has_weird_paths()), out, err };
 		return GitCall::Run(call);
 	}
 
-	static int Run(const wil::ArgvData& argv, wstr::CString* out = nullptr, wstr::CString* err = nullptr) { // NOLINT(*-non-const-parameter)
+	static int Run(const til::ArgvData& argv, wstr::CString* out = nullptr, wstr::CString* err = nullptr) { // NOLINT(*-non-const-parameter)
 		auto sOut = std::string{};
 		auto sErr = std::string{};
 		CGitCall call{ argv.SerializeArgv(has_weird_paths()), &sOut, &sErr };
@@ -928,13 +927,13 @@ public:
 	}
 
 
-	static int git_open_diff_ex(GIT_DIFF* diff, const wil::ArgvData& argv) {
+	static int git_open_diff_ex(GIT_DIFF* diff, const til::ArgvData& argv) {
 		auto&& temp = argv.utf8();
 		return git_open_diff(diff, temp.argc(), temp.argv());
 	}
 
 
-	static int git_open_log_ex(GIT_DIFF* m_DllGitLog, wil::ArgvData& argv) {
+	static int git_open_log_ex(GIT_DIFF* m_DllGitLog, til::ArgvData& argv) {
 		auto&& temp = argv.utf8();
 		return git_open_log(m_DllGitLog, temp.argc(), temp.argv());
 	}
@@ -950,7 +949,7 @@ public:
 		// cf. GitRevLoglist::SafeFetchFullInfo
 		static const std::string cParameter = std::format("-C{}%", ms_iSimilarityIndexThreshold);
 		static const std::string mParameter = std::format("-M{}%", ms_iSimilarityIndexThreshold);
-		const wil::ArgvData argv = { ""s, cParameter, mParameter, "-r"s };
+		const til::ArgvData argv = { ""s, cParameter, mParameter, "-r"s };
 		git_open_diff_ex(&m_GitDiff, argv);
 		return m_GitDiff;
 	}
@@ -962,7 +961,7 @@ public:
 #endif
 		if (m_GitSimpleListDiff)
 			return m_GitSimpleListDiff;
-		const wil::ArgvData argv = { "", "-r" };
+		const til::ArgvData argv = { "", "-r" };
 		git_open_diff_ex(&m_GitSimpleListDiff, argv);
 		return m_GitSimpleListDiff;
 	}
@@ -978,8 +977,8 @@ public:
 	static void SetGit2CertificateCheckCertificate(const git_transport_certificate_check_cb& callback) { g_Git2CheckCertificateCallback = callback; }
 
 	wil::unique_git_repository GetGitRepository() const {
-		// Through wil::OpenGitRepository, the chokepoint that latches the object format.
-		return wil::OpenGitRepository(TGitPath::ToGitPathA(m_CurrentDir.native()).c_str());
+		// Through til::OpenGitRepository, the chokepoint that latches the object format.
+		return til::OpenGitRepository(TGitPath::ToGitPathA(m_CurrentDir.native()).c_str());
 	}
 
 	std::expected<std::wstring, int> DescribeCommit(const CGitHash& hash) const;
@@ -1078,7 +1077,7 @@ public:
 			}
 		}
 
-		wil::ArgvData argv{ L"git.exe", L"config" };
+		til::ArgvData argv{ L"git.exe", L"config" };
 		// CONFIG_LOCAL (and XDG) pass no scope flag, as before: an empty argv element
 		// would reach git as a real empty argument.
 		if (type == CONFIG_GLOBAL)
@@ -1090,14 +1089,14 @@ public:
 		argv << L"--end-of-options";
 		argv << str::StringView{ key };
 		if (value)
-			argv << str::StringView{ *value };
+			argv << str::as_view(*value);
 
 		std::wstring out;
 		std::wstring err;
 		auto&& ret = GitCall::Run(argv, &out, &err);
-		Trace(L"{}({}): git config for {}: {}\n", til::UTF8ToWString(where.file_name()), where.line(), key, out);
+		Trace(L"{}({}): git config for {}: {}\n", str::UTF8ToWString(where.file_name()), where.line(), key, out);
 		if (ret) {
-			Trace(L"{}: git config for {} failed:\n\t{}", til::UTF8ToWString(where.function_name()), key, err);
+			Trace(L"{}: git config for {} failed:\n\t{}", str::UTF8ToWString(where.function_name()), key, err);
 			return GFail;
 		}
 		return G_OK;
@@ -1240,7 +1239,6 @@ public:
 		return tempBranchName;
 	}
 
-	static wil::ArgvData GetLogCmd(CStringW range, const TGitPath::CTGitPath* path, int InfoMask, const CFilterData* filter, int logOrderBy);
 	int GetHash(CGitHash& hash, const std::wstring& friendname) const;
 	/// A CStringW - the MFC UI's. Constrained, so a literal still binds the std one.
 	template <tgit::str::IsATLCStringDuck TStr>
@@ -1602,55 +1600,53 @@ namespace details {
 
 	auto GetUnifiedDiffCmd(
 		const CTGitPath& path,
-        const CStringW& rev1,
-        const CStringW& rev2,
+        const wil::zwstring_view z_rev1,
+        const wil::zwstring_view z_rev2,
         const bool bMerge,
         const bool bCombine,
         int diffContext,
         const bool bNoPrefix = false
     ) {
-		wil::ArgvData argv{ L"git.exe" };
+		const auto rev1 = std::wstring{z_rev1};
+		const auto rev2 = std::wstring{z_rev2};
+		til::ArgvData argv{ L"git.exe" };
 		// rev2 is tested first, so a call with *both* revs set to the working copy
 		// diffs rev1 forwards. That is what the format strings did; note that
 		// GetCommitDiffList above tests rev1 first and so resolves the same case the
 		// other way round. Neither is obviously right, and neither is changed here.
-		if (rev2 == tgit::invarients::ZeroRevSV().data() || rev1 == tgit::invarients::ZeroRevSV().data()) {
-			const bool reverse = rev2 != tgit::invarients::ZeroRevSV().data();
-			argv.emplace_back(L"diff");
+		if (rev2 == tgit::invarients::ZeroRevSV() || rev1 == tgit::invarients::ZeroRevSV()) {
+			const bool reverse = rev2 != tgit::invarients::ZeroRevSV();
+			argv << L"diff";
 			if (reverse)
-				argv.emplace_back(L"-R");
-			argv.emplace_back(L"--stat");
+				argv << L"-R";
+			argv << L"--stat";
 			if (bNoPrefix)
-				argv.emplace_back(L"--no-prefix");
-			argv.emplace_back(L"-p");
-			argv.emplace_back(L"--end-of-options");
-			argv.emplace_back(std::wstring(reverse ? rev2 : rev1));
+				argv << L"--no-prefix";
+			argv.push_range({L"-p", L"--end-of-options", reverse ? rev2 : rev1});
 		} else {
-			argv.emplace_back(L"diff-tree");
-			argv.emplace_back(L"-r");
-			argv.emplace_back(L"-p");
+			argv << L"diff-tree" << L"-r" << L"-p";
 			if (bMerge)
-				argv.emplace_back(L"-m");
+				argv << L"-m";
 			if (bCombine)
-				argv.emplace_back(L"-c");
+				argv << L"-c";
 			if (diffContext >= 0)
-				argv.emplace_back(std::format(L"--unified={}", diffContext));
-			argv.emplace_back(L"--stat");
+				argv << std::format(L"--unified={}", diffContext);
+			argv << L"--stat";
 			if (bNoPrefix)
-				argv.emplace_back(L"--no-prefix");
-			argv.emplace_back(L"--end-of-options");
+				argv << L"--no-prefix";
+			argv << L"--end-of-options";
 			// An empty rev used to interpolate as nothing at all. As an argv element
 			// it would be a real empty argument, so it has to be skipped instead.
-			if (!rev1.IsEmpty())
-				argv.emplace_back(std::wstring(rev1));
-			if (!rev2.IsEmpty())
-				argv.emplace_back(std::wstring(rev2));
+			if (!rev1.empty())
+				argv << rev1;
+			if (!rev2.empty())
+				argv << rev2;
 		}
 
 		// put the terminator anyway so others can append
-		argv.emplace_back(L"--");
+		argv << L"--";
 		if (!path.IsEmpty())
-			argv.emplace_back(path.GetWString());
+			argv << path.GetWString();
 
 		return argv;
 	}
@@ -1660,7 +1656,7 @@ namespace details {
 	/// nullopt when ref does not start with prefix. An empty short name is still a
 	/// match - "refs/stash" under "refs/stash" - which an empty Str could not say.
 	std::optional<Str> GetShortName(const str::StringView<Str> ref, const str::StringView<Str> prefix) {
-		constexpr auto weird_tail = L"^{}"sv;
+		constexpr auto weird_tail = L"^{}"_zv;
 		if (ref.starts_with(prefix)) {
 			auto shortname = ref.substr(prefix.length());
 			if (shortname.ends_with(weird_tail))
@@ -1908,12 +1904,12 @@ namespace details {
 
 		// First non-empty InstallLocation wins: per-user install, then machine, then 32-bit machine.
 		const auto candidates = std::array<std::pair<HKEY, std::wstring_view>, 3>{
-			std::pair{ HKEY_CURRENT_USER, UNINSTALL_REG_SUBKEY.data() },
-			std::pair{ HKEY_LOCAL_MACHINE, UNINSTALL_REG_SUBKEY.data() },
-			std::pair{ HKEY_LOCAL_MACHINE, UNINSTALL_RGSK_WOW64.data() },
+			std::pair{ HKEY_CURRENT_USER, UNINSTALL_REG_SUBKEY },
+			std::pair{ HKEY_LOCAL_MACHINE, UNINSTALL_REG_SUBKEY },
+			std::pair{ HKEY_LOCAL_MACHINE, UNINSTALL_RGSK_WOW64 },
 		};
 		for (const auto& [root, key] : candidates) {
-			sMsysGitPath = wil::reg::try_get_string(root, key.data(), UNINSTALL_REG_VALUE.data()).value_or(std::wstring{}).c_str();
+			sMsysGitPath = wil::reg::try_get_string(root, key, UNINSTALL_REG_VALUE).value_or(std::wstring{});
 			if (!sMsysGitPath.empty())
 				break;
 		}
@@ -1946,12 +1942,12 @@ namespace details {
 		// first, search PATH if git/bin directory is already present
 		if (FindGitPath()) {
 			Trace(__FUNCTION__ L": FindGitPath() => {}\n", ms_LastMsysGitDir);
-			std::ignore = wil::reg::set_tgit_string(REG_MSYSGIT_PATH, ms_LastMsysGitDir.wstring());
+			std::ignore = wil::reg::set_tgit_user_string(REG_MSYSGIT_PATH, ms_LastMsysGitDir.wstring());
 			return true;
 		}
 
 		if (const auto ms_LastMsysGitDir = FindGitForWindows(); ms_LastMsysGitDir.empty()) {
-			std::ignore = wil::reg::set_tgit_string(REG_MSYSGIT_PATH, ms_LastMsysGitDir.wstring());
+			std::ignore = wil::reg::set_tgit_user_string(REG_MSYSGIT_PATH, ms_LastMsysGitDir.wstring());
 			return true;
 		}
 
@@ -2089,7 +2085,7 @@ std::wstring CGit::ReadConfigValue(const CStringW& name, const CStringW& def_, c
 
 		return CUnicodeUtils::StdGetUnicode(str::StringView{ value });
 	} else {
-		wil::ArgvData argv{ L"git.exe", L"config" };
+		til::ArgvData argv{ L"git.exe", L"config" };
 		if (canonicalizeBool) argv << L"--bool";
 		argv << L"--end-of-options" << str::StringView{ name };
 
@@ -2221,7 +2217,7 @@ int CGit::GetCurrentBranchFromFile(const fs::path& projectRoot, CStringW& branch
 		return GFail;
 	const std::string_view headLine = StringUtils::TrimRight(line);     // " \r\n\t"
 
-	if (constexpr auto pfx = "ref: refs/heads/"sv; headLine.starts_with(pfx)) {
+	if (constexpr auto pfx = "ref: refs/heads/"_zv; headLine.starts_with(pfx)) {
 		const auto in_str = headLine.substr(pfx.size());
 		// On a branch. It might not exist, but HEAD looks good enough.
 		branchOut = CUnicodeUtils::GetUnicode<CStringW>(in_str);
@@ -2241,74 +2237,70 @@ int CGit::GetCurrentBranchFromFile(const fs::path& projectRoot, CStringW& branch
 }
 
 
-wil::ArgvData CGit::GetLogCmd(CStringW range, const CTGitPath* path, const int mask, const CFilterData* Filter, const int logOrderBy) {
-	wil::ArgvData params;
+// TODO: Maybe Delete
+til::ArgvData GetLogCmd(CStringW range, const CTGitPath* path, const std::uint64_t mask, const CFilterData* Filter, const int logOrderBy) {
+	til::ArgvData params;
 
-	params.emplace_back(L"-z");
+	params << L"-z";
 
 	if (mask & LOG_INFO_STAT)
-		params.emplace_back(L"--numstat");
+		params << L"--numstat";
 	if (mask & LOG_INFO_FILESTATE)
-		params.emplace_back(L"--raw");
+		params << L"--raw";
 
 	if (mask & LOG_INFO_BOUNDARY) {
-		params.emplace_back(L"--left-right");
-		params.emplace_back(L"--boundary");
+		params.push_range({ L"--left-right", L"--boundary" });
 	}
 
 	if (mask & TGitH::LOG_INFO_ALL_BRANCH) {
-		params.emplace_back(L"--all");
+		params << L"--all";
 		if ((mask & LOG_INFO_ALWAYS_APPLY_RANGE) == 0)
 			range.Empty();
 	}
 
 	if (mask & TGitH::LOG_INFO_BASIC_REFS) {
-		params.emplace_back(L"--branches");
-		params.emplace_back(L"--tags");
-		params.emplace_back(L"--remotes");
-		params.emplace_back(L"--glob=stas[h]"); // require at least one glob operator
-		params.emplace_back(L"--glob=bisect");
+		params.push_range({ L"--branches", L"--tags", L"--remotes", L"--glob=stas[h]" /* require at least one glob operator */, L"--glob=bisect"});
 		if ((mask & LOG_INFO_ALWAYS_APPLY_RANGE) == 0)
 			range.Empty();
 	}
 
 	if (mask & TGitH::LOG_INFO_LOCAL_BRANCHES) {
-		params.emplace_back(L"--branches");
+		params << L"--branches";
 		if ((mask & LOG_INFO_ALWAYS_APPLY_RANGE) == 0)
 			range.Empty();
 	}
 
 	if (mask & TGitH::LOG_INFO_DETECT_COPYRENAME)
-		params.emplace_back(std::format(L"-C{}%", ms_iSimilarityIndexThreshold));
+		params << std::format(L"-C{}%", ms_iSimilarityIndexThreshold);
 
 	if (mask & TGitH::LOG_INFO_DETECT_RENAME)
-		params.emplace_back(std::format(L"-M{}%", ms_iSimilarityIndexThreshold));
+		params << std::format(L"-M{}%", ms_iSimilarityIndexThreshold);
 
 	if (mask & TGitH::LOG_INFO_FIRST_PARENT)
-		params.emplace_back(L"--first-parent");
+		params << L"--first-parent";
 
 	if (mask & TGitH::LOG_INFO_NO_MERGE)
-		params.emplace_back(L"--no-merges");
+		params << L"--no-merges";
 
 	if (mask & TGitH::LOG_INFO_FULL_HISTORY)
-		params.emplace_back(L"--full-history");
+		params << L"--full-history";
 	else
-		params.emplace_back(L"--parents"); // cf. issue #3728
+		params << L"--parents"; // cf. issue #3728
 
 	if (mask & TGitH::LOG_INFO_FOLLOW)
-		params.emplace_back(L"--follow");
+		params << L"--follow";
 
 	if (mask & TGitH::LOG_INFO_SHOW_MERGEDFILE)
-		params.emplace_back(L"-c");
+		params << L"-c";
 
 	if (mask & TGitH::LOG_INFO_FULL_DIFF)
-		params.emplace_back(L"--full-diff");
+		params << L"--full-diff";
 
 	if (mask & TGitH::LOG_INFO_SIMPILFY_BY_DECORATION)
-		params.emplace_back(L"--simplify-by-decoration");
+		params << L"--simplify-by-decoration";
 
 	if (mask & TGitH::LOG_INFO_SPARSE)
-		params.emplace_back(L"--sparse");
+		params << L"--sparse";
 
 	if (Filter) {
 		auto from = Filter->m_From;
@@ -2334,22 +2326,22 @@ wil::ArgvData CGit::GetLogCmd(CStringW range, const CTGitPath* path, const int m
 			from = midnight.time_since_epoch().count() - (Filter->m_NumberOfLogs * substract.count());
 		}
 		if (Filter->m_NumberOfLogsScale == CFilterData::SHOW_LAST_N_COMMITS)
-			params.emplace_back(std::format(L"-n{}", Filter->m_NumberOfLogs));
+			params << std::format(L"-n{}", Filter->m_NumberOfLogs);
 		else if (Filter->m_NumberOfLogsScale >= CFilterData::SHOW_LAST_SEL_DATE && from > 0)
-			params.emplace_back(std::format(L"--max-age={}", from));
+			params << std::format(L"--max-age={}", from);
 	}
 
 	if (Filter && (Filter->m_To != -1))
-		params.emplace_back(std::format(L"--min-age={}", Filter->m_To));
+		params << std::format(L"--min-age={}", Filter->m_To);
 
 	if (logOrderBy == LOG_ORDER_TOPOORDER || (mask & TGitH::LOG_ORDER_TOPOORDER))
-		params.emplace_back(L"--topo-order");
+		params << L"--topo-order";
 	else if (logOrderBy == LOG_ORDER_DATEORDER)
-		params.emplace_back(L"--date-order");
+		params << L"--date-order";
 	else if (logOrderBy == LOG_ORDER_AUTHORDATEORDER)
-		params.emplace_back(L"--author-date-order");
+		params << L"--author-date-order";
 
-	params.emplace_back(L"--end-of-options");
+	params << L"--end-of-options";
 
 	if (!range.IsEmpty()) {
 		const int len = range.GetLength();
@@ -2365,14 +2357,14 @@ wil::ArgvData CGit::GetLogCmd(CStringW range, const CTGitPath* path, const int m
 			while (i < len && !iswspace(data[i]))
 				++i;
 			if (start < i)
-				params.emplace_back(std::wstring_view(data + start, i - start));
+				params << std::wstring_view(data + start, i - start);
 		}
 	}
 
-	params.emplace_back(L"--");
+	params << L"--";
 
 	if (path)
-		params.emplace_back(path->GetWString());
+		params << path->GetWString();
 
 	return params;
 }
@@ -2543,28 +2535,24 @@ int CGit::GetCommitDiffList(
 	if (ignoreBlankLines)
 		ignore.emplace_back(L"--ignore-blank-lines");
 
-	const bool rev1IsWorkingCopy = rev1 == tgit::invarients::ZeroRevSV().data();
-	const bool rev2IsWorkingCopy = rev2 == tgit::invarients::ZeroRevSV().data();
+	const bool rev1IsWorkingCopy = rev1 == tgit::invarients::ZeroRevSV();
+	const bool rev2IsWorkingCopy = rev2 == tgit::invarients::ZeroRevSV();
 	const bool againstWorkingCopy = rev1IsWorkingCopy || rev2IsWorkingCopy;
 
-	wil::ArgvData argv{ L"git.exe", againstWorkingCopy ? L"diff" : L"diff-tree", L"-r" };
+	til::ArgvData argv{ L"git.exe", againstWorkingCopy ? L"diff" : L"diff-tree", L"-r" };
 	if (againstWorkingCopy && !rev1IsWorkingCopy)
-		argv.emplace_back(L"-R");
-	argv.emplace_back(L"--raw");
-	argv.emplace_back(std::format(L"-C{}%", ms_iSimilarityIndexThreshold));
-	argv.emplace_back(std::format(L"-M{}%", ms_iSimilarityIndexThreshold));
-	argv.emplace_back(L"--numstat");
-	argv.emplace_back(L"-z");
+		argv << L"-R";
+	argv.push_range({L"--raw", std::format(L"-C{}%", ms_iSimilarityIndexThreshold), std::format(L"-M{}%", ms_iSimilarityIndexThreshold), L"--numstat", L"-z"});
 	for (const auto& arg : ignore)
-		argv.emplace_back(arg);
-	argv.emplace_back(L"--end-of-options");
+		argv << arg;
+	argv << L"--end-of-options";
 	if (againstWorkingCopy) {
-		argv.emplace_back(std::wstring(rev1IsWorkingCopy ? rev2 : rev1));
+		argv << rev1IsWorkingCopy ? rev2 : rev1;
 	} else {
-		argv.emplace_back(std::wstring(rev2));
-		argv.emplace_back(std::wstring(rev1));
+		argv << rev2;
+		argv << rev1;
 	}
-	argv.emplace_back(L"--");
+	argv << L"--";
 
 	// CStringW& error
 	std::wstring out;
@@ -2629,7 +2617,7 @@ bool CGit::IsBranchTagNameUnique(const std::wstring& name) const {
 		return ret;
 	} else {
 		int refCnt = 0;
-		const auto argv = wil::ArgvData{ L"git.exe", L"show-ref", L"--tags", L"--heads", L"--", branch, tag};
+		const auto argv = til::ArgvData{ L"git.exe", L"show-ref", L"--tags", L"--heads", L"--", branch, tag};
 		RunReceiver(
 			argv,
 			[&](const std::string_view lineA) {
@@ -2659,8 +2647,8 @@ bool CGit::BranchTagExists(const CStringW& name, const bool isBranch /*= true*/)
 	// else
 	// Note that both refs are always passed, whichever of --heads/--tags is
 	// asked for; that predates the argv rewrite and is left as it was.
-	const std::vector<std::wstring> argv{ L"git.exe", L"show-ref", isBranch ? L"--heads" : L"--tags", L"--", str::StringView(L"refs/heads/" + name).data(),
-	                                      str::StringView(L"refs/tags/" + name).data(), };
+	const std::vector<std::wstring> argv{ L"git.exe", L"show-ref", isBranch ? L"--heads" : L"--tags", L"--", str::StringView(L"refs/heads/" + name),
+	                                      str::StringView(L"refs/tags/" + name), };
 
 	CStringW output;
 	if (!GitCall::Run(argv, &output, nullptr, CP_UTF8)) {
@@ -2757,7 +2745,7 @@ int CGit::GetBranchList(std::vector<std::wstring>& list, int* current, const BRA
 		}
 	}
 	else {
-		wil::ArgvData argv{ L"git.exe", L"branch", L"--no-color" };
+		til::ArgvData argv{ L"git.exe", L"branch", L"--no-color" };
 
 		if ((type & BRANCH_ALL) == BRANCH_ALL)
 			argv << L"-a";
@@ -2975,7 +2963,7 @@ int CGit::GetRemoteRefs(const CStringW& remote, REF_VECTOR& list, const bool inc
 			});
 		}
 	} else {
-		const wil::ArgvData argv{
+		const til::ArgvData argv{
 			L"git.exe",
 			L"ls-remote",
 			(includeTags && !includeBranches) ? L"-t" : L"--refs",
@@ -3215,7 +3203,7 @@ bool CGit::CheckMsysGitDir(const bool bFallback) {
 
 	{
 		auto msysGitDir = (ms_LastMsysGitDir / L"..").lexically_normal();
-		for (const auto sub : { L"mingw64"sv, L"mingw32"sv, {} }) {
+		for (const auto sub : { L"mingw64"_zv, L"mingw32"_zv, {} }) {
 			if (fs::is_directory(msysGitDir / sub / L"etc")) {
 				msysGitDir /= sub;
 				break;
@@ -3230,7 +3218,7 @@ bool CGit::CheckMsysGitDir(const bool bFallback) {
 		const auto systemConfigOwner = GetGitSystemConfig();
 		wil::reg::try_get_string(HKEY_CURRENT_USER, wil::reg::TortoiseGitKey, REG_SYSTEM_GITCONFIGPATH).value_or(std::wstring{}) != systemConfigOwner
 	)
-		std::ignore = wil::reg::set_tgit_string(REG_SYSTEM_GITCONFIGPATH, systemConfigOwner.c_str());
+		std::ignore = wil::reg::set_tgit_user_string(REG_SYSTEM_GITCONFIGPATH, systemConfigOwner.c_str());
 
 	Trace(__FUNCTION__ L": ms_LastMsysGitDir = {}\n", ms_LastMsysGitDir.wstring());
 	Trace(__FUNCTION__ L": ms_MsysGitRootDir = {}\n", ms_MsysGitRootDir.wstring());
@@ -3320,7 +3308,7 @@ BOOL CGit::CheckCleanWorkTree(const bool stagedOk /* false */) const {
 BOOL CGit::IsResultingCommitBecomeEmpty(const bool amend /* = false */) {
 	// "HEAD~1" is one revision, so the suffix is part of the element rather than
 	// something appended to the command line.
-	return GitCall::Run(wil::ArgvData{ L"git.exe", L"diff-index", L"--cached", L"--quiet", amend ? L"HEAD~1" : L"HEAD", L"--" }) == 0;
+	return GitCall::Run(til::ArgvData{ L"git.exe", L"diff-index", L"--cached", L"--quiet", amend ? L"HEAD~1" : L"HEAD", L"--" }) == 0;
 }
 
 
@@ -3559,8 +3547,8 @@ int CGit::DeleteRemoteRefs(const CStringW& sRemote, const std::vector<std::wstri
 	refspecs.reserve(list.size());
 	std::ranges::transform(list, std::back_inserter(refspecs), [](const auto& ref) { return CUnicodeUtils::StdGetUTF8(L":" + ref); });
 
-	auto vc = std::views::transform(refspecs, [](auto& s) { return s.data(); }) | std::ranges::to<std::vector>();
-	const auto specs = git_strarray{ .strings = vc.data(), .count = vc.size() };
+	auto vc = std::views::transform(refspecs, [](auto& s) { return s; }) | std::ranges::to<std::vector>();
+	const auto specs = git_strarray{ .strings = vc, .count = vc.size() };
 
 	if (git_remote_push(remote.get(), &specs, &pushOpts) < 0)
 		return -1;
@@ -3595,17 +3583,17 @@ int CGit::GetWorkingTreeChanges(CTGitPathList& result,
 
 		if (ms_bCygwinGit || ms_bMsys2Git) {
 			// Prevent showing all files as modified just because of different stats, when using cygwin's git
-			GitCall::Run(wil::ArgvData{ L"git.exe", L"status", L"--no-ahead-behind", L"--" } << pathspec);
+			GitCall::Run(til::ArgvData{ L"git.exe", L"status", L"--no-ahead-behind", L"--" } << pathspec);
 		}
 
 		// also list staged files which will be in the commit
 		std::wstring cmdout;
-		auto argv1 = wil::ArgvData{ L"git.exe", L"diff-index", L"--cached", L"--raw", head, L"--numstat", L"-C", L"-M", L"-z", L"--" };
+		auto argv1 = til::ArgvData{ L"git.exe", L"diff-index", L"--cached", L"--raw", head, L"--numstat", L"-C", L"-M", L"-z", L"--" };
 		if (!includedStaged)
 			argv1 << pathspec; // includedStaged: every staged file is in the commit, whatever the filter
 		GitCall::Run(argv1, &cmdout, nullptr);
 
-		auto argv = wil::ArgvData{
+		auto argv = til::ArgvData{
 			L"git.exe", L"diff-index", L"--raw", head, L"--numstat",
 			std::format(L"-C{}%", ms_iSimilarityIndexThreshold),
 		    std::format(L"-M{}%", ms_iSimilarityIndexThreshold),
@@ -3618,7 +3606,7 @@ int CGit::GetWorkingTreeChanges(CTGitPathList& result,
 				cmdErr += std::format(L"[{}] exited with an error code, but did not output any error message", argv.to_cmd());
 			MessageBox(nullptr, cmdErr.c_str(), L"TortoiseGit", MB_OK | MB_ICONERROR);
 		}
-		out.append({ cmdout.data(), cmdout.size() });
+		out.append({ cmdout, cmdout.size() });
 	}
 	result.ParserFromLog(out);
 
@@ -3698,7 +3686,7 @@ int CGit::GetWorkingTreeChanges(CTGitPathList& result,
 	for (int i = 0; i < count; ++i) {
 		std::string cmdout;
 
-		wil::ArgvData argv;
+		til::ArgvData argv;
 		if (!useOldLSFilesDBehaviorKS)
 			argv = { L"git.exe", L"diff", L"--name-only", L"--diff-filter=D", L"-z" };
 		else

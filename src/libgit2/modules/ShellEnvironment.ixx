@@ -8,7 +8,6 @@ module;
 
 export module ShellEnvironment;
 import std;
-import gsl;
 import wil;
 import str_utils;
 

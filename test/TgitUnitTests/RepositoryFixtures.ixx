@@ -45,7 +45,7 @@ bool GetResourcesDir(fs::path& resourcesDir)
 /// them back. CGit::Run's byte overload is stdout alone, and git checkout reports
 /// ("Switched to branch ...") on stderr, so an `EXPECT_NE("", output)` written
 /// against the merged CString form needs this one.
-int RunMerged(const wil::ArgvData& argv, std::string* out)
+int RunMerged(const til::ArgvData& argv, std::string* out)
 {
 	std::string err;
 	const int ret = CGit::Run(argv, out, &err);

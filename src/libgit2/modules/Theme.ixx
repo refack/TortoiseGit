@@ -18,7 +18,6 @@ export module ThemeAPI;
 import std;
 import Registry;
 import std;
-import gsl;
 
 import invarients;
 import PathUtils;

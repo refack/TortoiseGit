@@ -150,7 +150,7 @@ bool SendCacheCommand(const BYTE command, const WCHAR* path = nullptr)	// the de
 
 	if (!hPipe)
 	{
-		TracePrintf(__FUNCTION__ ": Could not connect to pipe\n");
+		TracePrintf(__FUNCTION__ L": Could not connect to pipe\n");
 		return false;
 	}
 
@@ -185,7 +185,7 @@ bool SendCacheCommand(const BYTE command, const WCHAR* path = nullptr)	// the de
 
 		if (! fSuccess || sizeof(cmd) != cbWritten)
 		{
-			TracePrintf(__FUNCTION__ ": Could not write to pipe\n");
+			TracePrintf(__FUNCTION__ L": Could not write to pipe\n");
 			DisconnectNamedPipe(hPipe);
 			return false;
 		}
@@ -202,7 +202,7 @@ bool SendCacheCommand(const BYTE command, const WCHAR* path = nullptr)	// the de
 	}
 	else
 	{
-		TracePrintf(__FUNCTION__ ": SetNamedPipeHandleState failed\n");
+		TracePrintf(__FUNCTION__ L": SetNamedPipeHandleState failed\n");
 		return false;
 	}
 

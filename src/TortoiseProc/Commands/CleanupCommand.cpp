@@ -97,7 +97,7 @@ static bool GetSubmodulePathList(SubmodulePayload &payload)
 	return true;
 }
 
-static bool GetFilesToCleanUp(CTGitPathList& delList, wil::ArgvData& baseCmd, const CGit* pGit, const CString& path, const boolean quotepath, CSysProgressDlg& sysProgressDlg)
+static bool GetFilesToCleanUp(CTGitPathList& delList, til::ArgvData& baseCmd, const CGit* pGit, const CString& path, const boolean quotepath, CSysProgressDlg& sysProgressDlg)
 {
 	auto cmd = baseCmd;
 	if (!path.IsEmpty())
@@ -138,7 +138,7 @@ static bool GetFilesToCleanUp(CTGitPathList& delList, wil::ArgvData& baseCmd, co
 
 static bool DoCleanUp(const CTGitPathList& pathList, int cleanType, bool bDir, bool bDirUnmanagedRepos, bool bSubmodules, bool bDryRun, bool bNoRecycleBin)
 {
-	wil::ArgvData cmd{ L"git.exe", L"clean" };
+	til::ArgvData cmd{ L"git.exe", L"clean" };
 	if (bDryRun || !bNoRecycleBin)
 		cmd.emplace_back(L"-n");
 	if (bDir)

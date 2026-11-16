@@ -96,7 +96,6 @@ target_sources(SharedMFC
         Hooks.ixx
         ConfigureGitExe.ixx
         ProjectProperties.ixx
-        tgit.ixx
         AppUtils.Launch.ixx
         AppUtils.Window.ixx
         AppUtils.Workflow.ixx

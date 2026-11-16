@@ -93,7 +93,7 @@ bool CLogFile::Close()
 	}
 	catch (CFileException* pE)
 	{
-		TracePrintf(__FUNCTION__ ": CFileException saving log file\n");
+		TracePrintf(__FUNCTION__ L": CFileException saving log file\n");
 		pE->Delete();
 		return false;
 	}

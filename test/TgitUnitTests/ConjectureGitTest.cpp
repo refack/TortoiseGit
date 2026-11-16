@@ -191,7 +191,7 @@ TEST(ConjectureGit, OpenGitRepositoryLatchesSha256)
 	git_repository_free(created);
 
 	tgit::invarients::LatchObjectFormat(tgit::invarients::GitObjectFormat::SHA1);
-	const auto repo = wil::OpenGitRepository(path.c_str());
+	const auto repo = til::OpenGitRepository(path.c_str());
 	ASSERT_TRUE(repo.is_valid());
 	EXPECT_TRUE(tgit::invarients::Is256());
 	tgit::invarients::LatchObjectFormat(tgit::invarients::GitObjectFormat::SHA1); // process-level state: put it back

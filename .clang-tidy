@@ -51,6 +51,7 @@ Checks:
   - -*-pro-type-reinterpret-cast
   - -*-pro-bounds-avoid-unchecked-container-access
   - -bugprone-suspicious-stringview-data-usage
+  - -*-simplify-boolean-expr
 
 
 #UseColor: true

@@ -440,7 +440,7 @@ bool Command::CheckRepo(PathRequirement requirement) const
 		return true;
 
 	// Open() returned 0 on success; the owner is non-empty on success.
-	if (const wil::unique_git_repository repo = wil::OpenGitRepository(GitCall::m_CurrentDirStorage.string().c_str()); repo)
+	if (const wil::unique_git_repository repo = til::OpenGitRepository(GitCall::m_CurrentDirStorage.string().c_str()); repo)
 		return true;
 
 	InaccessibleCommand iac;

@@ -3,7 +3,6 @@ export module tgit;
 export import std;
 export import wil;
 export import gsl;
-export import wil.MFC;
 export import str_utils;
 export import git_h;
 export import GitCall;

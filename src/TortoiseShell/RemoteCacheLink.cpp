@@ -77,7 +77,7 @@ bool CRemoteCacheLink::InternalEnsurePipeOpen(CAutoFile& hPipe, const tgit::wstr
 			nullptr,  // don't set maximum bytes
 			nullptr)) // don't set maximum time
 		{
-			TracePrintf(__FUNCTION__ ": SetNamedPipeHandleState failed\n");
+			TracePrintf(__FUNCTION__ L": SetNamedPipeHandleState failed\n");
 			hPipe.CloseHandle();
 		}
 	}
@@ -99,7 +99,7 @@ bool CRemoteCacheLink::EnsurePipeOpen()
 		if (m_hEvent)
 			return true;
 
-		TracePrintf(__FUNCTION__ ": CreateEvent failed\n");
+		TracePrintf(__FUNCTION__ L": CreateEvent failed\n");
 		ClosePipe();
 	}
 
@@ -303,7 +303,7 @@ bool CRemoteCacheLink::RunTGitCacheProcess()
 	if (!CCreateProcessHelper::CreateProcessDetached(sCachePath, static_cast<LPWSTR>(nullptr)))
 	{
 		// It's not appropriate to do a message box here, because there may be hundreds of calls
-		TracePrintf(__FUNCTION__ ": Failed to start cache\n");
+		TracePrintf(__FUNCTION__ L": Failed to start cache\n");
 		return false;
 	}
 	return true;

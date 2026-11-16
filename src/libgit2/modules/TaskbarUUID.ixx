@@ -6,7 +6,6 @@
 export module TaskbarUUID;
 
 import std;
-import gsl;
 import Registry;
 import RIAA;
 import CmdLineParser;

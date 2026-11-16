@@ -25,14 +25,17 @@
 #include <algorithm>
 
 
+// NOLINTBEGIN(*-avoid-c-arrays)
 export module str_utils;
 import std;
-namespace fs = std::filesystem;
-
-export using namespace std::literals;
-
 import gsl;
-import wil;			// wil::unique_hfile, for the text-file helpers
+import til;
+
+
+using sloc_t = std::source_location;
+namespace fs = std::filesystem;
+using namespace std::literals;
+using til::THROW_LIVE_ERROR_IF;
 
 
 
@@ -251,24 +254,36 @@ concept IsATLCStringDuck = requires(const TStr& s) {
 };
 
 
-template <typename TStr>
-concept IsTCompString = IsStdStringDuck<TStr> || IsATLCStringDuck<TStr>;
+
+// The shape of CharN[N]
+template <typename CharN>
+concept IsZStringDuck =
+	(
+		(std::same_as<strip_all_t<CharN>, char> && std::is_convertible_v<CharN, wil::zstring_view>)
+		|| (std::same_as<strip_all_t<CharN>, wchar_t> && std::is_convertible_v<CharN, wil::zwstring_view>)
+	)
+	&& std::is_pointer_v<CharN> == false
+	&& std::is_integral_v<strip_all_t<CharN>>;
+
+static_assert(IsZStringDuck<char[2]>);
+static_assert(IsZStringDuck<wchar_t[2]>);
+static_assert(IsZStringDuck<decltype("gggg")>);
+
+static_assert(IsZStringDuck<char*> == false);
+static_assert(IsZStringDuck<int[2]> == false);
+static_assert(IsZStringDuck<decltype(6)> == false);
+static_assert(IsZStringDuck<std::string> == false);
+static_assert(IsZStringDuck<std::wstring> == false);
+static_assert(IsZStringDuck<CStringA> == false);
+static_assert(IsZStringDuck<CStringW> == false);
 
 
-/// A NUL-terminated char / wchar_t pointer.
 template <typename TStr>
-concept IsRawString =
-std::is_pointer_v<std::decay_t<TStr>> && (
-	std::same_as<strip_all_t<TStr>, char>
-	|| std::same_as<strip_all_t<TStr>, wchar_t>
-);
+concept IsTCompString = IsStdStringDuck<TStr> || IsATLCStringDuck<TStr> || IsZStringDuck<TStr>;
 
 
 static_assert(std::same_as<std::decay_t<char[2]>, char*>);
-
-
-template <typename TChar>
-concept IsStringPtr = IsRawString<TChar> || IsTCompString<TChar>;
+static_assert(IsTCompString<char[2]>);
 
 
 
@@ -312,6 +327,27 @@ struct StringViewTraits<TStr> {
 	using size_type = std::invoke_result_t<decltype(&TStr::GetLength), TStr>;
 	static constexpr size_t size(const TStr& s) noexcept { return size_t_cast(s.GetLength()); }
 	static constexpr int int_size(const TStr& s) noexcept { return s.GetLength(); }
+
+	template <IsATLCStringDuck ATLStr>
+	static constexpr auto to_atl(const TStr& s) noexcept {
+		return ATLStr{s};
+	}
+};
+
+
+template <IsZStringDuck TStr>
+struct StringViewTraits<TStr> {
+	using string_type = TStr;
+	using char_type = strip_all_t<TStr>;
+	using const_pointer = const char_type*;
+	using arr_extent = std::extent<TStr>;
+	using size_type = decltype(arr_extent::value);
+
+	static constexpr auto npos = -1;
+	static constexpr const_pointer data(const TStr& s) noexcept { return s; }
+
+	static constexpr size_t size(const TStr& s) noexcept { return arr_extent::value; }
+	static constexpr int int_size(const TStr& s) noexcept { return win32_cast(size(s)); }
 
 	template <IsATLCStringDuck ATLStr>
 	static constexpr auto to_atl(const TStr& s) noexcept {
@@ -367,29 +403,6 @@ struct StringTraits<TStr> : StringViewTraits<TStr> {
 
 
 
-// A raw pointer has StringTraits but no StringViewTraits. Every view accessor
-// is an O(1) read of a length the string already knows; a pointer knows none,
-// so size() walks it - O(n), which is why it lives here with the owners and
-// not with the views. No resize / overwrite: nothing can grow a pointer.
-//
-// A null pointer is the empty string, as CString(nullptr) is. std::wstring(nullptr)
-// is UB, and treating "absent" as "crash" is the trap CLAUDE.md lists as failure
-// mode 5 (CCmdLineParser::GetVal handing nullptr to a std::wstring).
-template <IsRawString TStr>
-struct StringTraits<TStr> {
-	using char_type = std::remove_cv_t<std::remove_pointer_t<std::decay<TStr>>>;
-	using const_pointer = const char_type*;
-
-	static constexpr const_pointer data(const TStr s) noexcept { return s; }
-
-
-	[[deprecated("O(n) Walking string till NUL")]]
-	static constexpr size_t size(const TStr s) noexcept { return s ? std::char_traits<char_type>::length(s) : 0; }
-};
-#pragma endregion
-
-
-
 // "Has a view of TChar for free" versus "can be read as TChar at all". A
 // shape with no specialization leaves the traits incomplete, which the
 // requires-expression reports as unsatisfied rather than as a hard error.
@@ -410,22 +423,6 @@ concept HasStringTraitsOf = requires(const T& s) {
 #pragma region RawStringTraits
 template <typename Base>
 struct RawStringTraits;
-
-
-
-template <IsRawString TCharP>
-struct RawStringTraits<TCharP> {
-	using char_type = strip_all_t<TCharP>;
-	using const_pointer = const char_type* const;
-
-	static constexpr auto npos = nullptr;
-
-	static constexpr const_pointer data(const TCharP s) noexcept { return s; }
-};
-
-
-
-static_assert(IsRawString<decltype("ffff")>);
 
 
 
@@ -475,20 +472,26 @@ struct StringView : std_view_t {
 		std_view_t{ cnv_view_t::data(s), cnv_view_t::size(s) } {}
 
 
-	constexpr explicit StringView(const cnv_view_t::const_pointer s) noexcept :
-		std_view_t{ s } {}
-
-
 	constexpr std_view_t as_view() noexcept { return *this; }
 	constexpr const_pointer begin() noexcept { return this->data(); }
 	constexpr const_pointer end() noexcept { return this->data() + this->size(); }
 };
 
 template <typename TStr, typename DelimT>
-concept CovariantCharType = std::same_as<typename StringViewTraits<TStr>::char_type, typename RawStringTraits<DelimT>::char_type>;
+concept CovariantCharType = std::same_as<typename StringViewTraits<TStr>::char_type, typename StringViewTraits<DelimT>::char_type>;
 
 template <IsTCompString TStr>
 constexpr auto as_view(const TStr& s) noexcept { return StringView{s}.as_view(); }
+
+template <IsTCompString TStr>
+struct str_view_cast {
+	const TStr& thing;		// NOLINT(*-avoid-const-or-ref-data-members)
+
+	using char_type = StringViewTraits<TStr>::char_type;
+	using out_view_t = std::basic_string_view<char_type>;
+
+	operator out_view_t() noexcept { return StringView{thing}.as_view(); }		  // NOLINT(*-explicit-constructor)
+};
 
 template <IsTCompString TStr>
 constexpr auto to_std(const TStr& s) noexcept {
@@ -561,7 +564,7 @@ static_assert(std::same_as<decltype(as_view(CStringW{})), std::wstring_view>);
 // carrying existing call sites across without re-deciding each one.
 export namespace tgit::wstr {
 
-using CTime = ::ATL::CTime;
+using CTime = ::ATL::CTime;			// NOLINT(*-redundant-qualified-alias)
 
 // ---- The shim fork ------------------------------------------------------------
 #ifndef NO_TGIT_MFC
@@ -886,42 +889,6 @@ std::optional<int> maybe_to_int(const std::ranges::subrange<std::string_view::co
 }
 
 
-// Lets std::format take a CString wherever it already takes a std::wstring.
-//
-// This is what makes std::format the right fix for a concatenation chain
-// rather than a cosmetic rewrite of one. The chains in this codebase mix
-// CString, std::wstring, wchar_t and const wchar_t*, and every conversion
-// between them is a place to get it wrong - appending .c_str() to two of them
-// silently produces "const wchar_t* + const wchar_t*", which is pointer
-// arithmetic that compiles. std::format has no such failure mode: each
-// argument is formatted independently, so there is no operator+ to resolve and
-// no mixed-type expression to reason about.
-//
-// Explicit specializations for the flavor's CStrings, not the partial one
-// constrained on IsATLCStringDuck this used to be. That one was never usable
-// outside this module: MSVC did not find it from an importer (std::formattable<
-// CString, wchar_t> was false in StringUtils, which imported wstr), and its body
-// built one wchar_t from the whole string, so it had never been instantiated
-// anywhere either. Keyed on the shim's aliases, so the NO_TGIT_MFC build of this
-// module specializes for the MFC types and the ATL build for the ATL ones. Not
-// `export`ed: a specialization of a std template is reached through the primary.
-template <>
-struct std::formatter<tgit::wstr::CString, wchar_t> : std::formatter<std::wstring_view, wchar_t> {
-	auto format(const tgit::wstr::CString& value, auto& ctx) const {
-		return std::formatter<std::wstring_view, wchar_t>::format(std::wstring_view(value.GetString(), value.GetLength()), ctx);
-	}
-};
-
-
-
-template <>
-struct std::formatter<tgit::zstr::CString, char> : std::formatter<std::string_view> {
-	auto format(const tgit::zstr::CString& value, auto& ctx) const {
-		return std::formatter<std::string_view>::format(std::string_view(value.GetString(), value.GetLength()), ctx);
-	}
-};
-
-
 // ---- tgit::str: the kind-generic layer ------------------------------------------
 // Traits and concepts over every string shape a call site hands the converters,
 // std or CStringT. Neither wide nor narrow, which is why this is not tgit::zstr
@@ -975,44 +942,32 @@ static_assert(!has_const_assert_constexpr_msg::value, "\n\n##### finally P2741: 
 // }
 
 
-// What stringtok accepts, stated in its signature rather than asserted in its body.
-// A body static_assert is a hard error once the body is instantiated, so "this call
-// must not compile" could not even be asked; a constraint fails overload resolution
-// instead, at the caller, and `requires` reads that as a plain false. The parts are
-// named so the diagnostic names the one that failed.
-template <typename DelimT>
-concept TokDelimiters = IsTCompString<DelimT> || IsRawString<DelimT>;
-
-template <typename TStr, typename DelimT>
-concept TokSameChar = std::same_as<typename StringViewTraits<TStr>::char_type, typename RawStringTraits<DelimT>::char_type>;
-
-template <typename TStr, typename DelimT>
-concept Tokenizable = IsTCompString<TStr> && TokDelimiters<DelimT> && TokSameChar<TStr, DelimT>;
-
 
 // std: std::views::split (+ std::from_chars for numeric containers)
-template <IsTCompString TStr, typename DelimT>
+template <IsTCompString TStr, IsTCompString DelimT>
 	requires CovariantCharType<TStr, DelimT>
 auto stringtok(const TStr& in_nt, const bool trim, const DelimT& delimiters) {
-	using in_traits = StringViewTraits<TStr>;
-	using out_traits = RawStringTraits<DelimT>;
-	static_assert(std::is_same_v<typename in_traits::char_type, typename out_traits::char_type>, "\n *** mismatched delimiter type\n");
+	using str_traits = StringViewTraits<TStr>;
+	using tok_traits = StringViewTraits<DelimT>;
+	static_assert(std::is_same_v<typename str_traits::char_type, typename tok_traits::char_type>, "\n *** mismatched delimiter type\n");
+	using size_type = str_traits::size_type;
 
-	auto in = StringView{ in_nt }.as_view();
+	auto str_in = str::as_view(in_nt);
+	auto toks_v = str::as_view(delimiters);
 	auto container = std::vector<TStr>{};
-	for (typename in_traits::size_type i = {}; i < in.size();) {
+	for (auto i = size_type{}; i < str_in.size();) {
 		if (trim) {
 			// eat leading empty tok
-			i = in.find_first_not_of(delimiters, i);
-			if (i == in_traits::npos)
+			i = str_in.find_first_not_of(toks_v, i);
+			if (i == str_traits::npos)
 				break; // nothing left but empty toks
 		}
 
 		// find the end of the token
-		const auto j = in.find_first_of(delimiters, i);
-		auto substr = in.substr(i, j - i);
+		const auto j = str_in.find_first_of(toks_v, i);
+		auto substr = str_in.substr(i, j - i);
 		container.emplace_back(substr);
-		if (j == in_traits::npos)
+		if (j == str_traits::npos)
 			break;
 
 		// set up for next loop
@@ -1037,11 +992,13 @@ static_assert(std::same_as<decltype(stringtok("a,b"sv, true, ",")), std::vector<
 template <typename TStr, typename DelimT>
 concept CanStringtok = requires(const TStr& in, const DelimT& delimiters) { stringtok(in, true, delimiters); };
 
+// NOLINTBEGIN(*-avoid-c-arrays)
 static_assert(!CanStringtok<std::wstring_view, char[2]>); // wide input, narrow delimiters
 static_assert(!CanStringtok<std::string_view, wchar_t[2]>); // narrow input, wide delimiters
 static_assert(!CanStringtok<int, wchar_t[2]>); // not a string
 static_assert(!CanStringtok<std::string_view, std::array<int, 2>>); // shaped like a string, but of int
 static_assert(!CanStringtok<std::wstring_view, std::array<int, 2>>);
+// NOLINTEND(*-avoid-c-arrays)
 
 
 
@@ -1052,7 +1009,7 @@ static_assert(!CanStringtok<std::wstring_view, std::array<int, 2>>);
 template <IsStdStringDuck SV, typename char_type = SV::value_type>
 std::generator<std::pair<std::basic_string_view<char_type>, std::size_t>> lazy_tokenize_lines(const SV buf, std::size_t next = 0) {
 	constexpr char_type LE = '\n';
-	std::size_t nl;
+	std::size_t nl;											// NOLINT(*-init-variables)
 	while ((nl = buf.find(LE, next)) != buf.npos) {
 		const auto start = std::exchange(next, nl + 1);
 		const auto back_off = size_t{ nl > start && buf.at(nl - 1) == '\r' };
@@ -1167,7 +1124,7 @@ regex_match(const std::basic_string<C, T, A>&)                 -> regex_match<C>
 
 
 struct escaperoid {
-	const bool isInternal;
+	const bool isInternal;		// NOLINT(*-avoid-const-or-ref-data-members)
 	explicit escaperoid(const bool arg) : isInternal{arg} {}
 	CString operator() (const CString& in) const {
 		if (isInternal)
@@ -1176,6 +1133,113 @@ struct escaperoid {
 			return tgit::str::EscapeCmdValue(in);
 	}
 };
+
+
+
+struct ConvOpts {
+	int code_page = CP_UTF8;
+	DWORD flags = 0;
+	const char* replacment = nullptr;
+};
+
+
+std::string WideCharToMultiByte(const std::wstring_view wide, const ConvOpts opts = {},	const sloc_t loc = sloc_t::current()) {
+	if (wide.empty())
+		return {};
+
+	// The Macros are number literals (int) but the API calls for UINT :facepalm:
+	const auto stupidMicrosoftValue = gsl::narrow<UINT>(opts.code_page);
+	const int needed_bytes = ::WideCharToMultiByte(stupidMicrosoftValue, opts.flags, wide.data(), win32_cast(wide.length()), nullptr, 0, opts.replacment, nullptr);
+	THROW_LIVE_ERROR_IF(needed_bytes <= 0, "WIN32::WideCharToMultiByte failed", loc);
+
+	std::string out;
+	out.resize_and_overwrite(
+		needed_bytes,
+		[&](auto buf_ptr, auto buf_cap) -> size_t {
+			return ::WideCharToMultiByte(opts.code_page, opts.flags, wide.data(), win32_cast(wide.length()), buf_ptr, win32_cast(buf_cap), opts.replacment, nullptr);
+		}
+	);
+	THROW_LIVE_ERROR_IF(out.empty(), "WIN32::WideCharToMultiByte failed", loc);
+
+	return out;
+}
+
+
+std::string WStringToUTF8(const std::wstring_view wide) { return WideCharToMultiByte(wide); }
+
+
+std::wstring MultiByteToWideChar(const std::string_view narrow, const ConvOpts opts = {}, const sloc_t loc = sloc_t::current()) {
+	if (narrow.empty())
+		return {};
+
+	const int needed_bytes = ::MultiByteToWideChar(opts.code_page, opts.flags, narrow.data(), win32_cast(narrow.length()), nullptr, 0);
+	THROW_LIVE_ERROR_IF(needed_bytes <= 0, "WIN32::MultiByteToWideChar failed", loc);
+
+	std::wstring out;
+	out.resize_and_overwrite(
+		needed_bytes,
+		[&](auto buf_ptr, auto buf_cap) -> size_t {
+			return ::MultiByteToWideChar(opts.code_page, opts.flags, narrow.data(), win32_cast(narrow.length()), buf_ptr, win32_cast(buf_cap));
+		}
+	);
+	THROW_LIVE_ERROR_IF(out.empty(), "WIN32::MultiByteToWideChar failed", loc);
+
+	return out;
+}
+
+
+std::wstring UTF8ToWString(const std::string_view narrow) { return str::MultiByteToWideChar(narrow); }
+
+// ---- POSIX quoting: NOT exported ------------------------------------------------
+// Moved verbatim from str_utils, where they were parked unexported. They are git
+// domain - the msys2/cygwin path writes the command line into a temp file for
+// bash.exe - and sit here beside SerializeArgv, whose msys2/cygwin branch calls them.
+
+/**
+ * Quotes one argv element for a POSIX shell, which is what the msys2/cygwin
+ * path needs: CGit writes the whole command line into a temp file and hands
+ * it to bash.exe, so there the "command line" is shell *source*.
+ */
+std::wstring EscapePosixShellArgument(const wil::zwstring_view argument) {
+	// Single quotes suppress every expansion bash performs, and the only thing
+	// that cannot appear between them is a single quote - so close, escape it
+	// outside, and reopen.
+	std::wstring result;
+	result.reserve(argument.size() + 2);
+	result += L'\'';
+	for (const wchar_t c : argument) {
+		if (c == L'\'')
+			result += L"'\\''";
+		else
+			result += c;
+	}
+	result += L'\'';
+
+	return result;
+}
+
+bool isextra_posix_char(const wchar_t c) {
+	return (c == L'_' || c == L'-' || c == L'.' || c == L'/' || c == L'=' || c == L':' || c == L',' || c == L'+');
+}
+
+/**
+ * True unless \a argument is made entirely of characters no shell touches.
+ * Deliberately a whitelist: a blacklist of bash metacharacters is a list you
+ * are always one shell feature behind on.
+ */
+bool NeedsPosixShellQuoting(const wil::zwstring_view str) {
+	if (str.empty())
+		return true;
+
+	// A character is plain when it is an ASCII letter or digit OR one of the
+	// extras. ASCII spelled out, not std::isalnum: that takes an int in the
+	// unsigned char range, and a wchar_t above 255 is undefined behaviour.
+	const auto is_plain = [](const wchar_t c) {
+		return (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || (c >= L'0' && c <= L'9') || isextra_posix_char(c);
+	};
+	return !std::ranges::all_of(str, is_plain);
+}
+
 
 }
 
@@ -1228,6 +1292,7 @@ static_assert(HasStringTraitsOf<CStringW, wchar_t>, "tgit::wstr::CString");
 
 
 
+using namespace tgit;
 
 export namespace CUnicodeUtils {
 
@@ -1268,13 +1333,13 @@ inline int win32_cast(const size_t sizeValue) {
 // read it.
 template <TStrOfChar TOut, TStrOfWide TIn>
 TOut GetMulti(const TIn& in_string, const int acp = CP_UTF8, const char* const defaultChar = nullptr) {
-	auto temp = til::WideCharToMultiByte(StringView<TIn>{ in_string }, { .code_page = acp, .replacment = defaultChar });
+	auto temp = str::WideCharToMultiByte(StringView<TIn>{ in_string }, { .code_page = acp, .replacment = defaultChar });
 	return StringTraits<TOut>::out(temp);
 }
 
 
 std::string StdGetMulti(const std::wstring_view wide, const int acp = CP_UTF8, const char* const defaultChar = nullptr) {
-	return til::WideCharToMultiByte(wide, { .code_page = acp, .replacment = defaultChar });
+	return str::WideCharToMultiByte(wide, { .code_page = acp, .replacment = defaultChar });
 }
 
 
@@ -1315,7 +1380,7 @@ int StdGetCPCode(const std::wstring_view codename_arg) {
 // re-entering a forwarder forever.
 template <TStrOfWide TIn>
 std::string StdGetUTF8(const TIn& wide, const int acp = CP_UTF8, const char* const defaultChar = nullptr) {
-	return til::WideCharToMultiByte(StringView{ wide }, { .code_page = acp, .replacment = defaultChar });
+	return str::WideCharToMultiByte(StringView{ wide }, { .code_page = acp, .replacment = defaultChar });
 }
 
 
@@ -1327,13 +1392,13 @@ TOut GetUTF8(const TIn& string) {
 
 template <TStrOfWide TOut>
 TOut GetUnicode(const char* inStr) {
-	const auto fromUtf8 = til::UTF8ToWString(std::string_view{ inStr });
+	const auto fromUtf8 = str::UTF8ToWString(std::string_view{ inStr });
 	return StringTraits<TOut>::out(fromUtf8);
 }
 
 template <TStrOfWide TOut, TStrOfChar TIn>
 TOut GetUnicode(const TIn& inStr) {
-	const auto fromUtf8 = til::UTF8ToWString(StringView{ inStr });
+	const auto fromUtf8 = str::UTF8ToWString(StringView{ inStr });
 	return StringTraits<TOut>::out(fromUtf8);
 }
 
@@ -1417,7 +1482,7 @@ export namespace StringUtils {
 // Every line ending - \r\n, a lone \r, a lone \n - becomes \r\n.
 // (It took `const StringTraits<TStr>&`, where TStr cannot be deduced, so no call
 // could reach it.)
-CString EnsureCRLF(const std::wstring_view text) {
+auto EnsureCRLF(const std::wstring_view text) {
 	static const std::wregex lineEnd(L"\r\n|\r|\n");
 	const std::wstring out = std::regex_replace(std::wstring(text), lineEnd, L"\r\n");
 	return CString(out.data(), gsl::narrow<int>(out.size()));
@@ -1560,62 +1625,6 @@ TStr& TrimRight(TStr& obj, const std::optional<std::basic_string_view<typename S
 }
 
 
-/**
- * Reads the string \text from the file \path in utf8 encoding.
- */
-// Win32 rather than CStdioFile, which is MFC-only: this module is compiled in
-// both flavors. Bytes are read raw (binary - text mode drops some \r) and
-// decoded as UTF-8.
-bool ReadStringFromTextFile(const CString& path, CString& text) {
-	const wil::unique_hfile hFile{ CreateFile(path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr) };
-	if (!hFile)
-		return false;
-
-	LARGE_INTEGER size{};
-	if (!GetFileSizeEx(hFile.get(), &size) || size.QuadPart >= INT_MAX)
-		return false;
-
-	std::string buf(static_cast<size_t>(size.QuadPart), '\0');
-	DWORD bytesread = 0;
-	if (!ReadFile(hFile.get(), buf.data(), static_cast<DWORD>(buf.size()), &bytesread, nullptr))
-		return false;
-	buf.resize(bytesread);
-
-	text = CUnicodeUtils::GetUnicode<CString>(std::string_view{ buf });
-	return true;
-}
-
-
-/**
- * Writes the string \text to the file \path, either in utf16 or utf8 encoding,
- * depending on the \c bUTF8 param.
- */
-// std: std::ofstream(path, std::ios::binary) + CUnicodeUtils, modulo FILE_SHARE_DELETE
-bool WriteStringToTextFile(const std::wstring_view path, const std::wstring_view text, const bool bUTF8 = true) {
-	DWORD dwWritten = 0;
-	const wil::unique_hfile hFile{ CreateFile(path.data(), GENERIC_WRITE, FILE_SHARE_DELETE, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr) };
-	if (!hFile)
-		return false;
-
-	if (bUTF8) {
-		const std::string buf = CUnicodeUtils::StdGetUTF8(text);
-		if (!WriteFile(hFile.get(), buf.c_str(), static_cast<DWORD>(buf.length()), &dwWritten, nullptr)) {
-			return false;
-		}
-	}
-	else {
-		if (!WriteFile(hFile.get(), text.data(), static_cast<DWORD>(text.length() * sizeof(wchar_t)), &dwWritten, nullptr)) {
-			return false;
-		}
-	}
-	return true;
-}
-
-
-bool WriteStringToTextFile(const LPCWSTR path, const LPCWSTR text, const bool bUTF8 = true) {
-	return WriteStringToTextFile(std::wstring_view{ path }, std::wstring_view{ text }, bUTF8);
-}
-
 }
 
 // Functionality Splitter
@@ -1665,7 +1674,7 @@ wchar_t GetAccellerator(const CString& text) {
 }
 
 
-CString WordWrap(const CString& longstring, int limit, const bool bCompactPaths, const bool bForceWrap, const int tabSize) {
+CString WordWrap(const CString& longstring, int limit, const bool bCompactPaths, const bool bForceWrap, const int tabSize) { // NOLINT(*-function-cognitive-complexity)
 	const int nLength = longstring.GetLength();
 	CString retString;
 
@@ -1803,10 +1812,10 @@ int FastCompareNoCase(const CString& lhs, const CString& rhs) {
 	const wchar_t* left = lhs;
 	const wchar_t* right = rhs;
 	for (const wchar_t* last = left + count + 1; left < last; ++left, ++right) {
-		int leftChar = *left;
-		int rightChar = *right;
+		auto leftChar = *left;
+		auto rightChar = *right;
 
-		if (int diff = leftChar - rightChar; diff != 0) {
+		if (signed diff = leftChar - rightChar; diff != 0) {
 			// case-sensitive comparison found a difference
 
 			if ((leftChar | rightChar) >= 0x80) {
@@ -1914,14 +1923,13 @@ EmailAddress ParseEmailAddress(const std::wstring_view input) {
 	if (std::wsmatch m; std::regex_search(rest, m, atToken)) {
 		result.address = m[1].str();
 		rest = m.prefix().str() + L' ' + m.suffix().str();
-	}
-	else if (std::regex_search(rest, m, bracketed)) {
+	} else if (std::regex_search(rest, m, bracketed)) {
 		// "John Doe <johndoe>": an address without an '@'
 		result.address = m[2].str();
 		rest = m[1].str();
-	}
-	else
+	} else {
 		return { .address = {}, .name = quoted };
+	}
 
 	if (!quoted.empty()) {
 		result.name = std::move(quoted);
@@ -2067,8 +2075,8 @@ std::optional<std::wstring> LoadTextFile(const fs::path& filename) {
 		::MessageBox(nullptr, wstr::CString(L"Could not open ") + filename.c_str(), L"TortoiseGit", MB_ICONERROR);
 		return {};
 	}
-	auto bytes = std::string{ std::istreambuf_iterator(f), {} };
-	auto str = CUnicodeUtils::StdGetUnicode(bytes);
+	// std::string{} for explicit rendering
+	auto str = str::MultiByteToWideChar(std::string{ std::istreambuf_iterator(f), {} });
 	wstr::Replace(str, L"\r\n", L"\n");
 
 	// Exactly one trailing newline. rfind(L'\n') cut at the last newline anywhere,
@@ -2091,5 +2099,72 @@ bool LoadTextFile(const CStringW& filename, CStringW& msg) {
 
 }
 
-// UnescapeGitQuotePath(A), EscapePosixShellArgument and NeedsPosixShellQuoting
-// were parked here unexported; git_h (TGitH) owns them now.
+
+export namespace std {
+
+
+// Lets std::format take a CString wherever it already takes a std::wstring.
+//
+// This is what makes std::format the right fix for a concatenation chain
+// rather than a cosmetic rewrite of one. The chains in this codebase mix
+// CString, std::wstring, wchar_t and const wchar_t*, and every conversion
+// between them is a place to get it wrong - appending .c_str() to two of them
+// silently produces "const wchar_t* + const wchar_t*", which is pointer
+// arithmetic that compiles. std::format has no such failure mode: each
+// argument is formatted independently, so there is no operator+ to resolve and
+// no mixed-type expression to reason about.
+//
+// Explicit specializations for the flavor's CStrings, not the partial one
+// constrained on IsATLCStringDuck this used to be. That one was never usable
+// outside this module: MSVC did not find it from an importer (std::formattable<
+// CString, wchar_t> was false in StringUtils, which imported wstr), and its body
+// built one wchar_t from the whole string, so it had never been instantiated
+// anywhere either. Keyed on the shim's aliases, so the NO_TGIT_MFC build of this
+// module specializes for the MFC types and the ATL build for the ATL ones. Not
+// `export`ed: a specialization of a std template is reached through the primary.
+template <>
+struct formatter<tgit::wstr::CString, wchar_t> : formatter<wstring_view, wchar_t> {
+	auto format(const tgit::wstr::CString& value, auto& ctx) const {
+		return formatter<wstring_view, wchar_t>::format(wstring_view(value.GetString(), value.GetLength()), ctx);
+	}
+};
+
+
+
+template <>
+struct formatter<tgit::zstr::CString, char> : formatter<string_view> {
+	auto format(const tgit::zstr::CString& value, auto& ctx) const {
+		return formatter<string_view>::format(string_view(value.GetString(), value.GetLength()), ctx);
+	}
+};
+
+
+template <>
+struct formatter<sloc_t, wchar_t> {
+	bool with_func = false;
+
+	constexpr auto parse(wformat_parse_context& ctx) {
+		auto it = ctx.begin();
+		// "{:f}" adds the function
+		if (it != ctx.end() && *it == L'f') { with_func = true;	++it; }
+		if (it != ctx.end() && *it != L'}')	throw format_error("bad source_location spec");
+		return it;
+	}
+
+	auto format(const sloc_t& loc, auto& ctx) const {
+		if (with_func)
+			return format_to(ctx.out(), L"{}({}): {}", tgit::str::UTF8ToWString(loc.file_name()), loc.line(), tgit::str::UTF8ToWString(loc.function_name()));
+		else
+			return format_to(ctx.out(), L"{}({})", tgit::str::UTF8ToWString(loc.file_name()), loc.line());
+	}
+};
+static_assert(formattable<sloc_t, wchar_t>);
+static_assert(same_as<decltype(format(L"{}", sloc_t{})), wstring>);
+static_assert(same_as<decltype(format(L"{:f}", sloc_t{})), wstring>);
+
+
+}
+// NOLINTEND(*-avoid-c-arrays)
+
+
+export using tgit::str::str_view_cast;

@@ -1,8 +1,8 @@
 module;
+#include <strsafe.h>
 #include <windows.h>
-#include <tgitlib/sanity.h>			// Expects: a macro, which no import carries
-
 #include <gtest/internal/gtest-port.h>
+#include <tgitlib/sanity.h>			// Expects: a macro, which no import carries
 
 // g_Git's constructor (git_h) runs CheckMsysGitDir, which writes the globals
 // below - ms_LastMsysGitDir, m_CurrentDirStorage, ms_bCygwinGit. When this module
@@ -27,15 +27,13 @@ module;
 export module GitCall;
 
 import std;
-import gsl;
 import wil;
-import str_utils;
 
 import DebugOutput;
 import ShellEnvironment;
 
 namespace fs = std::filesystem;
-using namespace tgit;
+
 using DebugOutput::Trace;
 using CStringW = wstr::CString;
 
@@ -564,7 +562,7 @@ int RunAsync(
 			cmd_tmp = L"/usr/bin/" + cmd_tmp;
 		else if (ms_bCygwinGit)
 			cmd_tmp = L"/bin/" + cmd_tmp;
-		StringUtils::WriteStringToTextFile(tmpFile, cmd_tmp.c_str());
+		til::WriteStringToTextFile(tmpFile, cmd_tmp.c_str());
 		tmpFile.Replace(L'\\', L'/');
 		// std::format rather than operator+: a wchar_t* + wchar_t is pointer arithmetic
 		cmd_tmp = std::format(L"\"{}\\bash.exe\" \"{}\"", ms_LastMsysGitDir.native(), tmpFile.GetString());
@@ -591,7 +589,7 @@ int RunAsync(
 	return TGIT_GIT_SUCCESS;
 }
 
-int RunAsync(const wil::ArgvData& argv, PROCESS_INFORMATION& pi, HANDLE* hRead, HANDLE* hErrReadOut, const CStringW* StdioFile = nullptr) {
+int RunAsync(const til::ArgvData& argv, PROCESS_INFORMATION& pi, HANDLE* hRead, HANDLE* hErrReadOut, const CStringW* StdioFile = nullptr) {
 	if (StdioFile)
 		return RunAsync(argv.SerializeArgv(has_weird_paths()), pi, hRead, hErrReadOut, str::StringView{*StdioFile});
 	else
@@ -616,7 +614,7 @@ int Run(CGitCall& call) {
 
 
 /// Raw bytes, for -z output and anything else that is not text.
-int Run(const wil::ArgvData& argv, std::string* out = nullptr, std::string* err = nullptr) {
+int Run(const til::ArgvData& argv, std::string* out = nullptr, std::string* err = nullptr) {
 	CGitCall call{ argv.SerializeArgv(has_weird_paths()), out, err };
 	return Run(call);
 }
@@ -624,7 +622,7 @@ int Run(const wil::ArgvData& argv, std::string* out = nullptr, std::string* err 
 
 /// Line by line, each as raw bytes without its '\n'. stderr is decoded as UTF-8.
 template <std::invocable<std::string_view> Receiver, str::TStrOfWide ErrStr = std::wstring>
-int RunReceiver(const wil::ArgvData& argv, Receiver&& recv, ErrStr* outputErr = {}) {
+int RunReceiver(const til::ArgvData& argv, Receiver&& recv, ErrStr* outputErr = {}) {
 	std::string err;
 	CGitCall call{ argv.SerializeArgv(has_weird_paths()), CGitCall::LineReceiver{ std::forward<Receiver>(recv) }, &err };
 	auto&& ret = Run(call);
@@ -646,30 +644,30 @@ int RunReceiver(const wil::ArgvData& argv, Receiver&& recv, ErrStr* outputErr = 
  * parameters defaulted, (out, code) and (out, err, code) would tie.
  */
 template <wstr::WideSink Sink1, wstr::WideSink Sink2>
-int RunText(const wil::ArgvData& argv, Sink1* out, Sink2* err, const int code = CP_UTF8) {
+int RunText(const til::ArgvData& argv, Sink1* out, Sink2* err, const int code = CP_UTF8) {
 	std::string outBytes;
 	std::string errBytes;
 	auto&& ret = Run(argv, out ? &outBytes : nullptr, err ? &errBytes : nullptr);
 	if (out)
-		out->append(til::MultiByteToWideChar(outBytes, { .code_page = code }));
+		out->append(str::MultiByteToWideChar(outBytes, { .code_page = code }));
 	if (err)
-		err->append(til::MultiByteToWideChar(errBytes, { .code_page = code }));
+		err->append(str::MultiByteToWideChar(errBytes, { .code_page = code }));
 	return ret;
 }
 
 /// Upstream's Run(cmd, output, code): stderr follows stdout in \a out, after a
 /// '\n' when both have text - the form for showing a command's result to a user.
 template <wstr::WideSink Sink>
-int RunTextMerged(const wil::ArgvData& argv, Sink* out, const int code) {
+int RunTextMerged(const til::ArgvData& argv, Sink* out, const int code) {
 	std::string outBytes;
 	std::string errBytes;
 	auto&& ret = Run(argv, &outBytes, &errBytes);
 	if (out) {
-		out->append(til::MultiByteToWideChar(outBytes, { .code_page = code }));
+		out->append(str::MultiByteToWideChar(outBytes, { .code_page = code }));
 		if (!errBytes.empty()) {
 			if (!outBytes.empty())
 				out->append(L"\n");
-			out->append(til::MultiByteToWideChar(errBytes, { .code_page = code }));
+			out->append(str::MultiByteToWideChar(errBytes, { .code_page = code }));
 		}
 	}
 	return ret;
@@ -680,17 +678,17 @@ int RunTextMerged(const wil::ArgvData& argv, Sink* out, const int code) {
 // second keeps them apart and a nullptr err discards stderr (GetFullRefName parses
 // out and must not see "warning: refname is ambiguous"). One overload with a
 // defaulted err made them the same call.
-int Run(const wil::ArgvData& argv, std::wstring* const out, const int code = CP_UTF8) {
+int Run(const til::ArgvData& argv, std::wstring* const out, const int code = CP_UTF8) {
 	return RunTextMerged(argv, out, code);
 }
-int Run(const wil::ArgvData& argv, std::wstring* const out, std::wstring* const err, const int code = CP_UTF8) {
+int Run(const til::ArgvData& argv, std::wstring* const out, std::wstring* const err, const int code = CP_UTF8) {
 	return RunText(argv, out, err, code);
 }
-int Run(const wil::ArgvData& argv, CStringW* out, const int code = CP_UTF8) {
+int Run(const til::ArgvData& argv, CStringW* out, const int code = CP_UTF8) {
 	wstr::AtlSink outSink{ out };
 	return RunTextMerged(argv, out ? &outSink : nullptr, code);
 }
-int Run(const wil::ArgvData& argv, CStringW* out, CStringW* err, const int code = CP_UTF8) {
+int Run(const til::ArgvData& argv, CStringW* out, CStringW* err, const int code = CP_UTF8) {
 	wstr::AtlSink outSink{ out };
 	wstr::AtlSink errSink{ err };
 	return RunText(argv, out ? &outSink : nullptr, err ? &errSink : nullptr, code);
@@ -717,7 +715,7 @@ int RunLogFile(const CStringW& atl_cmd, const CStringW& filename, CStringW* cons
 	return ret;
 }
 
-int RunLogFile(const wil::ArgvData& argv, const CStringW& filename, CStringW* stdErr = nullptr) {
+int RunLogFile(const til::ArgvData& argv, const CStringW& filename, CStringW* stdErr = nullptr) {
 	return RunLogFile(argv.SerializeArgv(has_weird_paths()).c_str(), filename, stdErr);
 }
 

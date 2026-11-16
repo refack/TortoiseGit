@@ -8,7 +8,6 @@
 export module FindDlg;
 
 import std;
-import gsl;
 import StandAloneDlg;
 import Registry;
 import ThemeAPI;

@@ -253,7 +253,7 @@ int GetStatus(const std::wstring_view path, GitWCRev_t& GitStat)
 	if (git_repository_discover(&dotgitdir, pathA.c_str(), 0, nullptr) < 0)
 		return ERR_NOWC;
 
-	// A raw open, as before: routing this through wil::OpenGitRepository would also
+	// A raw open, as before: routing this through til::OpenGitRepository would also
 	// latch the object format, a behaviour change of its own (step 11), not part of
 	// retiring the bridge.
 	wil::unique_git_repository repo;

@@ -173,12 +173,12 @@ const FileStatusCacheEntry * GitFolderStatus::GetCachedItem(const CTGitPath& fil
 
 	if ((now >= m_TimeStamp) && ((now - m_TimeStamp) > GetTimeoutValue())) {
 		// Cache is timed-out
-		tgit::DebugOutput::TracePrintf(__FUNCTION__ ": Cache timed-out\n");
+		tgit::DebugOutput::TracePrintf(__FUNCTION__ L": Cache timed-out\n");
 		ClearCache();
 		return nullptr;
 	} else if (WaitForSingleObject(m_hInvalidationEvent.get(), 0) == WAIT_OBJECT_0)	{
 		// TortoiseGitProc has just done something which has invalidated the cache
-		tgit::DebugOutput::TracePrintf(__FUNCTION__ ": Cache invalidated\n");
+		tgit::DebugOutput::TracePrintf(__FUNCTION__ L": Cache invalidated\n");
 		ClearCache();
 		return nullptr;
 	}

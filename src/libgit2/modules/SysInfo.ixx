@@ -5,11 +5,12 @@
 export module SysInfo;
 import std;
 import wil;
-import gsl;
 
 import GitHash;		// TGitHash::GetHashText, for GetMonitorSetupHash
 import PathUtils;
 import str_utils;
+
+using namespace tgit;
 
 
 constexpr auto Windows11_Cutoff = 22000;
@@ -23,7 +24,7 @@ static bool InitializeIsWin11OrLater()
 	const auto sysPath = std::filesystem::path{ {pszPath.get(), size_t_cast(ret)} } / "shell32.dll";
 
 	const auto explorerVersion = PathUtils::GetVersionFromFile(sysPath.c_str());
-	const auto versionParts = tgit::str::version_tok(til::WStringToUTF8(explorerVersion));
+	const auto versionParts = tgit::str::version_tok(str::WStringToUTF8(explorerVersion));
 	return versionParts.size() > 3 && versionParts.at(2) >= Windows11_Cutoff;
 }
 

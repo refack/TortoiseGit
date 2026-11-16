@@ -156,7 +156,7 @@ HRESULT __stdcall CExplorerCommand::GetToolTip(IShellItemArray* /*psiItemArray*/
 
 HRESULT __stdcall CExplorerCommand::GetCanonicalName(GUID *pguidCommandName)
 {
-	TracePrintf(__FUNCTION__ "\n");
+	TracePrintf(__FUNCTION__ L"\n");
 	*pguidCommandName = GUID_NULL;
 	return S_OK;
 }

@@ -1,256 +1,34 @@
 module;
-#include <wil/win32_helpers.h>
+#include <exception>
+#include <gsl/gsl>
 #include <wil/resource.h>
 #include <wil/filesystem.h>
 #include <wil/registry.h>
-#include <wil/com.h>			// com_ptr_nothrow: what CComPtr was, with no ATL header
-#include <wil/stl.h>			// make_range
-#include <winrt/base.h>
-#include <ShlObj.h>			// SHGetKnownFolderPath, FOLDERID_*, REFKNOWNFOLDERID
-#include <Shlwapi.h>		// PathCompactPathEx, for the fs::path formatter's "{:>N}"
-#include <git2.h>			// the libgit2 owners and OpenGitRepository
+#include <wil/com.h>				// com_ptr_nothrow: what CComPtr was, with no ATL header
+#include <wil/stl.h>				// make_range
+#include <ShlObj.h>					// SHGetKnownFolderPath, FOLDERID_*, REFKNOWNFOLDERID
+#include <Shlwapi.h>				// PathCompactPathEx, for the fs::path formatter's "{:>N}"
+#include <git2.h>					// the libgit2 owners and OpenGitRepository
+
+
 #pragma comment(lib, "Shlwapi.lib")	// PathCompactPathEx
 
 
 
 export module wil;
-import std;
-import gsl;
-import invarients;			// LatchObjectFormat; invarients imports only std, so this stays acyclic
 
-using namespace std::literals;
-namespace fs = std::filesystem;
+export import std;
+export import gsl;
+export import str_utils;
+export import invarients;			// LatchObjectFormat; invarients imports only std, so this stays acyclic
+export import til;
+
+
 using sloc_t = std::source_location;
+using fs_path = std::filesystem::path;
+using namespace tgit;
 
 
-/// This is a representation of an API horizon.
-/// We should validate all of our invariants here.
-///
-/// Kept, deliberately, past the wil trim: MAKESTRING (TortoiseShell) reads its
-/// strings through LoadStringEx, and moving it to ::LoadStringW changes what it
-/// returns for an over-long, NUL-bearing or ill-formed string and which language
-/// it picks. That is a behaviour decision with its own commit, not a trim.
-export namespace til {
-
-using ::winrt::clock;
-
-// Win32
-using RWND = std::remove_pointer_t<HWND>;
-using RKEY = std::remove_pointer_t<HKEY>;
-using RHANDLE = std::remove_pointer_t<HANDLE>;
-using RINSTANCE = std::remove_pointer_t<HINSTANCE>;
-using RWSTR = std::remove_pointer_t<LPWSTR>;
-
-constexpr auto UIDToResID(const std::uint_fast32_t uID) { return MAKEINTRESOURCE((uID >> 4U) + 1); }
-constexpr auto FirstNibble(const std::uint_fast32_t uID) { return uID & ((1U << 4U) - 1); }
-
-template <typename ErrT>
-using expect_nothing = std::expected<void, ErrT>;
-using expect_no_hres = std::expected<void, winrt::hresult>;
-
-template <class E>
-struct ThrowIfError {
-	explicit ThrowIfError(const std::expected<void, E>& r) {
-		r.value();
-	}
-};
-
-
-[[noreturn]] inline void THROW_LIVE_ERROR(const std::string_view what, const sloc_t loc)
-{
-	const DWORD err = ::GetLastError();
-	throw std::system_error(win32_cast(err), std::system_category(), std::format("[{}:{}] {}", loc.file_name(), loc.line(), what));
-}
-
-inline void THROW_LIVE_ERROR_IF(const bool cond, const std::string_view what, const sloc_t loc = {})
-{
-	if (cond) THROW_LIVE_ERROR(what, loc);
-}
-
-
-static_assert(std::is_convertible_v<const std::string&, std::string_view>);
-static_assert(std::is_convertible_v<const std::string&, const char*> == false);
-static_assert(std::is_convertible_v<std::string_view, const std::string&> == false);
-
-
-/// Every high surrogate is followed by a low one, and every low one follows a high one.
-[[nodiscard]] constexpr bool IsWellFormedUtf16(const wil::zwstring_view s) noexcept {
-	for (size_t i = 0; i < s.size(); ++i) {
-		if (IS_LOW_SURROGATE(s.at(i)))
-			return false; // low without a high
-		if (IS_HIGH_SURROGATE(s.at(i)) && !(++i < s.size() && IS_LOW_SURROGATE(s.at(i))))
-			return false; // high without a low
-	}
-	return true;
-}
-
-
-static_assert(IsWellFormedUtf16(L"a\xD83D\xDE00z")); // valid pair
-// ReSharper disable CppStaticAssertFailure
-static_assert(!IsWellFormedUtf16(L"a\xD83D")); // trailing high
-static_assert(!IsWellFormedUtf16(L"\xDE00z")); // lone low
-// ReSharper restore CppStaticAssertFailure
-
-enum class CopyError : std::uint8_t { embedded_null, lone_surrogate, buffer_too_small };
-
-
-
-/// Copies `source` into `dest` whole, NUL-terminated, as well-formed UTF-16, or not at all.
-/// On failure `dest` holds "" (when it has room), never a partial or stale string.
-[[nodiscard]] std::expected<void, CopyError>
-CopyTerminated(const std::span<wchar_t> dest, const wil::zwstring_view source) noexcept {
-	const auto fail = [&](CopyError e) {
-		if (!dest.empty())
-			dest.front() = L'\0';
-		return std::unexpected(e);
-	};
-
-	if (source.contains(L'\0'))
-		return fail(CopyError::embedded_null); // length == terminator
-	if (!IsWellFormedUtf16(source))
-		return fail(CopyError::lone_surrogate); // text, not WCHAR soup
-	if (source.size() >= dest.size())
-		return fail(CopyError::buffer_too_small); // room for the NUL
-
-	*std::ranges::copy(source, dest.begin()).out = L'\0';
-	return {};
-}
-
-
-wil::zwstring_view get_string_resource(const UINT uID, const std::optional<HINSTANCE> oInstance = {}, const WORD wLanguage = LANG_USER_DEFAULT) {
-	auto pCurrentStr = [&] -> wil::zwstring_view {
-		// A string table is stored in blocks of 16: block (uID / 16) + 1, slot uID % 16.
-		const auto* const blockResId = MAKEINTRESOURCE((uID >> 4U) + 1);
-		auto* const hInstance = oInstance.value_or(nullptr);
-		HRSRC hResInfo = FindResourceEx(hInstance, RT_STRING, blockResId, wLanguage);
-		if (!hResInfo) {
-			//try the default language before giving up!
-			hResInfo = FindResource(hInstance, blockResId, RT_STRING);
-			if (!hResInfo)
-				return {};
-		}
-
-		const HGLOBAL hResData = LoadResource(hInstance, hResInfo);
-		if (!hResData)
-			return {};
-		const auto bytes = ::SizeofResource(hInstance, hResInfo);
-		if (!bytes)
-			return {};
-		const auto* const resVoidp = LockResource(hResData);
-		if (!resVoidp)
-			return {};
-		return wil::zwstring_view{static_cast<const wchar_t*>(resVoidp), bytes / sizeof(wchar_t)};
-	}();
-
-
-	// 5. Index into the block to find the precise string slot (4 first bits, norm 0 to 15)
-	const auto stringIndexWithinBlock = uID & ((1U << 4U) - 1);
-
-	// Iterate through the variable-length strings ahead of our target slot
-	for (auto i = 0U; i < stringIndexWithinBlock; ++i) {
-		// Each entry starts with a WORD length prefix, followed by the characters
-		const auto len = pCurrentStr.front();
-		pCurrentStr.remove_prefix(sizeof(len) + len);
-	}
-
-	// Extract the target length and data pointer
-	const WORD targetLen = *pCurrentStr.begin();
-	if (!targetLen)
-		return {}; // Slot is empty (explicitly null string in the table)
-	pCurrentStr = pCurrentStr.substr(1, targetLen);
-
-	// Return a zero-copy view directly into the PE module space
-	return pCurrentStr;
-}
-
-
-size_t LoadStringEx(const HINSTANCE& hInstance, const UINT uID, const std::span<wchar_t> lpBuffer, const WORD wLanguage) {
-	if (lpBuffer.empty())
-		return 0;
-	*lpBuffer.begin() = L'\0';
-
-	auto&& resView = get_string_resource(uID, hInstance, wLanguage);
-	// ReSharper disable once CppTooWideScopeInitStatement
-	auto&& r = CopyTerminated(lpBuffer, resView);
-	if (!r)
-		return 0;
-
-	return resView.size();
-}
-
-
-
-struct ConvOpts {
-	int code_page = CP_UTF8;
-	DWORD flags = 0;
-	const char* replacment = nullptr;
-};
-
-
-std::string WideCharToMultiByte(const wil::zwstring_view wide, const ConvOpts opts = {},	const sloc_t loc = sloc_t::current()) {
-	if (wide.empty())
-		return {};
-
-	// The Macros are number literals (int) but the API calls for UINT :facepalm:
-	const auto stupidMicrosoftValue = gsl::narrow<UINT>(opts.code_page);
-	const int needed_bytes = ::WideCharToMultiByte(stupidMicrosoftValue, opts.flags, wide.data(), win32_cast(wide.length()), nullptr, 0, opts.replacment, nullptr);
-	THROW_LIVE_ERROR_IF(needed_bytes <= 0, "WIN32::WideCharToMultiByte failed", loc);
-
-	std::string out;
-	out.resize_and_overwrite(
-		needed_bytes,
-		[&](auto buf_ptr, auto buf_cap) -> size_t {
-			return ::WideCharToMultiByte(opts.code_page, opts.flags, wide.data(), win32_cast(wide.length()), buf_ptr, win32_cast(buf_cap), opts.replacment, nullptr);
-		}
-	);
-	THROW_LIVE_ERROR_IF(out.empty(), "WIN32::WideCharToMultiByte failed", loc);
-
-	return out;
-}
-
-
-std::string WStringToUTF8(const std::wstring& wide) { return WideCharToMultiByte(wide); }
-
-
-std::wstring MultiByteToWideChar(const std::string_view narrow, const ConvOpts opts = {}, const sloc_t loc = sloc_t::current()) {
-	if (narrow.empty())
-		return {};
-
-	const int needed_bytes = ::MultiByteToWideChar(opts.code_page, opts.flags, narrow.data(), win32_cast(narrow.length()), nullptr, 0);
-	THROW_LIVE_ERROR_IF(needed_bytes <= 0, "WIN32::MultiByteToWideChar failed", loc);
-
-	std::wstring out;
-	out.resize_and_overwrite(
-		needed_bytes,
-		[&](auto buf_ptr, auto buf_cap) -> size_t {
-			return ::MultiByteToWideChar(opts.code_page, opts.flags, narrow.data(), win32_cast(narrow.length()), buf_ptr, win32_cast(buf_cap));
-		}
-	);
-	THROW_LIVE_ERROR_IF(out.empty(), "WIN32::MultiByteToWideChar failed", loc);
-
-	return out;
-}
-
-
-std::wstring UTF8ToWString(const std::string_view narrow) { return til::MultiByteToWideChar(narrow); }
-
-void reset_proc_locale() {std::setlocale(LC_ALL, "");}
-
-
-template <auto InitFn, auto FreeFn>
-class scoped_lib {
-	bool m_active;
-public:
-	scoped_lib() : m_active(InitFn() >= 0) {}
-	~scoped_lib() { if (m_active) FreeFn(); }
-	scoped_lib(scoped_lib&& o) noexcept : m_active(std::exchange(o.m_active, false)) {}
-	scoped_lib& operator=(scoped_lib&&) = delete;
-	scoped_lib(const scoped_lib&) = delete;
-};
-using libgit2_token = scoped_lib<git_libgit2_init, git_libgit2_shutdown>;
-
-
-}
 
 
 // NOLINTBEGIN(cert-dcl58-cpp)
@@ -278,33 +56,10 @@ struct formatter<sloc_t, char> {
 static_assert(std::formattable<sloc_t, char>);
 
 
-template <>
-struct formatter<sloc_t, wchar_t> {
-	bool with_func = false;
-
-	constexpr auto parse(std::wformat_parse_context& ctx) {
-		auto it = ctx.begin();
-		// "{:f}" adds the function
-		if (it != ctx.end() && *it == L'f') { with_func = true;	++it; }
-		if (it != ctx.end() && *it != L'}')	throw std::format_error("bad source_location spec");
-		return it;
-	}
-
-	auto format(const sloc_t& loc, auto& ctx) const {
-		if (with_func)
-			return std::format_to(ctx.out(), L"{}({}): {}", til::UTF8ToWString(loc.file_name()), loc.line(), til::UTF8ToWString(loc.function_name()));
-		else
-			return std::format_to(ctx.out(), L"{}({})", til::UTF8ToWString(loc.file_name()), loc.line());
-	}
-};
-static_assert(std::formattable<sloc_t, wchar_t>);
-static_assert(std::same_as<decltype(std::format(L"{}", sloc_t{})), std::wstring>);
-static_assert(std::same_as<decltype(std::format(L"{:f}", sloc_t{})), std::wstring>);
-
 
 #ifndef __cpp_lib_format_path
 template <>
-struct formatter<fs::path, wchar_t> {
+struct formatter<fs_path, wchar_t> {
 	bool generic = false;					// "{:g}" prints generic (P2845 spells it the same)
 	size_t max_width = 0;					// "{:>N}" compacts via PathCompactPathEx to fit N columns; 0 compacts nothing
 	size_t width_arg = std::variant_npos;	// "{:>{}}" takes N from the next format argument
@@ -331,7 +86,7 @@ struct formatter<fs::path, wchar_t> {
 		return it;
 	}
 
-	auto format(const fs::path& path, auto& ctx) const {
+	auto format(const fs_path& path, auto& ctx) const {
 		auto pathstr = generic ? path.generic_wstring() : path.wstring();
 		auto cch_max = max_width;
 		if (width_arg != std::variant_npos)
@@ -353,12 +108,12 @@ struct formatter<fs::path, wchar_t> {
 		return std::format_to(ctx.out(), L"{}", pathstr);
 	}
 };
-static_assert(std::formattable<fs::path, wchar_t>);
-static_assert(std::same_as<decltype(std::format(L"{}", fs::path{".."})), std::wstring>);
-static_assert(std::same_as<decltype(std::format(L"{}", fs::path{L".."})), std::wstring>);
-static_assert(std::same_as<decltype(std::format(L"{:g>40}", fs::path{L".."})), std::wstring>);
-static_assert(std::same_as<decltype(std::format(L"{:>{}}", fs::path{L".."}, 40)), std::wstring>);
-static_assert(!std::same_as<decltype(std::format("{}", fs::path{L".."})), std::wstring>);
+static_assert(std::formattable<fs_path, wchar_t>);
+static_assert(std::same_as<decltype(std::format(L"{}", fs_path{".."})), std::wstring>);
+static_assert(std::same_as<decltype(std::format(L"{}", fs_path{L".."})), std::wstring>);
+static_assert(std::same_as<decltype(std::format(L"{:g>40}", fs_path{L".."})), std::wstring>);
+static_assert(std::same_as<decltype(std::format(L"{:>{}}", fs_path{L".."}, 40)), std::wstring>);
+static_assert(!std::same_as<decltype(std::format("{}", fs_path{L".."})), std::wstring>);
 #endif
 
 
@@ -393,6 +148,14 @@ unique_hglobal make_moveable_text(const std::basic_string_view<CharT> text, cons
 
 
 export namespace wil {
+
+namespace fs = std::filesystem;
+
+namespace literals {
+	using std::literals::operator ""s;
+	using std::literals::operator ""sv;
+	using ::wil::literals::operator ""_zv;
+}
 
 using ::wil::GetEnvironmentVariableW;
 // The R* pointee aliases (RWND, RKEY, RHANDLE, RINSTANCE, RWSTR), file_ticks,
@@ -505,7 +268,8 @@ using unique_environment_block = wil::unique_any<wchar_t*, decltype(FreeEnvironm
 namespace reg {
 	/// HKCU\<this> (and HKLM\<this>) is where TortoiseGit keeps its settings.
 	/// NUL-terminated by construction, so it can go straight to a Win32 API.
-	constexpr auto TortoiseGitKey = L"Software\\TortoiseGit"sv;
+	constexpr auto TortoiseGitKey = L"Software\\TortoiseGit"_zv;
+	constexpr auto REG_SW_WINNT_CURVER = L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"_zv;
 
 
 	// The stock writers. Each takes the root and subkey explicitly.
@@ -604,7 +368,7 @@ namespace reg {
 		return set_tgit_string(HKEY_LOCAL_MACHINE, name, data);
 	}
 
-	til::expect_no_hres set_tgit_dword(const HKEY& root, const std::wstring& name, const DWORD data) {
+	til::expect_no_hres set_tgit_dword(const HKEY& root, const wil::zwstring_view name, const DWORD data) {
 		HRESULT ret = wil::reg::set_value_nothrow(root, TortoiseGitKey.data(), name.data(), data);
 		return til::expect_no_hres(std::unexpect, ret);
 	}
@@ -941,180 +705,6 @@ public:
 };
 
 
-/// The one thing CAutoRepository did that is not ownership: TGitCache and the
-/// shell extension never initialize gitdll, so opening a repository here is the
-/// only place their object format is ever established. Check the result with
-/// is_valid(); on failure it is empty and git_error_last() says why.
-///
-/// UTF-8 only, deliberately: wil cannot see CUnicodeUtils. A caller holding a
-/// wide path goes through the one wide overload that encodes with
-/// CUnicodeUtils::StdGetUTF8, TGitH::OpenGitRepository(std::wstring_view) in
-/// git_h - never its own conversion (CStringA(path) would be the ACP, not UTF-8).
-unique_git_repository OpenGitRepository(const char* const gitDirUtf8) {
-	unique_git_repository repo;
-	if (!git_repository_open(repo.put(), gitDirUtf8))
-		tgit::invarients::LatchObjectFormat(git_repository_oid_type(repo.get()));
-	return repo;
-}
-
-
-// ---- POSIX quoting: NOT exported ------------------------------------------------
-// Moved verbatim from str_utils, where they were parked unexported. They are git
-// domain - the msys2/cygwin path writes the command line into a temp file for
-// bash.exe - and sit here beside SerializeArgv, whose msys2/cygwin branch calls them.
-
-/**
- * Quotes one argv element for a POSIX shell, which is what the msys2/cygwin
- * path needs: CGit writes the whole command line into a temp file and hands
- * it to bash.exe, so there the "command line" is shell *source*.
- */
-std::wstring EscapePosixShellArgument(const wil::zwstring_view argument) {
-	// Single quotes suppress every expansion bash performs, and the only thing
-	// that cannot appear between them is a single quote - so close, escape it
-	// outside, and reopen.
-	std::wstring result;
-	result.reserve(argument.size() + 2);
-	result += L'\'';
-	for (const wchar_t c : argument) {
-		if (c == L'\'')
-			result += L"'\\''";
-		else
-			result += c;
-	}
-	result += L'\'';
-
-	return result;
-}
-
-bool isextra_posix_char(const wchar_t c) {
-	return (c == L'_' || c == L'-' || c == L'.' || c == L'/' || c == L'=' || c == L':' || c == L',' || c == L'+');
-}
-
-/**
- * True unless \a argument is made entirely of characters no shell touches.
- * Deliberately a whitelist: a blacklist of bash metacharacters is a list you
- * are always one shell feature behind on.
- */
-bool NeedsPosixShellQuoting(const wil::zwstring_view str) {
-	if (str.empty())
-		return true;
-
-	// A character is plain when it is an ASCII letter or digit OR one of the
-	// extras. ASCII spelled out, not std::isalnum: that takes an int in the
-	// unsigned char range, and a wchar_t above 255 is undefined behaviour.
-	const auto is_plain = [](const wchar_t c) {
-		return (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || (c >= L'0' && c <= L'9') || isextra_posix_char(c);
-	};
-	return !std::ranges::all_of(str, is_plain);
-}
-
-
-
-/// Short-lived: owns the UTF-8 copies plus the null-terminated pointer array.
-class Utf8Argv {
-	std::vector<std::string> _s;
-	std::vector<const char*> _p;
-
-public:
-	explicit Utf8Argv(std::span<const std::wstring> a)
-	: _s{ std::from_range, std::views::transform(a, til::WStringToUTF8) } {
-		// reserve, not _p(n): vector(n) is n nullptrs, and push_back would land after them
-		_p.reserve(_s.size() + 1);
-		for (auto& s : _s)
-			_p.push_back(s.c_str());
-		_p.push_back(nullptr);
-	}
-
-	[[nodiscard]] int argc() const { return gsl::narrow<int>(_s.size()); }
-	[[nodiscard]] const char** argv() noexcept { return _p.data(); }
-};
-
-
-
-/// A C-style (argc, argv) over strings it owns, for gitdll's git_open_log /
-/// git_open_diff, which take `int argc, const char** argv` as git's own main does.
-/// gitdll copies what it keeps (dup_argv in gitdll.c), so an ArgvData only has to
-/// outlive the open call - it is never handed over and never freed by gitdll.
-///
-/// argv points into the std::strings in _args. Moving is safe - moving a
-/// std::vector hands over its buffer, so the std::string objects (and any SSO
-/// characters inside them) stay where they are - but copying is not, since a
-/// copy's pointers would still point into the original. Hence move-only.
-class ArgvData {
-	std::vector<std::wstring> _args{};
-
-public:
-	ArgvData() = default;
-
-	ArgvData(const std::initializer_list<std::wstring> args) : _args{ args } {}
-
-	/// For an argv assembled conditionally before the call. Implicit, like the list
-	/// constructors, so a vector reaches every `const ArgvData&` parameter; a braced
-	/// list still picks the initializer_list constructor, which list-init prefers.
-	// ReSharper disable once CppNonExplicitConvertingConstructor cppcoreguidelines-rvalue-reference-param-not-moved
-	ArgvData(const std::vector<std::wstring>& args) : _args{ args } {} // NOLINT(*-explicit-constructor)
-	ArgvData(std::vector<std::wstring>&& args) : _args(::std::move(args)) {} // NOLINT(*-explicit-constructor)
-	ArgvData(std::vector<std::wstring>&& args, bool diff) : _args(args) {} // NOLINT(*-explicit-constructor)
-
-	ArgvData(const std::initializer_list<std::string> args) :
-		_args{ std::from_range, std::views::transform(args, til::UTF8ToWString) } {}
-
-
-	// keep a std::string_view / const char* ctor that converts with StdGetUTF16 / MultiByteToWideChar if callers need it
-
-	ArgvData& operator<<(const wil::zwstring_view arg) {
-		_args.emplace_back(arg);
-		return *this;
-	}
-
-	ArgvData& push_range(const std::initializer_list<std::wstring> args) {
-		_args.append_range(args);
-		return *this;
-	}
-
-	ArgvData& operator<<(const std::vector<std::wstring>& args) {
-		_args.append_range(args);
-		return *this;
-	}
-
-	[[deprecated("I don't like this name and shape, use <<")]]
-	ArgvData& emplace_back(const wil::zwstring_view arg) {
-		_args.emplace_back(arg);
-		return *this;
-	}
-
-	[[nodiscard]] bool operator!() const noexcept { return _args.empty(); }
-	[[nodiscard]] bool empty() const noexcept { return _args.empty(); }
-	[[nodiscard]] const auto& args() const noexcept { return _args; }
-	[[nodiscard]] std::wstring to_cmd() const { return wil::ArgvToCommandLine(_args); }
-	[[nodiscard]] Utf8Argv utf8() const { return Utf8Argv{ _args }; } // for gitdll
-
-	/**
-	 * Two serializations, because RunAsync has two backends. Native git.exe gets
-	 * MSDN's backslash/quote rules, read back by CommandLineToArgvW. For
-	 * msys2/cygwin the line is written to a temp file and handed to bash.exe, so
-	 * there it is shell *source* and gets POSIX single-quoting instead.
-	 *
-	 * Elements are quoted only when quoting changes the reading. That is not an
-	 * optimization: RunAsync decides whether to prepend ms_LastMsysGitDir by
-	 * testing whether the line starts with "git", so a serializer that quoted
-	 * argv[0] unconditionally would silently resolve git through PATH instead.
-	 */
-	[[nodiscard]] auto SerializeArgv(const bool is_weird) const {
-		if (!is_weird)
-			return to_cmd();
-
-		std::wstring cmd;
-		for (const auto& arg : _args) {
-			if (!cmd.empty())
-				cmd += L' ';
-			cmd += NeedsPosixShellQuoting(arg) ? EscapePosixShellArgument(arg) : arg;
-		}
-		return cmd;
-	}
-};
-
-
 
 /// What sanity.h's SCOPE_EXIT expands against: `scope_exit_helper() << [&] { ... };`.
 /// Global, because the macro names it unqualified. The guard is wil's: its move
@@ -1142,7 +732,7 @@ template <typename DataType>
 auto GetResourceView(const HMODULE module, const LPCWSTR type, const LPCWSTR name, const std::optional<LANGID> language = {}) {
 	using Elem = std::remove_const_t<DataType>;
 
-	const HRSRC info = language
+	const HRSRC& info = language
 		? ::FindResourceExW(module, type, name, *language)
 		: ::FindResourceW(module, name, type);
 	const HGLOBAL data = info ? ::LoadResource(module, info) : nullptr;
@@ -1180,7 +770,7 @@ HICON LoadIconEx(const HINSTANCE& hInstance, const LPCWSTR& lpIconName) {
 }
 
 
-HICON LoadIconEx(const HINSTANCE& hInstance, const LPCWSTR& lpIconName, int iconWidth, int iconHeight) {
+HICON LoadIconEx(const HINSTANCE& hInstance, const LPCWSTR& lpIconName, const int iconWidth, const int iconHeight) {
 	return LoadIconAuto(hInstance, lpIconName, iconWidth, iconHeight).release();
 }
 
@@ -1205,21 +795,28 @@ static_assert(!std::invocable<decltype(EatRibbon), decltype(ResourcePtr::wstring
 
 }
 
+
+
 export namespace til {
+
+using std::literals::operator ""s;
+using wstr::CString;
 
 constexpr auto FailCode = static_cast<DWORD>(-1);
 
-std::wstring GetOSVanityString() {
-	constexpr auto subkey = L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"sv;
 
-	auto product = wil::reg::try_get_string(HKEY_LOCAL_MACHINE, subkey, L"ProductName").value_or(L"Windows"s); // e.g., "Windows 10 Pro"
-	auto display = wil::reg::try_get_string(HKEY_LOCAL_MACHINE, subkey, L"DisplayVersion").value_or(L"11"s); // e.g., "24H2"
-	auto build = wil::reg::try_get_string(HKEY_LOCAL_MACHINE, subkey, L"CurrentBuild").value_or(L"Legacy"s); // e.g., "26100"
-	DWORD ubr = wil::reg::try_get_dword(HKEY_LOCAL_MACHINE, subkey, L"UBR").value_or(0);
+
+std::wstring GetOSVanityString() {
+	using wil::reg::REG_SW_WINNT_CURVER;
+
+	auto product = wil::reg::try_get_string(HKEY_LOCAL_MACHINE, REG_SW_WINNT_CURVER, L"ProductName").value_or(L"Windows"s); // e.g., "Windows 10 Pro"
+	auto display = wil::reg::try_get_string(HKEY_LOCAL_MACHINE, REG_SW_WINNT_CURVER, L"DisplayVersion").value_or(L"11"s); // e.g., "24H2"
+	auto build = wil::reg::try_get_string(HKEY_LOCAL_MACHINE, REG_SW_WINNT_CURVER, L"CurrentBuild").value_or(L"Legacy"s); // e.g., "26100"
+	DWORD ubr = wil::reg::try_get_dword(HKEY_LOCAL_MACHINE, REG_SW_WINNT_CURVER, L"UBR").value_or(0);
 
 	// Optional: Fix the Win 10 lie without touching NTDLL
 	if (!build.empty() && std::wcstol(build.c_str(), nullptr, 10) >= 22000) {
-		if (auto pos = product.find(L"Windows 10"); pos != std::wstring::npos) {
+		if (const auto pos = product.find(L"Windows 10"); pos != std::wstring::npos) {
 			product.replace(pos, 10, L"Windows 11");
 		}
 	}
@@ -1231,11 +828,190 @@ std::wstring GetOSVanityString() {
  * Returns the path to the installation folder, in our case the TortoiseSVN/bin folder.
  * \remark the path returned has a trailing backslash
  */
-fs::path GetAppDirectory(const HMODULE hMod = {})
+fs_path GetAppDirectory(const HMODULE hMod = {})
 {
 	const auto path = wil::GetModulePath(hMod);
 	return path.parent_path();
 }
 
 
+/**
+ * Reads the string \text from the file \path in utf8 encoding.
+ */
+// Win32 rather than CStdioFile, which is MFC-only: this module is compiled in
+// both flavors. Bytes are read raw (binary - text mode drops some \r) and
+// decoded as UTF-8.
+bool ReadStringFromTextFile(const CString& path, CString& text) {
+	const wil::unique_hfile hFile{ CreateFile(path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr) };
+	if (!hFile)
+		return false;
+
+	LARGE_INTEGER size{};
+	if (!GetFileSizeEx(hFile.get(), &size) || size.QuadPart >= INT_MAX)
+		return false;
+
+	std::string buf(static_cast<size_t>(size.QuadPart), '\0');
+	DWORD bytesread = 0;
+	if (!ReadFile(hFile.get(), buf.data(), static_cast<DWORD>(buf.size()), &bytesread, nullptr))
+		return false;
+	buf.resize(bytesread);
+
+	text = CUnicodeUtils::GetUnicode<CString>(std::string_view{ buf });
+	return true;
 }
+
+
+/**
+ * Writes the string \text to the file \path, either in utf16 or utf8 encoding,
+ * depending on the \c bUTF8 param.
+ */
+// std: std::ofstream(path, std::ios::binary) + CUnicodeUtils, modulo FILE_SHARE_DELETE
+bool WriteStringToTextFile(const std::wstring_view path, const std::wstring_view text, const bool bUTF8 = true) {
+	DWORD dwWritten = 0;
+	const wil::unique_hfile hFile{ CreateFile(path.data(), GENERIC_WRITE, FILE_SHARE_DELETE, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr) };
+	if (!hFile)
+		return false;
+
+	if (bUTF8) {
+		const std::string buf = CUnicodeUtils::StdGetUTF8(text);
+		if (!WriteFile(hFile.get(), buf.c_str(), static_cast<DWORD>(buf.length()), &dwWritten, nullptr)) {
+			return false;
+		}
+	}
+	else {
+		if (!WriteFile(hFile.get(), text.data(), static_cast<DWORD>(text.length() * sizeof(wchar_t)), &dwWritten, nullptr)) {
+			return false;
+		}
+	}
+	return true;
+}
+
+
+bool WriteStringToTextFile(const LPCWSTR path, const LPCWSTR text, const bool bUTF8 = true) {
+	return WriteStringToTextFile(std::wstring_view{ path }, std::wstring_view{ text }, bUTF8);
+}
+
+
+
+
+/// Short-lived: owns the UTF-8 copies plus the null-terminated pointer array.
+class Utf8Argv {
+	std::vector<std::string> _s;
+	std::vector<const char*> _p;
+
+public:
+	explicit Utf8Argv(std::span<const std::wstring> a)
+	: _s{ std::from_range, std::views::transform(a, str::WStringToUTF8) } {
+		// reserve, not _p(n): vector(n) is n nullptrs, and push_back would land after them
+		_p.reserve(_s.size() + 1);
+		for (auto& s : _s)
+			_p.push_back(s.c_str());
+		_p.push_back(nullptr);
+	}
+
+	[[nodiscard]] int argc() const { return gsl::narrow<int>(_s.size()); }
+	[[nodiscard]] const char** argv() noexcept { return _p.data(); }
+};
+
+
+
+/// A C-style (argc, argv) over strings it owns, for gitdll's git_open_log /
+/// git_open_diff, which take `int argc, const char** argv` as git's own main does.
+/// gitdll copies what it keeps (dup_argv in gitdll.c), so an ArgvData only has to
+/// outlive the open call - it is never handed over and never freed by gitdll.
+///
+/// argv points into the std::strings in _args. Moving is safe - moving a
+/// std::vector hands over its buffer, so the std::string objects (and any SSO
+/// characters inside them) stay where they are - but copying is not, since a
+/// copy's pointers would still point into the original. Hence move-only.
+class ArgvData {
+	std::vector<std::wstring> _args;
+
+public:
+	ArgvData() = default;
+
+	ArgvData(const std::initializer_list<std::wstring> args) : _args{ args } {}
+
+	/// For an argv assembled conditionally before the call. Implicit, like the list
+	/// constructors, so a vector reaches every `const ArgvData&` parameter; a braced
+	/// list still picks the initializer_list constructor, which list-init prefers.
+	// ReSharper disable once CppNonExplicitConvertingConstructor cppcoreguidelines-rvalue-reference-param-not-moved
+	ArgvData(const std::vector<std::wstring>& args) : _args{ args } {} // NOLINT(*-explicit-constructor)
+	ArgvData(std::vector<std::wstring>&& args) : _args(::std::move(args)) {} // NOLINT(*-explicit-constructor)
+
+	ArgvData(const std::initializer_list<std::string> args) :
+		_args{ std::from_range, std::views::transform(args, str::UTF8ToWString) } {}
+
+
+	// keep a std::string_view / const char* ctor that converts with StdGetUTF16 / MultiByteToWideChar if callers need it
+
+	template<str::TStrOfWide StrT>
+	ArgvData& operator<<(const StrT& arg) {
+		_args.emplace_back(str_view_cast{arg});
+		return *this;
+	}
+
+	ArgvData& push_range(std::initializer_list<std::wstring> args) {
+		_args.append_range(args);
+		return *this;
+	}
+
+	ArgvData& operator<<(const std::vector<std::wstring>& args) {
+		_args.append_range(args);
+		return *this;
+	}
+
+	[[nodiscard]] bool operator!() const noexcept { return _args.empty(); }
+	[[nodiscard]] bool empty() const noexcept { return _args.empty(); }
+	[[nodiscard]] const auto& args() const noexcept { return _args; }
+	[[nodiscard]] std::wstring to_cmd() const { return wil::ArgvToCommandLine(_args); }
+	[[nodiscard]] Utf8Argv utf8() const { return Utf8Argv{ _args }; } // for gitdll
+
+	/**
+	 * Two serializations, because RunAsync has two backends. Native git.exe gets
+	 * MSDN's backslash/quote rules, read back by CommandLineToArgvW. For
+	 * msys2/cygwin the line is written to a temp file and handed to bash.exe, so
+	 * there it is shell *source* and gets POSIX single-quoting instead.
+	 *
+	 * Elements are quoted only when quoting changes the reading. That is not an
+	 * optimization: RunAsync decides whether to prepend ms_LastMsysGitDir by
+	 * testing whether the line starts with "git", so a serializer that quoted
+	 * argv[0] unconditionally would silently resolve git through PATH instead.
+	 */
+	[[nodiscard]] auto SerializeArgv(const bool is_weird) const {
+		if (!is_weird)
+			return to_cmd();
+
+		std::wstring cmd;
+		for (const auto& arg : _args) {
+			if (!cmd.empty())
+				cmd += L' ';
+			cmd += str::NeedsPosixShellQuoting(arg) ? str::EscapePosixShellArgument(arg) : arg;
+		}
+		return cmd;
+	}
+};
+
+/// The one thing CAutoRepository did that is not ownership: TGitCache and the
+/// shell extension never initialize gitdll, so opening a repository here is the
+/// only place their object format is ever established. Check the result with
+/// is_valid(); on failure it is empty and git_error_last() says why.
+///
+/// UTF-8 only, deliberately: wil cannot see CUnicodeUtils. A caller holding a
+/// wide path goes through the one wide overload that encodes with
+/// CUnicodeUtils::StdGetUTF8, TGitH::OpenGitRepository(std::wstring_view) in
+/// git_h - never its own conversion (CStringA(path) would be the ACP, not UTF-8).
+auto OpenGitRepository(const wil::zstring_view gitDirUtf8) {
+	wil::unique_git_repository repo;
+	if (!git_repository_open(repo.put(), gitDirUtf8.c_str()))
+		tgit::invarients::LatchObjectFormat(git_repository_oid_type(repo.get()));
+	return repo;
+}
+
+using libgit2_token = scoped_lib<git_libgit2_init, git_libgit2_shutdown>;
+
+
+}
+export using namespace wil::literals;
+export using namespace wil::fs;
+export using namespace tgit;

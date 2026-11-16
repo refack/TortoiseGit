@@ -11,7 +11,6 @@ module;
 // it and adds the log cache, the drawing helpers and the thread-safe containers.
 export module GitRevLoglistCore;
 import std;
-import gsl;
 import wil;
 import str_utils;
 import git_h;

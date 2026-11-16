@@ -204,12 +204,12 @@ void CLFSLocksDlg::OnTimer(UINT_PTR nIDEvent)
 		if (m_bThreadRunning)
 		{
 			SetTimer(REFRESHTIMER, 200, nullptr);
-			TracePrintf(__FUNCTION__ ": Wait some more before refreshing\n");
+			TracePrintf(__FUNCTION__ L": Wait some more before refreshing\n");
 		}
 		else
 		{
 			KillTimer(REFRESHTIMER);
-			TracePrintf(__FUNCTION__ ": Refreshing after items dropped\n");
+			TracePrintf(__FUNCTION__ L": Refreshing after items dropped\n");
 			Refresh();
 		}
 		break;

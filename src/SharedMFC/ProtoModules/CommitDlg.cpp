@@ -1845,7 +1845,7 @@ void CCommitDlg::ParseRegexFile(const CString& sFile, std::map<CString, CString>
 	}
 	catch (CFileException* pE)
 	{
-		TracePrintf(__FUNCTION__ ": CFileException loading auto list regex file\n");
+		TracePrintf(__FUNCTION__ L": CFileException loading auto list regex file\n");
 		pE->Delete();
 	}
 }
@@ -1896,7 +1896,7 @@ void CCommitDlg::ParseSnippetFile(const CString& sFile, std::map<CString, CStrin
 	}
 	catch (CFileException* pE)
 	{
-		TracePrintf(__FUNCTION__ ": CFileException loading auto list regex file\n");
+		TracePrintf(__FUNCTION__ L": CFileException loading auto list regex file\n");
 		pE->Delete();
 	}
 }
@@ -2249,12 +2249,12 @@ void CCommitDlg::OnTimer(UINT_PTR nIDEvent)
 		if (m_bThreadRunning)
 		{
 			SetTimer(REFRESHTIMER, 200, nullptr);
-			TracePrintf(__FUNCTION__ ": Wait some more before refreshing\n");
+			TracePrintf(__FUNCTION__ L": Wait some more before refreshing\n");
 		}
 		else
 		{
 			KillTimer(REFRESHTIMER);
-			TracePrintf(__FUNCTION__ ": Refreshing after items dropped\n");
+			TracePrintf(__FUNCTION__ L": Refreshing after items dropped\n");
 			Refresh();
 		}
 		break;

@@ -13,7 +13,6 @@ module;
 
 export module TGitPath;
 import std;
-import gsl;
 import wil;				// the libgit2 owners (wil::unique_git_config, unique_git_index)
 import nlohmann_json;	// LFS locks; a shim, cf. shims/json.ixx
 import str_utils;
@@ -230,7 +229,7 @@ struct Host {
 /// Runs git with an argv vector and captures its output; g_Git.Run's argv
 /// overload. The operations on CTGitPathList that shell out take one of these
 /// rather than reaching for g_Git.
-using GitRunner = std::function<int(const wil::ArgvData& argv, std::string* out, std::string* err)>;
+using GitRunner = std::function<int(const til::ArgvData& argv, std::string* out, std::string* err)>;
 
 /// Was CGit::GetGitPathString: a Windows path in the forward-slash form git uses.
 std::wstring ToGitPath(const std::wstring_view path) {
@@ -582,12 +581,12 @@ std::optional<std::wstring> GetWorktreeAdminDirPath(const std::wstring_view proj
 
 struct AdminDir {
 	/// Always ends with "\".
-	std::wstring path{};
+	std::wstring path;
 	/// True when \a path came from the worktree's commondir, i.e. the admin
 	/// directory is shared and the per-worktree one is somewhere else.
 	bool isWorktree = false;
 
-	auto GetPath() const { return fs::path{path}; };
+	auto GetPath() const { return fs::path{path}; }
 };
 
 
@@ -698,8 +697,9 @@ fs::path HasAdminDir(
 		// If there is a bare repo inside a regular repo, this needs to return empty so that:
 		// - GetAdminDirMask() returns 0 causing the context menu of the outer repo to not be shown
 		// - CShellExt::IsMemberOf shows no overlays inside the bare repo
-		else if (IsBareRepo(path.native()))
+		else if (IsBareRepo(path.native())) {
 			return {};
+		}
 #endif
 		// walk up; a root ("C:\", "\\server\share\") is its own parent_path, so stop there
 		if (!path.has_relative_path())

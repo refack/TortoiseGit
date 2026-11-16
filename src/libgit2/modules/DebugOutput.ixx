@@ -1,6 +1,5 @@
 module;
-#include <cstdarg>
-#include <cstdio>
+#include <strsafe.h>
 #include <windows.h>
 
 
@@ -18,8 +17,8 @@ import RollingFile;
 //   DebugLogMaxSizeKB  DWORD   roll the file over once it reaches this size (0 = never)
 //   DebugLogMaxFiles   DWORD   rolled-over files kept, as <file>.1 (newest) … <file>.N
 
-std::wstring VFormat(PCWSTR fmt, va_list args) {
-	va_list probe;
+std::wstring VFormat(const PCWSTR fmt, va_list args) {
+	va_list probe{};
 	va_copy(probe, args);
 	const int len = _vscwprintf(fmt, probe);
 	va_end(probe);
@@ -31,19 +30,19 @@ std::wstring VFormat(PCWSTR fmt, va_list args) {
 }
 
 
-std::wstring VFormat(PCSTR fmt, va_list args) {
-	va_list probe;
-	va_copy(probe, args);
-	const int len = _vscprintf(fmt, probe);
-	va_end(probe);
-	if (len <= 0)
-		return {};
-	std::string narrow(len, '\0');
-	_vsnprintf_s(narrow.data(), narrow.size() + 1, _TRUNCATE, fmt, args);
-	std::wstring s(MultiByteToWideChar(CP_ACP, 0, narrow.data(), len, nullptr, 0), L'\0');
-	MultiByteToWideChar(CP_ACP, 0, narrow.data(), len, s.data(), static_cast<int>(s.size()));
-	return s;
-}
+// std::wstring VFormat(PCSTR fmt, va_list args) {
+// 	va_list probe;
+// 	va_copy(probe, args);
+// 	const int len = _vscprintf(fmt, probe);
+// 	va_end(probe);
+// 	if (len <= 0)
+// 		return {};
+// 	std::string narrow(len, '\0');
+// 	_vsnprintf_s(narrow.data(), narrow.size() + 1, _TRUNCATE, fmt, args);
+// 	std::wstring s(MultiByteToWideChar(CP_ACP, 0, narrow.data(), len, nullptr, 0), L'\0');
+// 	MultiByteToWideChar(CP_ACP, 0, narrow.data(), len, s.data(), static_cast<int>(s.size()));
+// 	return s;
+// }
 
 
 std::wstring ExpandEnvironment(const std::wstring& s) {
@@ -55,19 +54,23 @@ std::wstring ExpandEnvironment(const std::wstring& s) {
 }
 
 
-const bool g_active = !!CRegStdDWORD(L"Software\\TortoiseGit\\DebugOutputString", FALSE);
+const bool g_active = wil::reg::try_get_tgit_bool(L"DebugOutputString").value_or(false);
 
-const std::unique_ptr<tgit::CRollingFile> g_file = []() -> std::unique_ptr<tgit::CRollingFile> {
-	if (!g_active)
+const auto g_file = [] noexcept -> std::unique_ptr<tgit::CRollingFile> {
+	try {
+		if (!g_active)
+			return nullptr;
+		const auto file = ExpandEnvironment(CRegStdString(L"Software\\TortoiseGit\\DebugLogFile", L""));
+		if (file.empty())
+			return nullptr;
+		return std::make_unique<tgit::CRollingFile>(
+			file,
+			std::uintmax_t{ CRegStdDWORD(L"Software\\TortoiseGit\\DebugLogMaxSizeKB", 10 * 1024) } * 1024,
+			CRegStdDWORD(L"Software\\TortoiseGit\\DebugLogMaxFiles", 5)
+		);
+	} catch (...) {
 		return nullptr;
-	const auto file = ExpandEnvironment(CRegStdString(L"Software\\TortoiseGit\\DebugLogFile", L""));
-	if (file.empty())
-		return nullptr;
-	return std::make_unique<tgit::CRollingFile>(
-		file,
-		std::uintmax_t{ CRegStdDWORD(L"Software\\TortoiseGit\\DebugLogMaxSizeKB", 10 * 1024) } * 1024,
-		CRegStdDWORD(L"Software\\TortoiseGit\\DebugLogMaxFiles", 5)
-	);
+	}
 }();
 
 
@@ -88,23 +91,23 @@ void TraceRaw(const std::wstring& message) {
 }
 
 
-// printf-style; the format is only expanded when tracing is on.
-[[deprecated("use Trace(std::wformat_string, ...): its arguments are checked at compile time")]]
-void TracePrintf(PCSTR pszFormat, ...) {
-	if (!g_active)
-		return;
-	va_list args;
-	va_start(args, pszFormat);
-	TraceRaw(VFormat(pszFormat, args));
-	va_end(args);
-}
+// // printf-style; the format is only expanded when tracing is on.
+// [[deprecated("use Trace(std::wformat_string, ...): its arguments are checked at compile time")]]
+// void TracePrintf(PCSTR pszFormat, ...) {
+// 	if (!g_active)
+// 		return;
+// 	va_list args;
+// 	va_start(args, pszFormat);
+// 	TraceRaw(VFormat(pszFormat, args));
+// 	va_end(args);
+// }
 
 
 [[deprecated("use Trace(std::wformat_string, ...): its arguments are checked at compile time")]]
-void TracePrintf(PCWSTR pszFormat, ...) {
+void TracePrintf(PCWSTR pszFormat, ...) { // NOLINT(*-avoid-variadic-functions)
 	if (!g_active)
 		return;
-	va_list args;
+	va_list args{};
 	va_start(args, pszFormat);
 	TraceRaw(VFormat(pszFormat, args));
 	va_end(args);

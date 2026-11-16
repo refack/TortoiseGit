@@ -19,7 +19,6 @@ module;
 export module wil.MFC;
 import str_utils;
 import std;
-import gsl;
 import wil;
 import GitCall;
 import ThemeAPI;

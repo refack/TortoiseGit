@@ -14,7 +14,6 @@ module;
 
 export module GitIndex;
 import std;
-import gsl;
 import wil;
 namespace fs = std::filesystem;
 
@@ -797,13 +796,13 @@ int CGitIndexList::ReadIndex(const std::wstring& dgitdir)
 	catch (const std::bad_alloc& ex)
 	{
 		config.reset();
-		TracePrintf(__FUNCTION__ ": Could not resize index-vector: %s\n", ex.what());
+		TracePrintf(__FUNCTION__ L": Could not resize index-vector: %s\n", ex.what());
 		return -1;
 	}
 	catch (const std::exception& ex)
 	{
 		config.reset();
-		TracePrintf(__FUNCTION__ ": Could not resize index-vector, length_error: %s\n", ex.what());
+		TracePrintf(__FUNCTION__ L": Could not resize index-vector, length_error: %s\n", ex.what());
 		return -1;
 	}
 	for (size_t i = 0; i < ecount; ++i)
@@ -1291,12 +1290,12 @@ std::expected<void, int> CGitHeadFileList::ReadTree(const bool ignoreCase)
 	}
 	catch (const std::bad_alloc& ex)
 	{
-		TracePrintf(__FUNCTION__ ": Catched exception inside ReadTreeRecursive: %s\n", ex.what());
+		TracePrintf(__FUNCTION__ L": Catched exception inside ReadTreeRecursive: %s\n", ex.what());
 		return std::unexpected(-1);
 	}
 	catch (const std::length_error& ex)
 	{
-		TracePrintf(__FUNCTION__ ": Catched exception inside ReadTreeRecursive, length_error: %s\n", ex.what());
+		TracePrintf(__FUNCTION__ L": Catched exception inside ReadTreeRecursive, length_error: %s\n", ex.what());
 		return std::unexpected(-1);
 	}
 	if (!ret)

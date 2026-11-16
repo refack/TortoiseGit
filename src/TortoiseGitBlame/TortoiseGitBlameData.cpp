@@ -25,7 +25,6 @@
 #include "ProtoModules/LoglistUtils.h"
 #include <Utils/FileTextLines.h>
 
-import gsl;
 import str_utils;
 import git_h;	// TGitH::UnescapeGitQuotePathA, which moved out of StringUtils
 import GitHash;

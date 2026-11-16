@@ -94,9 +94,9 @@ void HandleCommandLine(LPCSTR lpCmdLine)
 		{
 			if (::WaitForSingleObject(hProcess, 5000) != WAIT_OBJECT_0)
 			{
-				TracePrintf(__FUNCTION__ ": Killing previous TGitCache PID %d\n", pid);
+				TracePrintf(__FUNCTION__ L": Killing previous TGitCache PID %d\n", pid);
 				if (!::TerminateProcess(hProcess, static_cast<UINT>(-1)))
-					TracePrintf(__FUNCTION__ ": Kill previous TGitCache PID %d failed\n", pid);
+					TracePrintf(__FUNCTION__ L": Kill previous TGitCache PID %d failed\n", pid);
 				::WaitForSingleObject(hProcess, 5000);
 			}
 			::CloseHandle(hProcess);
@@ -121,7 +121,7 @@ void HandleRestart()
 		wchar_t cmdLine[20] = { 0 };
 		swprintf_s(cmdLine, L" /kill:%d", GetCurrentProcessId());
 		if (!CCreateProcessHelper::CreateProcessDetached(exeName, cmdLine))
-			TracePrintf(__FUNCTION__ ": Failed to start cache\n");
+			TracePrintf(__FUNCTION__ L": Failed to start cache\n");
 	}
 }
 
@@ -261,7 +261,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		}
 	case WM_QUERYENDSESSION:
 		{
-			TracePrintf(__FUNCTION__ ": WM_QUERYENDSESSION\n");
+			TracePrintf(__FUNCTION__ L": WM_QUERYENDSESSION\n");
 			CAutoWriteWeakLock writeLock(CGitStatusCache::Instance().GetGuard(), 200);
 			CGitStatusCache::Instance().Stop();
 			return TRUE;
@@ -272,7 +272,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 	case WM_DESTROY:
 	case WM_QUIT:
 		{
-			TracePrintf(__FUNCTION__ ": WM_CLOSE/DESTROY/ENDSESSION/QUIT\n");
+			TracePrintf(__FUNCTION__ L": WM_CLOSE/DESTROY/ENDSESSION/QUIT\n");
 			if (niData.hWnd)
 			{
 				niData.hIcon = wil::LoadIconEx(GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_TGITCACHE_STOPPING));
@@ -294,19 +294,19 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			{
 			case DBT_CUSTOMEVENT:
 				{
-					TracePrintf(__FUNCTION__ ": WM_DEVICECHANGE with DBT_CUSTOMEVENT\n");
+					TracePrintf(__FUNCTION__ L": WM_DEVICECHANGE with DBT_CUSTOMEVENT\n");
 					if (phdr->dbch_devicetype == DBT_DEVTYP_HANDLE)
 					{
 						auto phandle = reinterpret_cast<DEV_BROADCAST_HANDLE*>(lParam);
 						if (IsEqualGUID(phandle->dbch_eventguid, GUID_IO_VOLUME_DISMOUNT))
 						{
-							TracePrintf(__FUNCTION__ ": Device to be dismounted\n");
+							TracePrintf(__FUNCTION__ L": Device to be dismounted\n");
 							CAutoWriteLock writeLock(CGitStatusCache::Instance().GetGuard());
 							CGitStatusCache::Instance().CloseWatcherHandles(phandle->dbch_handle);
 						}
 						if (IsEqualGUID(phandle->dbch_eventguid, GUID_IO_VOLUME_LOCK))
 						{
-							TracePrintf(__FUNCTION__ ": Device lock event\n");
+							TracePrintf(__FUNCTION__ L": Device lock event\n");
 							CAutoWriteLock writeLock(CGitStatusCache::Instance().GetGuard());
 							CGitStatusCache::Instance().CloseWatcherHandles(phandle->dbch_handle);
 						}
@@ -316,7 +316,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			case DBT_DEVICEREMOVEPENDING:
 			case DBT_DEVICEQUERYREMOVE:
 			case DBT_DEVICEREMOVECOMPLETE:
-				TracePrintf(__FUNCTION__ ": WM_DEVICECHANGE with DBT_DEVICEREMOVEPENDING/DBT_DEVICEQUERYREMOVE/DBT_DEVICEREMOVECOMPLETE\n");
+				TracePrintf(__FUNCTION__ L": WM_DEVICECHANGE with DBT_DEVICEREMOVEPENDING/DBT_DEVICEQUERYREMOVE/DBT_DEVICEREMOVECOMPLETE\n");
 				if (phdr->dbch_devicetype == DBT_DEVTYP_HANDLE)
 				{
 					auto phandle = reinterpret_cast<DEV_BROADCAST_HANDLE*>(lParam);
@@ -509,7 +509,7 @@ DWORD WINAPI ExplorerMonitorThread(LPVOID lpvParam)
 
 DWORD WINAPI PipeThread(LPVOID lpvParam)
 {
-	TracePrintf(__FUNCTION__ ": PipeThread started\n");
+	TracePrintf(__FUNCTION__ L": PipeThread started\n");
 	auto bThreadRun = reinterpret_cast<bool*>(lpvParam);
 	// The main loop creates an instance of the named pipe and
 	// then waits for a client to connect to it. When the client
@@ -576,13 +576,13 @@ DWORD WINAPI PipeThread(LPVOID lpvParam)
 			continue;	// don't end the thread!
 		}
 	}
-	TracePrintf(__FUNCTION__ ": Pipe thread exited\n");
+	TracePrintf(__FUNCTION__ L": Pipe thread exited\n");
 	return 0;
 }
 
 DWORD WINAPI CommandWaitThread(LPVOID lpvParam)
 {
-	TracePrintf(__FUNCTION__ ": CommandWaitThread started\n");
+	TracePrintf(__FUNCTION__ L": CommandWaitThread started\n");
 	auto bThreadRun = reinterpret_cast<bool*>(lpvParam);
 	// The main loop creates an instance of the named pipe and
 	// then waits for a client to connect to it. When the client
@@ -650,13 +650,13 @@ DWORD WINAPI CommandWaitThread(LPVOID lpvParam)
 			continue;	// don't end the thread!
 		}
 	}
-	TracePrintf(__FUNCTION__ ": CommandWait thread exited\n");
+	TracePrintf(__FUNCTION__ L": CommandWait thread exited\n");
 	return 0;
 }
 
 DWORD WINAPI InstanceThread(LPVOID lpvParam)
 {
-	TracePrintf(__FUNCTION__ ": InstanceThread started\n");
+	TracePrintf(__FUNCTION__ L": InstanceThread started\n");
 	TGITCacheResponse response;
 	DWORD cbBytesRead, cbWritten;
 
@@ -678,7 +678,7 @@ DWORD WINAPI InstanceThread(LPVOID lpvParam)
 		if (!fSuccess || cbBytesRead != sizeof(request))
 		{
 			DisconnectNamedPipe(hPipe);
-			TracePrintf(__FUNCTION__ ": Instance thread exited\n");
+			TracePrintf(__FUNCTION__ L": Instance thread exited\n");
 			if (InterlockedDecrement(&nThreadCount) == 0)
 				PostMessage(hWndHidden, WM_CLOSE, 0, 0);
 			return 1;
@@ -702,7 +702,7 @@ DWORD WINAPI InstanceThread(LPVOID lpvParam)
 		if (! fSuccess || responseLength != cbWritten)
 		{
 			DisconnectNamedPipe(hPipe);
-			TracePrintf(__FUNCTION__ ": Instance thread exited\n");
+			TracePrintf(__FUNCTION__ L": Instance thread exited\n");
 			if (InterlockedDecrement(&nThreadCount) == 0)
 				PostMessage(hWndHidden, WM_CLOSE, 0, 0);
 			return 1;
@@ -715,7 +715,7 @@ DWORD WINAPI InstanceThread(LPVOID lpvParam)
 
 	FlushFileBuffers(hPipe);
 	DisconnectNamedPipe(hPipe);
-	TracePrintf(__FUNCTION__ ": Instance thread exited\n");
+	TracePrintf(__FUNCTION__ L": Instance thread exited\n");
 	if (InterlockedDecrement(&nThreadCount) == 0)
 		PostMessage(hWndHidden, WM_CLOSE, 0, 0);
 	return 0;
@@ -723,7 +723,7 @@ DWORD WINAPI InstanceThread(LPVOID lpvParam)
 
 DWORD WINAPI CommandThread(LPVOID lpvParam)
 {
-	TracePrintf(__FUNCTION__ ": CommandThread started\n");
+	TracePrintf(__FUNCTION__ L": CommandThread started\n");
 	DWORD cbBytesRead;
 
 	// The thread's parameter is a handle to a pipe instance.
@@ -743,7 +743,7 @@ DWORD WINAPI CommandThread(LPVOID lpvParam)
 		if (! fSuccess || cbBytesRead == 0)
 		{
 			DisconnectNamedPipe(hPipe);
-			TracePrintf(__FUNCTION__ ": Command thread exited\n");
+			TracePrintf(__FUNCTION__ L": Command thread exited\n");
 			return 1;
 		}
 
@@ -753,7 +753,7 @@ DWORD WINAPI CommandThread(LPVOID lpvParam)
 			case TGITCACHECOMMAND_END:
 				FlushFileBuffers(hPipe);
 				DisconnectNamedPipe(hPipe);
-				TracePrintf(__FUNCTION__ ": Command thread exited\n");
+				TracePrintf(__FUNCTION__ L": Command thread exited\n");
 				return 0;
 			case TGITCACHECOMMAND_CRAWL:
 				{
@@ -812,7 +812,7 @@ DWORD WINAPI CommandThread(LPVOID lpvParam)
 
 	FlushFileBuffers(hPipe);
 	DisconnectNamedPipe(hPipe);
-	TracePrintf(__FUNCTION__ ": Command thread exited\n");
+	TracePrintf(__FUNCTION__ L": Command thread exited\n");
 	return 0;
 }
 
@@ -826,7 +826,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
 
 	if ((!hReloadProtection) || (GetLastError() == ERROR_ALREADY_EXISTS)) {
 		// An instance of TGitCache is already running
-		TracePrintf(__FUNCTION__ ": TGitCache ignoring restart\n");
+		TracePrintf(__FUNCTION__ L": TGitCache ignoring restart\n");
 		return 0;
 	}
 

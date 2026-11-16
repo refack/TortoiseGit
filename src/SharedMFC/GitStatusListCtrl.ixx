@@ -44,7 +44,7 @@ using namespace tgit::libgit2;
 
 /// g_Git as the git runner CTGitPathList's shelling-out operations take.
 /// Outside the exported namespace: internal linkage cannot be exported.
-static int RunGit(const wil::ArgvData& argv, std::string* out, std::string* err) {
+static int RunGit(const til::ArgvData& argv, std::string* out, std::string* err) {
 	return g_Git.Run(argv, out, err);
 }
 

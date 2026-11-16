@@ -152,7 +152,7 @@ int CWorktreeListDlg::FillListCtrlWithWorktreeList(CString& error)
 		{
 			// Open()'s result was ignored here, and still is: on failure baseRepo is null
 			// and git_repository_head below reports the error.
-			autoBaseRepo = wil::OpenGitRepository(git_repository_commondir(repo.get()));
+			autoBaseRepo = til::OpenGitRepository(git_repository_commondir(repo.get()));
 			baseRepo = autoBaseRepo.get();
 		}
 

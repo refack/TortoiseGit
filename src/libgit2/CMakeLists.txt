@@ -55,13 +55,14 @@ endif ()
 target_sources(tgitlib
     PUBLIC
         FILE_SET CXX_MODULES
-        BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/modules"
+        BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}"
     FILES
         modules/shims/gsl.ixx
-        modules/shims/wil.ixx
-        modules/shims/str_utils.ixx
-        modules/shims/libgit2.ixx
         modules/shims/json.ixx
+        modules/shims/libgit2.ixx
+        modules/shims/str_utils.ixx
+        modules/shims/til.ixx
+        modules/shims/wil.ixx
         modules/Git.ixx
         modules/GitCall.ixx
         modules/BugTraqAssociations.ixx
@@ -96,8 +97,10 @@ target_sources(tgitlib
         modules/utils/PathWatcher.ixx
         modules/SysInfo.ixx
         modules/Theme.ixx
+        modules/Theme.ixx
         modules/ShellEnvironment.ixx
         modules/TGitConstants.ixx
         modules/DPIAware.ixx
         modules/TaskbarUUID.ixx	# MFC-free; TortoiseUDiff imports it too
+        tgit.ixx
 )

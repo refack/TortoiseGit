@@ -7,7 +7,6 @@ module;
 
 export module GitRev;
 import std;
-import gsl;
 
 import str_utils;
 import git_h;
