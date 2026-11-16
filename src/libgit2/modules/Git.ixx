@@ -700,8 +700,49 @@ fs::path GetGitGlobalXDGConfig() {
 }
 
 
+/**
+ * The system gitconfig of the git installation CheckMsysGitDir found:
+ * `<git root>\etc\gitconfig`, where the git root is the directory holding
+ * git.exe (ms_LastMsysGitDir) with the longest known suffix stripped.
+ *
+ * Git for Windows keeps its system config in the top-level `etc` whether git.exe
+ * is found in `cmd`, `bin` or `<arch>\bin`; Cygwin's git lives in `bin` and
+ * Msys2's in `usr\bin`, and both read `/etc/gitconfig` at the root too. A git dir
+ * with no known suffix has no system config file here (empty path), and the git
+ * server then runs with GIT_CONFIG_NOSYSTEM=1.
+ *
+ * This used to ask gitdll (wget_msysgit_etc), i.e. patch 0003's registry-driven
+ * system_prefix() in the fork. gitdll is a proxy now and cannot know the git
+ * installation; it returns L"" and this is the source of truth (doc\GitServer.md,
+ * "System config"). Never ms_MsysGitRootDir: that one carries the `mingw64`
+ * suffix the templates want.
+ */
 fs::path GetGitSystemConfig() {
-	return wget_msysgit_etc(Environment::g_Environment.put());
+	static constexpr std::array<std::array<std::wstring_view, 2>, 6> knownSuffixes{{
+		{ L"mingw64"sv, L"bin"sv },
+		{ L"mingw32"sv, L"bin"sv },
+		{ L"clangarm64"sv, L"bin"sv },
+		{ L"usr"sv, L"bin"sv },
+		{ L"cmd"sv, {} },
+		{ L"bin"sv, {} },
+	}};
+
+	std::vector<fs::path> parts{ ms_LastMsysGitDir.begin(), ms_LastMsysGitDir.end() };
+	while (!parts.empty() && parts.back().empty())
+		parts.pop_back(); // a trailing separator iterates as one empty element
+	for (const auto& suffix : knownSuffixes) {
+		const auto n = suffix[1].empty() ? 1U : 2U;
+		if (parts.size() <= n)
+			continue;
+		const auto tail = std::span{ parts }.last(n);
+		if (wstr::CompareNoCase(tail[0].native(), suffix[0]) != 0 || (n == 2 && wstr::CompareNoCase(tail[1].native(), suffix[1]) != 0))
+			continue;
+		fs::path root;
+		for (const auto& part : std::span{ parts }.first(parts.size() - n))
+			root /= part;
+		return root / L"etc" / L"gitconfig";
+	}
+	return {};
 }
 
 
@@ -761,6 +802,11 @@ public:
 	// directory here lets CheckAndInitDll() notice when they have drifted apart.
 	mutable fs::path m_formatLatchedFor{};
 	mutable bool m_IsGitDllInited = false;
+	// Init failure latch (doc\GitServer.md): git_init() spawns a git server, so a
+	// directory it failed for is not retried on every config read. The message is
+	// rethrown while m_CurrentDir stays put; ForceReInitDll() clears it.
+	mutable std::optional<fs::path> m_initFailedFor{};
+	mutable std::string m_initFailedMessage{};
 
 
 	std::recursive_mutex m_critGitDllSec{}; // see TGitH::CAutoLocker
@@ -824,6 +870,7 @@ public:
 		std::unreachable();
 #endif
 		m_IsGitDllInited = false;
+		m_initFailedFor.reset();
 		CheckAndInitDll();
 	}
 
@@ -838,7 +885,29 @@ public:
 		// silently truncate or pad them. There is no valid state in which
 		// m_CurrentDir and the latched format disagree.
 		if (!m_IsGitDllInited || m_formatLatchedFor != m_CurrentDir) {
-			git_init(Environment::g_Environment.get());
+			if (m_initFailedFor && *m_initFailedFor == m_CurrentDir)
+				throw std::exception{ m_initFailedMessage.c_str() }; // MSVC's copying ctor, as gitdll's own throws
+			// The git server's environment (doc\GitServer.md, "System config"). A copy:
+			// g_Environment is every git.exe child's block too, and CheckMsysGitDir
+			// deliberately unsets GIT_CONFIG_SYSTEM there. The server is a native
+			// build that no longer guesses the installation (fork patch 0003 is gone),
+			// so it is told the system config; for the Cygwin/Msys2 builds it also
+			// must not read %APPDATA%\Git\config, which those gits never read.
+			const CEnvironment serverEnv{ Environment::g_Environment };
+			if (serverEnv.empty()) // nullptr meant "inherit"; one added variable must not turn that into "only this"
+				serverEnv.CopyProcessEnvironment();
+			if (const auto systemConfig = GetGitSystemConfig(); !systemConfig.empty())
+				serverEnv.SetEnv(L"GIT_CONFIG_SYSTEM", systemConfig.native());
+			if (ms_bCygwinGit || ms_bMsys2Git)
+				serverEnv.UnsetEnv(L"APPDATA");
+			try {
+				git_init(serverEnv.get());
+			} catch (const std::exception& e) {
+				m_initFailedFor = m_CurrentDir;
+				m_initFailedMessage = e.what();
+				throw;
+			}
+			m_initFailedFor.reset();
 			// latch the repository's object format for the whole process, cf. GitHash.h
 			const auto isSHA1 = static_cast<git_oid_t>(git_get_hash_algo()) == GIT_OID_SHA1;
 			GitFormatHolder::set(isSHA1 ? GIT_OID_SHA1 : GIT_OID_SHA256);

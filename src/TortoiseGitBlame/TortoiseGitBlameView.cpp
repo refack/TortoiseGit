@@ -1,4 +1,4 @@
-﻿// TortoiseGitBlame - a Viewer for Git Blames
+// TortoiseGitBlame - a Viewer for Git Blames
 
 // Copyright (C) 2008-2026 - TortoiseGit
 // Copyright (C) 2003-2008, 2014 - TortoiseSVN
@@ -404,9 +404,9 @@ void CTortoiseGitBlameView::OnRButtonUp(UINT /*nFlags*/, CPoint point)
 				}
 			}
 		}
-		catch (const char* msg)
+		catch (const std::exception& msg)
 		{
-			MessageBox(L"Could not get files of parents.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CStringW>(msg), L"TortoiseGit", MB_ICONERROR);
+			MessageBox(L"Could not get files of parents.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CStringW>(msg.what()), L"TortoiseGit", MB_ICONERROR);
 		}
 
 		// blame previous

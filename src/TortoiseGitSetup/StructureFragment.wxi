@@ -281,6 +281,9 @@
 						<?endif ?>
 						<?if $(var.Platform) = "x64" or $(var.Platform) = "ARM64" ?>
 						<File Id="F__gitdll" Name="gitdll.dll" DiskId="1" Source="..\..\bin\$(var.ReleasePath)\bin\gitdll.dll" KeyPath="yes" />
+						<!-- gitdll.dll is a proxy; the git it forwards to runs in this exe, which it
+						     looks for beside itself (doc\GitServer.md) -->
+						<File Id="F__tgitgitserver" Name="tgit-gitserver.exe" DiskId="1" Source="..\..\bin\$(var.ReleasePath)\bin\tgit-gitserver.exe" />
 						<!-- zlib1_tgit.dll and libgit2_tgit.dll removed: both are now linked
 						     statically into every consumer via vcpkg (see CLAUDE.md Phase 1), so
 						     neither DLL exists anymore. -->

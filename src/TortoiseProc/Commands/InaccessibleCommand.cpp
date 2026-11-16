@@ -32,9 +32,9 @@ bool InaccessibleCommand ::Execute()
 	{
 		g_Git.CheckAndInitDll();
 	}
-	catch (const char* msg)
+	catch (const std::exception& msg)
 	{
-		errorParts = L"libgit reported: " + CUnicodeUtils::GetUnicode<CString>(msg) + L"\n";
+		errorParts = L"libgit reported: " + CUnicodeUtils::GetUnicode<CString>(msg.what()) + L"\n";
 	}
 	const std::wstring dotGitPath = std::format(L"{}\\.git", orgCmdLinePath.GetWinPathString());
 	if (!(PathFileExists(dotGitPath.c_str()) && !PathIsDirectory(dotGitPath.c_str())) && !g_Git.GetGitRepository())

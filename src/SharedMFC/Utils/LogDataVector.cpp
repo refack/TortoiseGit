@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2009-2023, 2025-2026 - TortoiseGit
 // Copyright (C) 2007-2008 - TortoiseSVN
@@ -85,9 +85,9 @@ int CLogDataVector::ParserFromLog(const CTGitPath* path, const DWORD count, DWOR
 		CAutoLocker lock(g_Git.m_critGitDllSec);
 		g_Git.ForceReInitDll();
 	}
-	catch (const char* msg)
+	catch (const std::exception& msg)
 	{
-		MessageBox(nullptr, L"Could not initialize libgit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg), L"TortoiseGit", MB_ICONERROR);
+		MessageBox(nullptr, L"Could not initialize libgit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()), L"TortoiseGit", MB_ICONERROR);
 		return -1;
 	}
 
@@ -96,10 +96,10 @@ int CLogDataVector::ParserFromLog(const CTGitPath* path, const DWORD count, DWOR
 		CAutoLocker lock(g_Git.m_critGitDllSec);
 		if (auto&& ret = CGit::git_open_log_ex(&handle, argvData); ret)
 			return ret;
-	} catch (const char* msg) {
+	} catch (const std::exception& msg) {
 		CAutoLocker lock(g_Git.m_critGitDllSec);
 		git_close_log(handle, 0);
-		MessageBox(nullptr, L"Could not open log.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg), L"TortoiseGit", MB_ICONERROR);
+		MessageBox(nullptr, L"Could not open log.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()), L"TortoiseGit", MB_ICONERROR);
 		return -1;
 	}
 
@@ -110,8 +110,8 @@ int CLogDataVector::ParserFromLog(const CTGitPath* path, const DWORD count, DWOR
 			git_close_log(handle, 0);
 			return ret;
 		}
-	} catch (const char* msg) {
-		MessageBox(nullptr, L"Could not get first commit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg), L"TortoiseGit", MB_ICONERROR);
+	} catch (const std::exception& msg) {
+		MessageBox(nullptr, L"Could not get first commit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()), L"TortoiseGit", MB_ICONERROR);
 		return GitCall::GFail;
 	}
 
@@ -131,9 +131,9 @@ int CLogDataVector::ParserFromLog(const CTGitPath* path, const DWORD count, DWOR
 			CAutoLocker lock(g_Git.m_critGitDllSec);
 			[&]{ ret = git_get_log_nextcommit(handle, &commit, infomask & TGitH::LOG_INFO_FOLLOW); }();
 		}
-		catch (const char* msg)
+		catch (const std::exception& msg)
 		{
-			MessageBox(nullptr, L"Could not get next commit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg), L"TortoiseGit", MB_ICONERROR);
+			MessageBox(nullptr, L"Could not get next commit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()), L"TortoiseGit", MB_ICONERROR);
 			break;
 		}
 
@@ -202,9 +202,9 @@ int CLogDataVector::Fill(const std::unordered_set<CGitHash>& hashes)
 	{
 		g_Git.ForceReInitDll();
 	}
-	catch (const char* msg)
+	catch (const std::exception& msg)
 	{
-		MessageBox(nullptr, L"Could not initialize libgit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg), L"TortoiseGit", MB_ICONERROR);
+		MessageBox(nullptr, L"Could not initialize libgit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()), L"TortoiseGit", MB_ICONERROR);
 		return -1;
 	}
 
@@ -224,9 +224,9 @@ int CLogDataVector::Fill(const std::unordered_set<CGitHash>& hashes)
 			if (git_get_commit_from_hash(&commit, hash.ToRaw()))
 				return -1;
 		}
-		catch (const char* msg)
+		catch (const std::exception& msg)
 		{
-			MessageBox(nullptr, L"Could not get commit \"" + hash.ToString() + L"\".\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg), L"TortoiseGit", MB_ICONERROR);
+			MessageBox(nullptr, L"Could not get commit \"" + hash.ToString() + L"\".\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()), L"TortoiseGit", MB_ICONERROR);
 			return -1;
 		}
 

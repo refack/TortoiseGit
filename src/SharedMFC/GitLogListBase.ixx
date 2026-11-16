@@ -3185,8 +3185,8 @@ std::expected<bool, CString> CGitLogListBase::BeginFetchLog() {
 	try {
 		CAutoLocker lock(g_Git.m_critGitDllSec);
 		g_Git.CheckAndInitDll();
-	} catch (const char* msg) {
-		return std::unexpected(L"Could not initialize libgit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg));
+	} catch (const std::exception& msg) {
+		return std::unexpected(L"Could not initialize libgit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()));
 	}
 
 	// if not all branches, all basic refs, all local refs etc. are selected, check whether the selected branch is unborn
@@ -3202,10 +3202,10 @@ std::expected<bool, CString> CGitLogListBase::BeginFetchLog() {
 		m_DllGitLog = nullptr;
 		if (!cmd || CGit::git_open_log_ex(&m_DllGitLog, cmd))
 			return std::unexpected(L"Could not open log.");
-	} catch (const char* msg) {
+	} catch (const std::exception& msg) {
 		git_close_log(m_DllGitLog, 0);
 		m_DllGitLog = nullptr;
-		return std::unexpected(L"Could not open log.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg));
+		return std::unexpected(L"Could not open log.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()));
 	}
 
 	return true;
@@ -3355,8 +3355,8 @@ UINT CGitLogListBase::LogThread() {
 				return 1;
 			}
 			total = git_get_log_estimate_commit_count(m_DllGitLog);
-		} catch (const char* msg) {
-			::MessageBox(nullptr, L"Could not get first commit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg), L"TortoiseGit", MB_ICONERROR);
+		} catch (const std::exception& msg) {
+			::MessageBox(nullptr, L"Could not get first commit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()), L"TortoiseGit", MB_ICONERROR);
 			ret = -1;
 		}
 		g_Git.m_critGitDllSec.unlock();
@@ -3387,9 +3387,9 @@ UINT CGitLogListBase::LogThread() {
 			g_Git.m_critGitDllSec.lock();
 			try {
 				[&] { ret = git_get_log_nextcommit(this->m_DllGitLog, &commit, m_ShowMask & TGitH::LOG_INFO_FOLLOW); }();
-			} catch (const char* msg) {
+			} catch (const std::exception& msg) {
 				g_Git.m_critGitDllSec.unlock();
-				::MessageBox(nullptr, L"Could not get next commit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg), L"TortoiseGit", MB_ICONERROR);
+				::MessageBox(nullptr, L"Could not get next commit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()), L"TortoiseGit", MB_ICONERROR);
 				break;
 			}
 
@@ -3421,10 +3421,10 @@ UINT CGitLogListBase::LogThread() {
 			char* note = nullptr;
 			try {
 				git_get_notes(commit.m_hash, &note);
-			} catch (const char* msg) {
+			} catch (const std::exception& msg) {
 				g_Git.m_critGitDllSec.unlock();
 				::MessageBox(nullptr,
-				             L"Could not get commit notes.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg),
+				             L"Could not get commit notes.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()),
 				             L"TortoiseGit",
 				             MB_ICONERROR);
 				break;

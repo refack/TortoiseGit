@@ -99,6 +99,7 @@ protected:
 		m_Git.SetCurrentDirExact(m_Dir.GetTempDir().wstring());
 		// some methods rely on g_Git, so set values there as well
 		g_Git.m_IsGitDllInited = false;
+		g_Git.m_initFailedFor.reset(); // the init failure latch belongs to the previous test
 		g_Git.SetCurrentDirExact(m_Git.m_CurrentDir.wstring());
 		g_Git.m_IsUseGitDLL = m_Git.m_IsUseGitDLL;
 		g_Git.m_IsUseLibGit2 = m_Git.m_IsUseLibGit2;

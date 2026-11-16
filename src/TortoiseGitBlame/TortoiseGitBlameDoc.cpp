@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2008-2017, 2019-2021, 2023, 2025-2026 - TortoiseGit
 
@@ -137,9 +137,9 @@ BOOL CTortoiseGitBlameDoc::OnOpenDocument(LPCWSTR lpszPathName, CString Rev)
 			TGitH::CAutoLocker lock(TGitH::g_Git.m_critGitDllSec);
 			TGitH::g_Git.ForceReInitDll();
 		}
-		catch (const char* libgiterr)
+		catch (const std::exception& libgiterr)
 		{
-			MessageBox(nullptr, CUnicodeUtils::GetUnicode<CStringW>(libgiterr), L"TortoiseGitBlame", MB_ICONERROR);
+			MessageBox(nullptr, CUnicodeUtils::GetUnicode<CStringW>(libgiterr.what()), L"TortoiseGitBlame", MB_ICONERROR);
 			return FALSE;
 		}
 
