@@ -245,7 +245,11 @@ config slot
 - **HELLO.** In `TGS_SETUP_DISCOVER` the server runs the dying
   `setup_git_directory()` (setup.h:139). It replies with protocol version,
   pid, `has_repo` (always 1 here), hash algo, `is_bare`, gitdir, common dir,
-  worktree and prefix. The proxy logs gitdir: it is the WC key. A
+  worktree and prefix. gitdir, common dir and worktree are absolute
+  (`absolute_pathdup`, git's forward slashes) and independent of the spawn
+  cwd; prefix is exactly what `setup_git_directory` returned. The proxy logs
+  gitdir: it is the WC key, compared byte for byte on every respawn, and the
+  worktree (gitdir when bare) is the respawn cwd. A
   non-repository, dubious ownership (`safe.directory`), a disallowed bare
   repository or a mount-point stop all reply FATAL with git's own message,
   because `setup_git_directory_gently` swallows those reasons
@@ -394,7 +398,7 @@ retry-safe; **RH** = replayable handle; **CUR** = cursor that cannot resume;
 | `git_get_log_firstcommit` | LOG_FIRST | `prepare_revision_walk`; also returns the estimate. Stale handle: -11, no round trip | revision.h:505 | CUR | R |
 | `git_get_log_estimate_commit_count` | client | the LOG_FIRST estimate; 0 before LOG_FIRST. Callers ask only right after `firstcommit` (GitLogListBase.ixx:3357). | - | client | - |
 | `git_get_log_nextcommit` | LOG_NEXT (batched) | per commit: `get_revision`; with FOLLOW `log_tree_commit` under `no_free = 1`, not shown = IGNORED record; serialize oid, rewritten parents, raw buffer, note; then free as `git_free_commit` did (IGNORED included). Stale handle: -11 once the queue is empty | revision.h:514, log-tree.h:28, commit.h:149/159 (`repo_get_commit_buffer`/`repo_unuse_commit_buffer`), commit.h:166, 204 | CUR | R |
-| `git_close_log` | RELEASE (deferred) | `rev->diffopt.no_free = 0`, then `release_revisions` (always; the flag is ignored), `diff_free`, free notes trees | revision.h:483, diff.h:670, notes.h:255 | - | R |
+| `git_close_log` | RELEASE (deferred) | `rev->diffopt.no_free = 0`, then `release_revisions` (always; the flag is ignored), which calls `diff_free` itself; free notes trees | revision.h:483, diff.h:670, notes.h:255 | - | R |
 | `git_get_commit_from_hash` | COMMIT | `lookup_commit` + `repo_parse_commit`; serialize; then free parents, tree buffer and commit buffer and clear `parsed`, exactly as `git_free_commit` did (open question 8) | commit.h:78, 101, 149, 166, 204 | SC | R |
 | `git_parse_commit` | client | gitdll.c's parser over the client copy; timestamp via `_strtoui64`, time zone via `strtol` (see header) | - | client | - |
 | `git_commit_is_root` | client | returns 1 when the commit **has** parents (inverted name, kept) | - | client | - |
@@ -416,7 +420,7 @@ retry-safe; **RH** = replayable handle; **CUR** = cursor that cannot resume;
 | `wget_msysgit_etc` | client stub | returns a static `L""`, never `nullptr` | - | client | - |
 | `git_default_notes_ref` | DEFAULT_NOTES_REF | `default_notes_ref(the_repository)`; works without INIT; never throws (see "Which server answers") | notes.h:74 | SC | R |
 | `git_read_mailmap` | MAILMAP | `read_mailmap` into a string_list; the whole map shipped; empty map = -1 and `*mailmap = NULL` | mailmap.h:15, 16 | SC (re-read each call) | R |
-| `git_lookup_mailmap` | client | binary search at both levels with `tgs_namemap_cmp` (ASCII-only lower-case fold, unsigned bytes: git's `strcasecmp` in the "C" locale); `author2_cb` called only when the entry has sub-entries; pointers live until `git_free_mailmap` | - | client | - |
+| `git_lookup_mailmap` | client | binary search at both levels with `tgs_namemap_cmp` (ASCII-only lower-case fold, unsigned bytes). The server sorts both levels with the same function before sending: git's `strcasecmp` order depends on LC_CTYPE, which `init_git` sets from the environment; `author2_cb` called only when the entry has sub-entries; pointers live until `git_free_mailmap` | - | client | - |
 | `git_free_mailmap` | client | frees the client map | - | client | - |
 | `git_mkdir` | client | UTF-8 to UTF-16, `CreateDirectoryW`; 0 or -1 | - | client | W fs |
 
@@ -428,7 +432,9 @@ packs on Windows. git re-prepares the pack list on a lookup miss by itself.
 (256 MiB). DIFF_TREES sends `oldname` as NULL when it equals `newname`, which
 roughly halves a root or vendor-import diff. If the writer still fails, the
 server discards it and replies ERROR "response exceeds TGS_MAX_FRAME_LENGTH";
-it stays alive.
+it stays alive. From LOG_NEXT that ERROR has already advanced the walk past
+the lost records (only a single commit over 256 MiB can cause it), so the
+proxy releases the handle and the cursor is stale (-11) from then on.
 
 ### LOG_OPEN
 
@@ -451,7 +457,8 @@ it stays alive.
    would clear the followed pathspec, and in multi-tip walks (`--all`,
    `--branches`, ...) the other tips would run with an empty pathspec and
    report commits as shown instead of IGNORED. RELEASE sets `no_free = 0`
-   before `release_revisions` + `diff_free` (gitdll.c:486), so those free.
+   before `release_revisions` (gitdll.c:486), which then frees, `diff_free`
+   included.
 8. If `rev->simplify_by_decoration`: port `set_default_decoration_filter`
    (log.c:223-264) in full: append `log.excludeDecoration` values; then, if
    `log.initialDecorationSet` is `all`, use no default include list; else,
@@ -511,6 +518,8 @@ statics accumulate across calls (log.c:150-153, 272), and it is static anyway.
 - **Stale cursor.** When the handle's generation is not current, the proxy
   serves what is queued, then returns `TGS_RET_SERVER_RESTARTED` (-11), with
   no round trip and no throw.
+- **Order.** A second LOG_FIRST on one handle, and LOG_NEXT before a
+  successful LOG_FIRST, reply ERROR.
 
 ### UPDATE_INDEX
 
@@ -528,7 +537,9 @@ update-index.c:734-752, tail at 1309-1321) that cannot `exit()`:
 6. `has_errors = refresh_index(istate, REFRESH_QUIET, NULL, NULL, NULL)`.
 7. `has_racy_timestamp` sets `SOMETHING_CHANGED`.
 8. If `istate->cache_changed`:
-   - `fd < 0`: roll back and reply ERROR "Unable to create '<index>.lock'".
+   - `fd < 0`: roll back and reply ERROR with git's
+     `unable_to_lock_message`, which starts with "Unable to create
+     '<index>.lock': " and goes on with git's multi-line advice.
      The old code `exit(128)`ed (update-index.c:1310-1312), which 0001 turned
      into a throw that `RefreshGitIndex`'s `catch (...)` (Git.ixx:1203)
      returned as GFail; the proxy throws, so it still does.
@@ -665,7 +676,15 @@ is edited here.
   `SystemConfig = (null)/..\../etc/gitconfig`, because 0003's `system_prefix`
   strips neither `cmd` nor `libexec/git-core` from a `...\bin` path.
 
+Implemented as above (Git.ixx `GetGitSystemConfig`, `CGit::CheckAndInitDll`).
+The server's block is never empty: if `g_Environment` is, the copy takes the
+process environment first, because one added variable would otherwise turn
+"inherit" into "only this".
+
 ### Init failure latch (TortoiseGit side, lands with the proxy)
+
+Implemented as `CGit::m_initFailedFor` / `m_initFailedMessage`. The unit-test
+fixture (`RepositoryFixtures.ixx`) resets it together with `m_IsGitDllInited`.
 
 `CheckAndInitDll` sets `m_IsGitDllInited` only after `git_init` succeeds, and
 `ReadConfigValue`/`WriteConfigValue` swallow its throw and call it again on
@@ -855,10 +874,11 @@ differently under an upper-case fold).
 
 - `ext\gitserver\CMakeLists.txt`: `add_executable(tgit-gitserver)`, C only. It
   links the full path of `libgit.lib` (so a rebuilt port relinks), `ZLIB::ZLIB`,
-  `ws2_32`, `ntdll`. Include dirs: the five `tgit-libgit/compat/*` dirs and
-  `ext\gitdll` (for this header); never the `tgit-libgit` root, whose
-  `version.h` would shadow ours. `tgit-libgit-defines.h` comes first in every
-  TU.
+  `ws2_32`, `ntdll`. Include dirs: the five `tgit-libgit/compat/*` dirs only;
+  this header is included by relative path (`../gitdll/gitserver_protocol.h`),
+  so `ext\gitdll` and its `version.h` stay off the server's include path. Never
+  the `tgit-libgit` root either, whose `version.h` would shadow ours.
+  `tgit-libgit-defines.h` comes first in every TU.
 - Link options as git's programs (contrib/buildsystems/CMakeLists.txt:798):
   `/IGNORE:4217 /IGNORE:4049 /ENTRY:wmainCRTStartup /SUBSYSTEM:CONSOLE
   invalidcontinue.obj`. `/ENTRY` is load-bearing: without it the linker picks
@@ -868,10 +888,13 @@ differently under an upper-case fold).
 - The server must not pull objects that need the symbols libgit.lib leaves
   unresolved (`load_builtin_commands`, `fsmonitor_batch__*`,
   `fsmonitor_publish`, `get_version_info`); see the port's portfile header.
-  If one is pulled in, the server stubs it, and the doc lists it.
-- Root: `add_subdirectory(ext/gitserver)` next to `ext/gitdll` (before the
-  TGitUnitTests collection), and `add_dependencies(gitdll tgit-gitserver)`.
-- gitdll drops `libgit`, `ZLIB::ZLIB` and the compat include dirs.
+  If one is pulled in, the server stubs it, and the doc lists it. (The first
+  link pulled none of them: no stubs exist.)
+- Root: `add_subdirectory(ext/gitserver)` right before `ext/gitdll` (so before
+  the TGitUnitTests collection). `ext\gitdll\CMakeLists.txt` owns
+  `add_dependencies(gitdll tgit-gitserver)`.
+- gitdll drops `libgit`, `ZLIB::ZLIB` and the compat include dirs, and adds
+  `/EHc-` (open question 5).
 - WiX: `tgit-gitserver.exe` joins component `C__gitlibs`
   (StructureFragment.wxi:275-288).
 
@@ -895,7 +918,8 @@ differently under an upper-case fold).
    slot (as in-process, they saw no local config then);
    `git_default_notes_ref` never throws ("Which server answers"); repo verbs
    throw "git_init was not called". No implicit WC spawn.
-4. **The 17 dead `catch (const char*)` sites lands with the proxy**
+4. *Resolved, landed with the proxy:* all 17 are `catch (const std::exception&)`.
+   **The 17 dead `catch (const char*)` sites lands with the proxy**
    (LogDataVector.cpp, GitLogListBase.ixx, TortoiseGitBlame*,
    LogListBlameAction.cpp, TortoiseProcApp.cpp, InaccessibleCommand.cpp).
    A lost cursor no longer throws (-11), but a real die during a walk still
@@ -903,7 +927,13 @@ differently under an upper-case fold).
    held by its manual `lock()` (GitLogListBase.ixx:3387) and ends in
    `std::terminate`. These become `catch (const std::exception&)` in the
    same step as the proxy; not optional.
-5. **`extern "C"` and `/EHsc`.** The proxy throws from `extern "C"` functions.
+5. *Half resolved.* gitdll itself now compiles with `/EHc-`: under `/EHsc`
+   a throw from `git_init` skipped the round-trip lock's destructor (no unwind
+   code in an `extern "C"` function), and the next call failed as re-entrant
+   (the unit tests' BrokenConfig then Mailmap aborted). Consumers still use
+   `/EHsc`; an optimized build may drop cleanups or handlers around a gitdll
+   call it believes cannot throw.
+   **`extern "C"` and `/EHsc`.** The proxy throws from `extern "C"` functions.
    Under `/EHsc` callers may assume those never throw. This is the same as
    today's die.cpp; not changed here, but worth a look (`/EHs` for consumers).
 6. **`GetGitSystemConfig` source.** Computed from `ms_LastMsysGitDir` by

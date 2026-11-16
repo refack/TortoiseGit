@@ -134,6 +134,11 @@
  *         str? common_dir
  *         str? worktree                 NULL when bare or !has_repo
  *         str? prefix                   spawn cwd relative to the worktree
+ *   gitdir, common_dir and worktree are absolute (absolute_pathdup(), git's
+ *   forward slashes) and do not depend on the spawn cwd: the proxy compares
+ *   gitdir byte for byte across respawns (the AdminDir invariant) and uses
+ *   worktree, or gitdir when bare, as the respawn cwd. prefix is exactly
+ *   setup_git_directory()'s return value (NULL at the worktree root).
  *   server, DISCOVER: setup_git_directory() (setup.h:139), the dying variant.
  *   A directory that is not a repository, has dubious ownership, is a
  *   disallowed bare repository or hits a mount point replies FATAL with git's
@@ -156,8 +161,9 @@
  * RELEASE
  *   req   u32 n, u32 handle[n]
  *   resp  -                             unknown handles are ignored
- *   A log handle: rev->diffopt.no_free = 0, release_revisions, diff_free.
- *   A diff handle: release_revisions.
+ *   A log handle: rev->diffopt.no_free = 0, then release_revisions (which
+ *   calls diff_free itself); the server's notes trees are dropped with it,
+ *   as the old close_log did. A diff handle: release_revisions.
  *
  * GET_OID         needs INIT. git_get_sha1.
  *   req   str  name
@@ -207,6 +213,7 @@
  *                                       the prepare. The proxy returns this
  *                                       value from every later
  *                                       git_get_log_estimate_commit_count.
+ *   A second LOG_FIRST on one handle replies ERROR.
  *
  * LOG_NEXT        needs INIT. Feeds git_get_log_nextcommit's client queue.
  *   req   u32  handle
@@ -222,6 +229,10 @@
  *   records are the complete ones produced before the die; message is the
  *   die text. The server exits after this frame. The proxy serves the
  *   records, then throws the message and marks the server dead.
+ *   LOG_NEXT before a successful LOG_FIRST replies ERROR. An ERROR "response
+ *   exceeds TGS_MAX_FRAME_LENGTH" from LOG_NEXT has advanced the walk past
+ *   the records it lost (only a single commit over 256 MiB can cause it), so
+ *   the proxy treats that handle as dead.
  *
  * DIFF_OPEN       needs INIT. git_open_diff.
  *   req   u32  argc, str argv[argc]
@@ -239,8 +250,10 @@
  * UPDATE_INDEX    needs INIT. git_update_index. Takes index.lock.
  *   req   -
  *   resp  i32  ret                      refresh_index() != 0 ? 1 : 0
- *   ERROR "Unable to create '<index>.lock'" when the index changed but the
- *   lock is held elsewhere (the old code exit(128)ed there). A failed
+ *   ERROR when the index changed but the lock is held elsewhere (the old code
+ *   exit(128)ed there): git's unable_to_lock_message(), which starts with
+ *   "Unable to create '<index>.lock': " and goes on with git's multi-line
+ *   advice. A failed
  *   write_locked_index dies (FATAL).
  *
  * CHECKOUT_FILE   needs INIT. git_checkout_file. Writes outputpath only.
@@ -329,11 +342,14 @@
  *   str    key                       the name the sub-entry is keyed by
  *   str?   name
  *   str?   email
- * Both levels are sorted by git's namemap_cmp, which is strcasecmp, i.e.
- * _stricmp in the server's "C" LC_CTYPE. The client compares the same way at
- * both levels: unsigned bytes, ASCII 'A'-'Z' folded to lower case, every
- * other byte (including >= 0x80) unchanged. Never an upper-case fold or a
- * locale-aware compare: '[', '\\', ']', '^', '_' and '`' sort differently.
+ * Both levels are sorted by tgs_namemap_cmp (below). The server sorts them
+ * explicitly before sending: git's own order comes from strcasecmp, whose
+ * result depends on LC_CTYPE, and init_git() sets it from the environment
+ * (the server then forces "C", but does not rely on that for the order).
+ * The client compares the same way at both levels: unsigned bytes, ASCII
+ * 'A'-'Z' folded to lower case, every other byte (including >= 0x80)
+ * unchanged. Never an upper-case fold or a locale-aware compare: '[', '\\',
+ * ']', '^', '_' and '`' sort differently.
  */
 
 #ifndef TGIT_GITSERVER_PROTOCOL_H
@@ -815,9 +831,11 @@ static inline unsigned tgs_get_oid(tgs_reader* r, unsigned char* out, size_t out
 /* ---- mailmap ordering ---------------------------------------------------- */
 
 /*
- * git's namemap_cmp (mailmap.c:53-56) as the server sees it: strcasecmp ==
- * _stricmp in the "C" locale. Unsigned bytes; only ASCII 'A'-'Z' fold, to
- * lower case. a and b are NUL-terminated.
+ * The mailmap order on the wire, at both levels. git's namemap_cmp
+ * (mailmap.c:53-56) is strcasecmp, which is this only in the "C" LC_CTYPE, so
+ * the server sorts with this function itself rather than trusting git's
+ * order. Unsigned bytes; only ASCII 'A'-'Z' fold, to lower case. a and b are
+ * NUL-terminated.
  */
 static inline int tgs_namemap_cmp(const char* a, const char* b)
 {
