@@ -804,7 +804,8 @@ public:
 	mutable bool m_IsGitDllInited = false;
 	// Init failure latch (doc\GitServer.md): git_init() spawns a git server, so a
 	// directory it failed for is not retried on every config read. The message is
-	// rethrown while m_CurrentDir stays put; ForceReInitDll() clears it.
+	// rethrown while m_CurrentDir stays put; ForceReInitDll() and RetryDllInit()
+	// (the Log dialog's load) clear it.
 	mutable std::optional<fs::path> m_initFailedFor{};
 	mutable std::string m_initFailedMessage{};
 
@@ -870,6 +871,16 @@ public:
 		std::unreachable();
 #endif
 		m_IsGitDllInited = false;
+		m_initFailedFor.reset();
+		CheckAndInitDll();
+	}
+
+
+	/// CheckAndInitDll() without the init failure latch: for an explicit,
+	/// user-driven load (the Log dialog's fetch on open and F5), which must
+	/// retry once the user fixed what made git_init fail. Unlike
+	/// ForceReInitDll() it does not restart a server that is healthy.
+	void RetryDllInit() const {
 		m_initFailedFor.reset();
 		CheckAndInitDll();
 	}

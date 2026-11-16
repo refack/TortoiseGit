@@ -29,9 +29,12 @@ target_sources(gitdll
         FILES gitdll.h
 )
 
-# 2. Install the target and its file sets
+# 2. Install the target and its file sets. RUNTIME DESTINATION spelled out (it
+# is CMake's default) because ext/gitserver installs tgit-gitserver.exe to the
+# same one: the proxy looks for the server only beside gitdll.dll.
 install(TARGETS gitdll
     EXPORT tgit_ext
+    RUNTIME DESTINATION bin
     FILE_SET HEADERS DESTINATION .
 )
 

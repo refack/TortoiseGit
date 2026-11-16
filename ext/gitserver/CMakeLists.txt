@@ -60,11 +60,18 @@ target_link_options(tgit-gitserver
         invalidcontinue.obj
 )
 
+# git.exe gets its supportedOS manifest from git.res (git.rc.in); without one
+# GetVersion() reports 6.2 build 9200, and compat/mingw.c's wmain then sets
+# TERM=cygwin for every child (filters, hooks), never adds
+# SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE, and uname() says Windows 6.2.
+# TortoiseGit's own compatibility manifest declares the same Windows 10/11.
+tgit_app_manifests(tgit-gitserver)
+
 # The output lands in the shared ${CMAKE_BINARY_DIR}/bin (root
 # CMAKE_RUNTIME_OUTPUT_DIRECTORY), beside gitdll.dll, where the proxy looks
-# for it.
-
-install(TARGETS tgit-gitserver RUNTIME DESTINATION .)
+# for it. Installed beside it too: gitdll's install(TARGETS) names the same
+# RUNTIME DESTINATION, and the proxy finds the server only in its own directory.
+install(TARGETS tgit-gitserver RUNTIME DESTINATION bin)
 
 # ext/gitdll/CMakeLists.txt owns add_dependencies(gitdll tgit-gitserver): the
 # proxy is useless without the server, so anything linking gitdll builds it.

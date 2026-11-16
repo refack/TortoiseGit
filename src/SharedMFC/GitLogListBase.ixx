@@ -3184,7 +3184,8 @@ std::expected<bool, CString> CGitLogListBase::BeginFetchLog() {
 
 	try {
 		CAutoLocker lock(g_Git.m_critGitDllSec);
-		g_Git.CheckAndInitDll();
+		// a (re)load is the user's retry: a latched init failure must not outlive the fix
+		g_Git.RetryDllInit();
 	} catch (const std::exception& msg) {
 		return std::unexpected(L"Could not initialize libgit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()));
 	}

@@ -365,6 +365,10 @@ struct Slot
 	wil::unique_hfile response; // proxy's read end
 	uint32_t seq = 0;
 	bool inFlight = false;
+	// WAIT_ABANDONED found a request in flight: the server may still be running
+	// the killed caller's verb (holding index.lock), so RETIRE gives it the
+	// orphan grace instead of TGS_QUIT_TIMEOUT_MS (doc, "Threading")
+	bool poisonedBusy = false;
 	std::string failedMessage;
 
 	// HELLO
@@ -377,7 +381,10 @@ struct Slot
 	std::optional<std::string> prefix;
 
 	// WC slot only
-	bool initOk = false;                // the last git_init's INIT succeeded
+	bool initOk = false;                // the last git_init's INIT succeeded; only git_init writes it
+	bool initDone = false;              // this generation answered INIT with OK
+	bool restartPending = false;        // a git_init deferred while a log cursor was live (doc, "git_init restart")
+	std::wstring initCwd;               // the cwd the last git_init spawned in
 	std::wstring respawnCwd;            // worktree root (git dir when bare)
 	std::optional<std::string> wcKey;   // gitdir of the git_init generation
 };
@@ -474,6 +481,7 @@ public:
 				if (slot->inFlight)
 				{
 					DebugLog(std::format("{} server channel poisoned: the mutex was abandoned mid-request", slot->name));
+					slot->poisonedBusy = true;
 					MarkDead(*slot);
 				}
 			}
@@ -999,17 +1007,25 @@ void ClearReleaseQueue()
 	ReleaseSRWLockExclusive(&s.releaseLock);
 }
 
-/// doc, "RETIRE": close the channel, wait for the process, TerminateProcess after TGS_QUIT_TIMEOUT_MS.
+/**
+ * doc, "RETIRE": close the channel, wait for the process, TerminateProcess after
+ * TGS_QUIT_TIMEOUT_MS - or after TGS_ORPHAN_GRACE_MS when the channel was
+ * poisoned mid-request: that server is still running the killed caller's verb,
+ * and exits by itself (atexit lock cleanup included) once its response write
+ * fails. Killing it inside write_locked_index would leave index.lock behind.
+ */
 void Retire(Slot& slot)
 {
 	slot.request.reset();
 	slot.response.reset();
 	slot.inFlight = false;
+	const DWORD timeout = slot.poisonedBusy ? TGS_ORPHAN_GRACE_MS : TGS_QUIT_TIMEOUT_MS;
+	slot.poisonedBusy = false;
 	if (!slot.process)
 		return;
-	if (WaitForSingleObject(slot.process.get(), TGS_QUIT_TIMEOUT_MS) != WAIT_OBJECT_0)
+	if (WaitForSingleObject(slot.process.get(), timeout) != WAIT_OBJECT_0)
 	{
-		DebugLog(std::format("{} server {} did not exit within {} ms; terminating it", slot.name, slot.pid, TGS_QUIT_TIMEOUT_MS));
+		DebugLog(std::format("{} server {} did not exit within {} ms; terminating it", slot.name, slot.pid, timeout));
 		TerminateProcess(slot.process.get(), 1);
 		WaitForSingleObject(slot.process.get(), TGS_QUIT_TIMEOUT_MS);
 	}
@@ -1073,6 +1089,8 @@ void StartServer(Slot& slot, const std::wstring& cwd, const std::vector<wchar_t>
 {
 	auto& s = State();
 	ResetHello(slot);
+	slot.initDone = false;       // a new process has run no INIT
+	slot.restartPending = false; // any new generation is the restart a deferred git_init asked for
 	try
 	{
 		SpawnedServer server = Spawn(cwd, env);
@@ -1102,21 +1120,30 @@ void StartServer(Slot& slot, const std::wstring& cwd, const std::vector<wchar_t>
 	}
 }
 
-/// INIT on the WC slot; a FATAL leaves it Dead with initOk = false (doc, "INIT").
+/**
+ * INIT on the WC slot; a FATAL leaves it Dead (doc, "INIT"). Only initDone,
+ * the per-generation flag, is written here: initOk records what the last
+ * git_init's own INIT did, and a respawn's failure must not overwrite it, or
+ * every later respawn would skip INIT for good.
+ */
 void RunInit(Slot& wc)
 {
-	wc.initOk = false;
+	wc.initDone = false;
 	Request request(TGS_VERB_INIT);
 	Response response;
 	LostInfo lost;
 	if (!Exchange(wc, request, response, lost))
 		Fail(std::move(lost.message));
 	Expect(wc, response).Done(wc);
-	wc.initOk = true;
+	wc.initDone = true;
 }
 
-/// Lazy respawn of a Dead WC slot from the saved cwd and env copy (doc, "Respawn").
-void RespawnWc(Slot& wc)
+/**
+ * Lazy respawn of the WC slot from the saved cwd and env copy (doc, "Respawn").
+ * INIT runs whenever the last git_init's did, unless runInit is false: the
+ * config-read retry after a failed INIT wants a HELLO-only server.
+ */
+void RespawnWc(Slot& wc, const bool runInit = true)
 {
 	auto& s = State();
 	Retire(wc);
@@ -1129,8 +1156,19 @@ void RespawnWc(Slot& wc)
 		wc.failedMessage = "working copy changed under the git server";
 		Fail(wc.failedMessage);
 	}
-	if (wc.initOk)
+	if (runInit && wc.initOk)
 		RunInit(wc);
+}
+
+/// Some log cursor is still live on generation (opened, not ended, not died).
+bool AnyLiveLog(const uint64_t generation)
+{
+	auto& s = State();
+	AcquireSRWLockShared(&s.releaseLock);
+	const auto release = wil::scope_exit([&s] { ReleaseSRWLockShared(&s.releaseLock); });
+	return std::ranges::any_of(s.openLogs, [generation](const ClientLog* log) {
+		return log->id != TGS_HANDLE_NONE && log->generation == generation && !log->ended && !log->diedMessage;
+	});
 }
 
 /// Sends RELEASE for the queued handles of this generation; false when the server was lost doing so.
@@ -1169,6 +1207,7 @@ bool FlushReleases(Slot& wc)
 Slot* EnsureWc(const bool forConfig)
 {
 	Slot& wc = State().wc;
+	bool helloOnly = false;
 	for (int attempt = 0; attempt < 3; ++attempt)
 	{
 		CheckAlive(wc);
@@ -1182,21 +1221,30 @@ Slot* EnsureWc(const bool forConfig)
 			if (forConfig)
 				return nullptr;
 			Fail(wc.failedMessage);
+		case SlotState::Ready:
+			// A live server still owes a restart when a git_init was deferred behind
+			// a log cursor that has since ended, or, for a repo verb, when it is the
+			// HELLO-only generation a config read left after a failed INIT although
+			// the last git_init's INIT succeeded (doc, "Which server answers").
+			if (helloOnly || !((wc.restartPending && !AnyLiveLog(wc.generation)) || (!forConfig && wc.initOk && !wc.initDone)))
+				break;
+			[[fallthrough]];
 		case SlotState::Dead:
 			try
 			{
-				RespawnWc(wc);
+				RespawnWc(wc, !helloOnly);
 			}
 			catch (const std::exception&)
 			{
 				if (forConfig && wc.state == SlotState::Failed)
 					return nullptr;
 				if (forConfig && attempt == 0)
-					continue; // INIT failed: the next round respawns HELLO-only, which serves config
+				{
+					helloOnly = true; // INIT failed: the next round respawns HELLO-only, which serves config
+					continue;
+				}
 				throw;
 			}
-			break;
-		case SlotState::Ready:
 			break;
 		}
 		if (FlushReleases(wc))
@@ -1708,19 +1756,35 @@ int git_init(const wchar_t* env)
 		Retire(s.cfg);
 		s.cfg.state = SlotState::Empty;
 	}
+	const bool sameEnv = s.haveEnv && s.envBlock == block;
 	s.envBlock = std::move(block);
 	s.haveEnv = true;
 
-	// the restart trap door: close the old server cleanly, RETIRE, spawn in the current directory
 	Slot& wc = s.wc;
+	const std::wstring cwd = CurrentDirectory();
+
+	// doc, "git_init restart": the same working copy (same cwd, same env copy)
+	// while another thread's log cursor is still live on this server. Restarting
+	// now would cut that walk off with -11, which both walkers report as an
+	// error; in process, a git_init left a running walk alone. So the restart is
+	// deferred: the next verb that finds no live cursor performs it.
+	CheckAlive(wc);
+	if (sameEnv && cwd == wc.initCwd && wc.state == SlotState::Ready && wc.initOk && wc.initDone && AnyLiveLog(wc.generation))
+	{
+		DebugLog(std::format("git_init deferred: a log cursor is live on generation {}", wc.generation));
+		wc.restartPending = true;
+		return 0;
+	}
+
+	// the restart trap door: close the old server cleanly, RETIRE, spawn in the current directory
 	Retire(wc);
 	wc.state = SlotState::Empty;
 	wc.initOk = false;
 	wc.wcKey.reset();
 	wc.failedMessage.clear();
+	wc.initCwd = cwd;
 	s.servedNotes.clear();
 
-	const std::wstring cwd = CurrentDirectory();
 	StartServer(wc, cwd, s.envBlock); // FATAL from setup_git_directory: Failed(git's message), thrown
 	wc.wcKey = wc.gitdir;
 	if (wc.worktree)
@@ -1731,6 +1795,7 @@ int git_init(const wchar_t* env)
 		wc.respawnCwd = cwd;
 
 	RunInit(wc); // a broken config dies here: Dead(initOk = 0), thrown
+	wc.initOk = true;
 	return 0;
 }
 
@@ -2180,7 +2245,7 @@ const char* git_default_notes_ref(void)
 	{
 		RoundTripLock lock;
 		auto& s = State();
-		if (s.wc.state == SlotState::Ready && s.wc.initOk && s.notesRefCache && s.notesRefGeneration == s.wc.generation)
+		if (s.wc.state == SlotState::Ready && s.wc.initDone && s.notesRefCache && s.notesRefGeneration == s.wc.generation)
 			return s.notesRefCache;
 
 		CallResult call = Call(TGS_VERB_DEFAULT_NOTES_REF, EnsureConfig, [](const Slot&, Request&) {});
@@ -2188,7 +2253,7 @@ const char* git_default_notes_ref(void)
 		std::string ref = reader.Str();
 		reader.Done(*call.slot);
 		const char* interned = Intern(std::move(ref));
-		if (call.slot == &s.wc && s.wc.initOk)
+		if (call.slot == &s.wc && s.wc.initDone)
 		{
 			s.notesRefCache = interned;
 			s.notesRefGeneration = s.wc.generation;

@@ -90,23 +90,25 @@ needed for most of it. The registry read inside git, and the Msys2 predicate
 with it, were the in-process answer to a question a process launcher answers
 from outside, with git's own environment variables.
 
-**What that leaves the spawner to do** — nothing does it yet:
+**What that leaves the spawner to do** — done outside the fork, see
+`doc/GitServer.md` ("System config", "Stubs, behaviour changes, regressions"):
 
 - With `RUNTIME_PREFIX` off, `system_prefix()` is the constant
   `FALLBACK_RUNTIME_PREFIX` (`/mingw64`), so every system path git derives
   points there unless told otherwise.
-- The **system gitconfig** has an upstream override: set `GIT_CONFIG_SYSTEM`
-  to the user's git's `etc\gitconfig` when spawning the server. 0003 computed
-  this path (`..\etc\gitconfig`, or `etc\gitconfig` under the Msys2/Cygwin
-  layout); the spawner now has to.
-- **Known gap:** the **system gitattributes** file has no override variable,
-  only `GIT_ATTR_NOSYSTEM`. 0003 patched `git_attr_system_file()`; without it
-  the server reads `/mingw64/../etc/gitattributes`, i.e. not the user's file.
-  Closing that needs either a patch (which is what 0003 was) or a decision that
-  system attributes do not matter for what the server does.
+- The **system gitconfig** has an upstream override, `GIT_CONFIG_SYSTEM`.
+  `CGit::CheckAndInitDll` (Git.ixx) sets it in the server's environment block
+  to `GetGitSystemConfig()`, which computes the user's git's `etc\gitconfig`
+  as 0003 did. With no system config the proxy sets `GIT_CONFIG_NOSYSTEM=1`.
+- The **system gitattributes** file has no override variable, only
+  `GIT_ATTR_NOSYSTEM`. The decision is made: the proxy always sets
+  `GIT_ATTR_NOSYSTEM=1`, so the server reads no system gitattributes file at
+  all (a recorded regression; Git for Windows ships only `diff=astextplain`
+  lines there). Do not re-port 0003's `git_attr_system_file()` hunk for it.
 - 0003's `APPDATA` restriction in `xdg_config_home_for()` applied only under
-  the Msys2/Cygwin predicate, and goes with it: the server now behaves as Git
-  for Windows does.
+  the Msys2/Cygwin predicate. TortoiseGit keeps it from outside:
+  `CheckAndInitDll` removes `APPDATA` from the server's block for Cygwin and
+  Msys2 users, so those servers never read `%APPDATA%\Git\config`.
 
 ---
 

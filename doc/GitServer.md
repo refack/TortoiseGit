@@ -216,7 +216,8 @@ WC slot
   |                                   |     (gitdir mismatch on a respawn,
   |                                   |      missing respawn cwd: FAILED too)
   |                                   v
-  |                                 INIT  --FATAL--> DEAD(init_ok = 0)
+  |                                 INIT  --FATAL--> DEAD (init_ok unchanged
+  |                                   |     on a respawn; 0 in git_init)
   |                                   |     (only when the last git_init's
   |                                   |      INIT succeeded, or in git_init)
   |                                   v
@@ -230,7 +231,13 @@ WC slot
 
   READY --git_init--> close the request pipe (the server reads EOF, leaves
                       its loop, exit(0) runs atexit/lockfile cleanup), then
-                      RETIRE -> SPAWN with the new cwd/env.
+                      RETIRE -> SPAWN with the new cwd/env. Same cwd and env
+                      while a log cursor is live: restart pending instead,
+                      taken by the first verb that finds no live cursor.
+  READY, INIT not run in this generation (the HELLO-only respawn a config
+        read made) but init_ok = 1: the next repo verb respawns with INIT.
+  init_ok is what the last git_init's own INIT did; only git_init writes it.
+        Each generation tracks separately whether it ran INIT.
   FAILED(msg): every repo verb throws msg without spawning. Config verbs go
                to the config slot. Only git_init leaves FAILED.
 
@@ -264,6 +271,12 @@ config slot
   stays alive serving GET_CONFIG (including local config, as
   `ReadConfigValue`, Git.ixx:1993-2000, expects after swallowing the
   failure). One extra spawn, not one per read.
+  A respawn's INIT failing does not touch init_ok: the next respawn retries
+  INIT, so a config fixed after a later die() is picked up without a new
+  `git_init`. A config read whose respawn's INIT failed retries HELLO-only
+  and is served by that server; the next repo verb finds a READY server
+  without INIT and respawns it with INIT (a fresh process, because the
+  HELLO-only one may hold the broken config in its cache).
 - **Serve.** One request, one terminal response.
 - **Liveness check.** Before each request the proxy checks
   `WaitForSingleObject(hProcess, 0)`. A server that died while idle (killed by
@@ -276,7 +289,11 @@ config slot
   throws, marks the slot DEAD and **keeps the process handle**.
 - **RETIRE.** Before any respawn or `git_init` spawn, the proxy waits on the
   previous process for at most `TGS_QUIT_TIMEOUT_MS`, then
-  `TerminateProcess`. Only then does it close the handle (logging the exit
+  `TerminateProcess`. A server whose channel was poisoned with a request in
+  flight (`WAIT_ABANDONED`, Threading) gets `TGS_ORPHAN_GRACE_MS` instead,
+  the grace the server's own watcher gives a busy orphan: it is still running
+  the killed caller's verb and exits by itself once its response write fails.
+  Only then does it close the handle (logging the exit
   code). So a new server never races a dying one for `index.lock` or
   `config.lock`, and a server stuck in `cleanup_children_on_exit` does not
   live on unseen.
@@ -289,6 +306,19 @@ config slot
 - **git_init restart.** Close the old server cleanly (above), RETIRE, spawn a
   new one in the current directory with the new env. All under the round-trip
   mutex, so no request is in flight when the request pipe closes.
+  **Deferred** when the restart would change nothing but cut off a walk: the
+  cwd and the env copy equal the last `git_init`'s, the server is READY with
+  INIT done, and a log cursor (opened, not ended, not died) is live on its
+  generation. Then `git_init` returns 0 and only marks the slot "restart
+  pending"; the first verb that goes through the WC slot and finds no live
+  cursor restarts it (RETIRE, respawn from the worktree root, INIT). In
+  process, a `git_init` on the same repository left another thread's walk
+  running; restarting at once would end it with -11, which both walkers show
+  as an error (`ForceReInitDll` from `CLogDataVector::ParserFromLog` while
+  LogThread loads). The deferring caller is served by the old server, so it
+  may see refs and decorations as they were when that server loaded them -
+  as the second cursor already does on a server whose decorations are loaded
+  (LOG_OPEN's RESTART rule).
 - **Process exit.** The proxy does no I/O in `DllMain` or static destructors.
   The OS closes the proxy's pipe ends; an idle server reads EOF and exits
   normally. A busy server learns of it from the parent watch (below).
@@ -330,9 +360,11 @@ on and its open recipe.
 | `GIT_MAILMAP` | pure client data, unaffected | freed |
 | `EXCLUDE_LIST` | pure client data, never touches a server | freed |
 
-A stale cursor is routine, not exceptional: another thread's `die()`, an
-unlocked `ForceReInitDll` (LogDataVector.cpp:203), a blame `git_init`, or a
-decorated LOG_OPEN's RESTART all start a new generation. Both walkers treat
+A stale cursor still happens: another thread's `die()`, a `git_init` for a
+different working copy or environment, or a decorated LOG_OPEN's RESTART
+start a new generation. A `ForceReInitDll` on the same working copy while a
+walk is live (LogDataVector.cpp:85, 203; blame) no longer does: that restart
+is deferred ("git_init restart"). Both walkers treat
 any ret other than 0 and -2 by unlocking `m_critGitDllSec` and showing a
 MessageBox (GitLogListBase.ixx:3396-3400, LogDataVector.cpp:140-144), and
 both treat a negative `firstcommit` the same way (GitLogListBase.ixx:3349,
@@ -352,7 +384,7 @@ exactly once (as gitdll.c:410-412 arranged).
 
 | verb | WC slot READY/BUSY | WC slot DEAD | WC slot EMPTY or FAILED |
 | --- | --- | --- | --- |
-| repo verbs (needs INIT) | WC server | respawn, then WC server | throw (FAILED: the cached message; EMPTY: "git_init was not called") |
+| repo verbs (needs INIT) | WC server (respawned with INIT first if this generation never ran it, or a deferred restart is due) | respawn, then WC server | throw (FAILED: the cached message; EMPTY: "git_init was not called") |
 | GET_CONFIG | WC server (sees local config) | respawn (HELLO-only if `init_ok = 0`) | config slot |
 | SET_CONFIG GLOBAL/XDG | WC server | respawn | config slot |
 | SET_CONFIG LOCAL | WC server | respawn | throw, as without a repository before |
@@ -694,7 +726,12 @@ outside a repository would spawn dozens of servers. `CGit` therefore latches
 the failure: on a throw it stores `m_initFailedFor = m_CurrentDir` and the
 message, and while `m_CurrentDir` is unchanged `CheckAndInitDll` rethrows the
 cached message without calling `git_init`. `ForceReInitDll` clears the latch,
-so the explicit retry paths (LogDataVector, blame) still retry. Together with
+so the explicit retry paths (LogDataVector, blame) still retry, and so does
+`RetryDllInit`, which the Log dialog's load (`BeginFetchLog`, on open and on
+F5) calls instead of `CheckAndInitDll`: after the user fixes a broken config
+or adds a `safe.directory`, a refresh retries rather than rethrowing the
+stale message. `RetryDllInit` does not restart a healthy server, unlike
+`ForceReInitDll`. Together with
 the HELLO-only respawn after an INIT failure and the config slot, a failed
 init costs one or two spawns per directory, not two per config read.
 
@@ -767,8 +804,10 @@ therefore runs with `GIT_ATTR_NOSYSTEM=1`. Smuggling the file in through
   current caller calls `CheckAndInitDll` first, which saves the block even
   when it fails.
 - **Cost.** One process spawn per `git_init`, which runs on WC change,
-  `ForceReInitDll` (each LogDataVector load, blame) and after a failed init
-  only once per directory (latch). A log walk is one round trip per batch.
+  `ForceReInitDll` (each LogDataVector load, blame; deferred, not repeated,
+  while a walk is live) and after a failed init only once per directory
+  (latch) plus once per Log dialog load or refresh (`RetryDllInit`). A log
+  walk is one round trip per batch.
 - **Concurrent walks** in one process still share the server's object pool, as
   they shared the in-process one. A second `git_open_log` clears the object
   flags of a running walk, as before. Not made an error, because the 17 dead
@@ -820,9 +859,13 @@ therefore runs with `GIT_ATTR_NOSYSTEM=1`. Smuggling the file in through
   "detected dubious ownership ... safe.directory ...", "cannot use bare
   repository ...", or the mount-point text.
 - **Locks.** The server never runs `TerminateProcess` on itself. The proxy
-  uses it only in RETIRE, after `TGS_QUIT_TIMEOUT_MS`, on a server it has
-  already closed or seen die. A server killed there mid-write can leave
-  `index.lock` behind; the bound trades that rare case against a hung UI.
+  uses it only in RETIRE, on a server it has already closed or seen die,
+  after `TGS_QUIT_TIMEOUT_MS` - or after `TGS_ORPHAN_GRACE_MS` when the
+  channel was poisoned mid-request, because that server is busy by
+  definition. A server killed there mid-write can leave `index.lock` behind:
+  one whose verb outlasts the grace, or one that does not exit within
+  `TGS_QUIT_TIMEOUT_MS` after an ordinary close. The bound trades that rare
+  case against a UI hung behind the proxy mutex.
   The parent watch exits through `exit(128)`, so lock cleanup runs.
 
 Tests that pin this: BrokenConfig (`git_init` throws on a bad `push.default`),
@@ -853,9 +896,12 @@ differently under an upper-case fold).
   DEAD (keeping the process handle for RETIRE). That covers `bad_alloc` on a
   large frame, a decode failure, any exception in the reader, a `seq`
   mismatch, and, via `WAIT_ABANDONED`, a killed owner. The server's next
-  `WriteFile` fails and it exits quietly after finishing its verb, so no lock
-  is left behind, and a stale response can never be read as the answer to the
-  next request.
+  `WriteFile` fails and it exits quietly after finishing its verb, and a
+  stale response can never be read as the answer to the next request. A
+  slot poisoned by `WAIT_ABANDONED` with a request in flight is marked busy,
+  and its RETIRE waits `TGS_ORPHAN_GRACE_MS` for that exit before
+  `TerminateProcess`, so a verb that finishes within the grace leaves no lock
+  behind (see "Locks" for the bound).
 - **The release queue has its own lock.** `git_close_log`/`git_close_diff`
   push {generation, id} under an `SRWLOCK` that is never held across I/O and
   never taken together with the round-trip mutex's I/O. So `~CGit` closing
