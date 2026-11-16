@@ -180,6 +180,9 @@ function(tgit_midl target idl)
 endfunction()
 
 
+# Real git, out of process: one tgit-gitserver.exe per working copy. gitdll is
+# its proxy and depends on it (doc/GitServer.md).
+add_subdirectory(ext/gitserver)
 add_subdirectory(ext/gitdll)
 add_subdirectory(ext/AsyncFramework)
 
