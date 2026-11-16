@@ -80,7 +80,9 @@
  * ------------------------------------------------------------------------
  *   OK           payload as documented per verb.
  *   ERROR        str message. The request failed; the server is alive and
- *                its state is unchanged. The proxy throws std::exception.
+ *                its state is unchanged (one exception: an oversized LOG_NEXT
+ *                batch has advanced its walk, see LOG_NEXT). The proxy
+ *                throws std::exception.
  *                Also sent when the response would exceed
  *                TGS_MAX_FRAME_LENGTH: "response exceeds TGS_MAX_FRAME_LENGTH".
  *   FATAL        str message. git called die(), or exit() ran while a
