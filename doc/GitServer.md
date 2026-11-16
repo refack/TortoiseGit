@@ -741,8 +741,7 @@ init costs one or two spawns per directory, not two per config read.
 
 - `wget_msysgit_etc`: returns `L""`. Replaced by `GetGitSystemConfig` in Git.ixx.
 - `git_exit_cleanup`: no-op. `git_atexit_dispatch` was a 0001 export. Under
-  pthreads `atexit` is the CRT's and runs at server exit.
-- Decoration reset inside `git_open_log`: no public `clear_ref_decorations`.
+  pthreads `atexit` is the CRT's and runs at server exit.- Decoration reset inside `git_open_log`: no public `clear_ref_decorations`.
   ERROR (the stub behaviour) while another log cursor is live on the server;
   RESTART + replay only when none is (justified deviation, see LOG_OPEN).
 
@@ -954,12 +953,18 @@ differently under an upper-case fold).
    static lib from `wildmatch.c` + `ctype.c` (no fork patch, but a portfile
    change). Not a stub candidate: a stub disables ignore matching in every
    overlay. Recommendation: (a).
-2. **Tests deleting working copies.** A live server holds its cwd and may hold
-   files in the WC, so `RemoveDirectory` fails until it exits. Proposal: one
-   additive export, `git_server_stop(void)` (QUIT, RETIRE, no respawn until
-   the next verb), called from `RepositoryFixtures` TearDown. No existing
-   export changes. Needs a user decision because it widens the ABI. (The
-   config slot runs in the exe's directory and pins no WC.)
+2. *Implemented, pending the user's decision on the ABI.* **Tests deleting
+   working copies.** A live server holds its cwd and may hold files in the
+   WC, so `RemoveDirectory` fails until it exits (every gitdll-backed fixture
+   left its `tgit-tests-<pid>-<n>` root behind). One additive export,
+   `git_server_stop(void)` (QUIT, RETIRE, slot DEAD with no process, lazy
+   respawn on the next verb; never throws), is called from
+   `RepositoryFixtures` TearDown. No existing export changes. It is its own
+   commit so it can be dropped if the ABI should not widen. Not addressed:
+   TortoiseGit's own remove/rename of a working copy its server is bound to;
+   those paths would call it the same way. The standalone `libgit` tests that
+   leave the test process's cwd inside their temp dir pin it themselves,
+   proxy or not. (The config slot runs in the exe's directory and pins no WC.)
 3. *Resolved.* Verbs before any `git_init`: config verbs go to the config
    slot (as in-process, they saw no local config then);
    `git_default_notes_ref` never throws ("Which server answers"); repo verbs

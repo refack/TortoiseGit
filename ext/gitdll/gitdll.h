@@ -168,6 +168,11 @@ GITDLL_API int git_update_index(void);
 
 GITDLL_API void git_exit_cleanup(void);
 
+// Ends the working-copy git server now, so it no longer holds the working copy
+// as its current directory (doc\GitServer.md, open question 2). The next verb
+// respawns it lazily; an open GIT_LOG goes stale (-11). Never throws.
+GITDLL_API void git_server_stop(void);
+
 // HACK to fix inconsistent declaration warning
 #ifdef GITDLL_EXPORTS
 typedef struct object_id GIT_OBJECT_OIDi;

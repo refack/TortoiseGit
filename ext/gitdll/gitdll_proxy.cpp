@@ -2114,6 +2114,26 @@ void git_exit_cleanup(void)
 	// git's atexit handlers (lockfile and tempfile cleanup) run when the server exits
 }
 
+void git_server_stop(void)
+{
+	// doc, open question 2: QUIT (close the request pipe), RETIRE, and leave the
+	// slot DEAD with no process, so the next verb respawns it from the saved
+	// cwd and env (INIT included when the last git_init's succeeded). EMPTY and
+	// FAILED have no process and stay as they are.
+	try
+	{
+		RoundTripLock lock;
+		Slot& wc = State().wc;
+		Retire(wc);
+		if (wc.state == SlotState::Ready)
+			wc.state = SlotState::Dead;
+		wc.restartPending = false; // the respawn is the restart
+	}
+	catch (...)
+	{
+	}
+}
+
 int git_for_each_reflog_ent(const char* ref, each_reflog_ent_fn fn, void* cb_data)
 {
 	struct Entry

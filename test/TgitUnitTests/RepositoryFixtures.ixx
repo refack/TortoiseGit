@@ -3,7 +3,7 @@
 // Header for gtest
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
-
+#include <gitdll.h>
 
 export module RepositoryFixtures;
 import tgit;
@@ -119,6 +119,9 @@ protected:
 	virtual void TearDown() override
 	{
 		SetCurrentDirectory(til::GetAppDirectory().c_str());
+		// The git server's cwd is the temp repository's root; a live server pins it
+		// and ~CAutoTempDir could not remove it (doc\GitServer.md, open question 2).
+		git_server_stop();
 	}
 
 public:
