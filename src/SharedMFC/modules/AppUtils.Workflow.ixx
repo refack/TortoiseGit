@@ -1,8 +1,8 @@
 module;
 
 #include "../../TortoiseProc/Settings/Settings.h"
-#include "../../TortoiseProc/ProgressCommands/ResetProgressCommand.h"
-#include "../../TortoiseProc/ProgressCommands/FetchProgressCommand.h"
+#include "ProgressCommands/ResetProgressCommand.h"
+#include "ProgressCommands/FetchProgressCommand.h"
 #include "ProtoModules/ExportDlg.h"
 #include "ProtoModules/CreateBranchTagDlg.h"
 #include "ProtoModules/CreateWorktreeDlg.h"

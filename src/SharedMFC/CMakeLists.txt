@@ -288,3 +288,29 @@ target_sources(SharedMFC
         ProtoModules/WorktreeListDlg.cpp
         ProtoModules/WorktreeListDlg.h
 )
+
+
+# The ProgressCommand implementations GitProgressList runs. Moved from TortoiseProc:
+# SharedMFC's own controls, dialogs and workflows (GitStatusListCtrl, SyncDlg,
+# AppUtils.Workflow, LFSLocksDlg, ...) include them, and a library must not reach up
+# into the executable that links it. The exe's Commands/ still include them as
+# "ProgressCommands/X.h", through this directory's FILE_SET base.
+target_sources(SharedMFC
+    PRIVATE
+        ProgressCommands/AddProgressCommand.cpp
+        ProgressCommands/AddProgressCommand.h
+        ProgressCommands/CloneProgressCommand.cpp
+        ProgressCommands/CloneProgressCommand.h
+        ProgressCommands/FetchProgressCommand.cpp
+        ProgressCommands/FetchProgressCommand.h
+        ProgressCommands/LFSSetLockedProgressCommand.cpp
+        ProgressCommands/LFSSetLockedProgressCommand.h
+        ProgressCommands/RemoteProgressCommand.cpp
+        ProgressCommands/RemoteProgressCommand.h
+        ProgressCommands/ResetProgressCommand.cpp
+        ProgressCommands/ResetProgressCommand.h
+        ProgressCommands/ResolveProgressCommand.cpp
+        ProgressCommands/ResolveProgressCommand.h
+        ProgressCommands/RevertProgressCommand.cpp
+        ProgressCommands/RevertProgressCommand.h
+)

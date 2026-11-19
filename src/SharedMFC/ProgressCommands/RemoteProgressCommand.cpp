@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2013-2016, 2018-2022, 2024-2025 - TortoiseGit
 
@@ -17,12 +17,13 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 #include "stdafx.h"
-#include "std.h"
+import tgit;				// was the exe's std.h: tgit, and the names it made global
+using namespace tgit;
 
+import GitProgressList;	// ProgressCommand, CGitProgressList: the base types, before the header that derives from them
 #include "RemoteProgressCommand.h"
 #include <../TortoiseShell/resource.h>
 #include "git2/sys/errors.h"
-#include "../../SharedMFC/Utils/LogDataVector.h"
 
 import AppUtils.Launch;
 import TortoiseProc;

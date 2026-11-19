@@ -27,7 +27,7 @@ import AppUtils.Window;
 #include "SubmoduleDiffDlg.h"
 import TGitMessageBox;
 #include "GitProgressDlg.h"
-#include "../../TortoiseProc/ProgressCommands/ResolveProgressCommand.h"
+#include "ProgressCommands/ResolveProgressCommand.h"
 
 IMPLEMENT_DYNAMIC(CSubmoduleResolveConflictDlg, CHorizontalResizableStandAloneDialog)
 CSubmoduleResolveConflictDlg::CSubmoduleResolveConflictDlg(CWnd* pParent /*=nullptr*/)

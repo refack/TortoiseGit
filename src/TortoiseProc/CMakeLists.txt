@@ -110,22 +110,6 @@ target_sources(TortoiseProc
         Commands/UpdateCheckCommand.h
         Commands/WorktreeCommand.cpp
         Commands/WorktreeCommand.h
-        ProgressCommands/AddProgressCommand.cpp
-        ProgressCommands/AddProgressCommand.h
-        ProgressCommands/CloneProgressCommand.cpp
-        ProgressCommands/CloneProgressCommand.h
-        ProgressCommands/FetchProgressCommand.cpp
-        ProgressCommands/FetchProgressCommand.h
-        ProgressCommands/LFSSetLockedProgressCommand.cpp
-        ProgressCommands/LFSSetLockedProgressCommand.h
-        ProgressCommands/RemoteProgressCommand.cpp
-        ProgressCommands/RemoteProgressCommand.h
-        ProgressCommands/ResetProgressCommand.cpp
-        ProgressCommands/ResetProgressCommand.h
-        ProgressCommands/ResolveProgressCommand.cpp
-        ProgressCommands/ResolveProgressCommand.h
-        ProgressCommands/RevertProgressCommand.cpp
-        ProgressCommands/RevertProgressCommand.h
         RevisionGraph/RevGraphFilterDlg.cpp
         RevisionGraph/RevGraphFilterDlg.h
         RevisionGraph/RevisionGraphDlg.cpp

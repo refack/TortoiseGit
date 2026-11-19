@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2013-2015, 2019, 2021, 2023, 2025 - TortoiseGit
 
@@ -17,7 +17,8 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 #include "stdafx.h"
-#include "std.h"
+import tgit;				// was the exe's std.h: tgit, and the names it made global
+using namespace tgit;
 
 import TortoiseProc;
 import Git2Prompts;

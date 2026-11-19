@@ -1,7 +1,7 @@
 module;
 #include "stdafx.h"
 
-#include "../../TortoiseProc/ProgressCommands/FetchProgressCommand.h"
+#include "ProgressCommands/FetchProgressCommand.h"
 #include "Utils/BranchCombox.h"
 #include "Utils/HistoryCombo.h"
 #include "ProtoModules/ThemeMFCVisualManager.h"

@@ -20,7 +20,7 @@
 #include "stdafx.h"
 #include "LFSLocksDlg.h"
 #include "GitProgressDlg.h"
-#include "../../TortoiseProc/ProgressCommands/LFSSetLockedProgressCommand.h"
+#include "ProgressCommands/LFSSetLockedProgressCommand.h"
 
 #include "Resources/LoglistCommonResource.h"
 
