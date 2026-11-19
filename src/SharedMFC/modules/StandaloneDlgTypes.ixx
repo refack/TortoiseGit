@@ -250,3 +250,18 @@ protected:
 
 	HICON m_hIcon;
 };
+
+
+/// Here, beside the message map that routes it, because this module cannot import
+/// StandAloneDlg (that one imports this). Exported rather than a plain const: the map
+/// is a template body that importers instantiate, so the name needs external linkage.
+/// StandAloneDlg re-exports it, so StandAloneDlg::TaskBarButtonCreated still resolves.
+export const UINT TaskBarButtonCreated = RegisterWindowMessage(L"TaskbarButtonCreated");
+
+BEGIN_TEMPLATE_MESSAGE_MAP(CStandAloneDialogTmpl, BaseType, BaseType)
+	ON_WM_PAINT()
+	ON_WM_QUERYDRAGICON()
+	ON_REGISTERED_MESSAGE(TaskBarButtonCreated, OnTaskbarButtonCreated)
+	ON_WM_SYSCOLORCHANGE()
+	ON_MESSAGE(WM_DPICHANGED, OnDPIChanged)
+END_MESSAGE_MAP()
