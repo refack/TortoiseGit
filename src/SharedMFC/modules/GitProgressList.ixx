@@ -15,6 +15,8 @@ import AppUtils.Window;
 import ThemeAPI;
 import CmdLineParser;
 import TempFiles;
+import IconMenu;		// CIconMenu, the context menu
+export import ProgressTypes;	// PostCmdCallback: part of ProgressCommand's interface
 
 
 

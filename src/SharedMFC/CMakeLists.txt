@@ -116,6 +116,7 @@ target_sources(SharedMFC
         modules/MenuInfo.ixx		# module MenuItem: TortoiseShell's context menu table; TortoiseProc's settings pages read it
         modules/MessageBox.ixx
         modules/ProgressDlg.ixx
+        modules/ProgressTypes.ixx		# GitProgressAutoClose, PostCmd*: shared by ProgressDlg, GitProgressDlg and GitProgressList
         modules/ProjectProperties.ixx
         modules/RefLoglist.ixx
         modules/ResizableColumnsListCtrl.ixx

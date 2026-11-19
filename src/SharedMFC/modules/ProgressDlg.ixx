@@ -22,6 +22,7 @@ import StandAloneDlg;
 import MenuButton;
 import SysProgressDlg;
 import TGitCache.CacheInterface;
+export import ProgressTypes;	// GitProgressAutoClose, PostCmd*: part of CProgressDlg's interface
 
 using namespace tgit;
 using namespace StandAloneDlg;
@@ -53,49 +54,7 @@ inline constexpr WPARAM MSG_PROGRESSDLG_RUN = 50;
 inline constexpr WPARAM MSG_PROGRESSDLG_END = 110;
 inline constexpr WPARAM MSG_PROGRESSDLG_FAILED = 111;
 
-enum class GitProgressAutoClose{
-	AUTOCLOSE_NO,
-	AUTOCLOSE_IF_NO_OPTIONS,
-	AUTOCLOSE_IF_NO_ERRORS,
-};
-
-using PostCmdAction = std::function<void()>;
-
-class PostCmd
-{
-public:
-	PostCmd(UINT icon, UINT msgId, PostCmdAction action)
-	: icon(icon)
-	, action(action)
-	{
-		label.LoadString(msgId);
-	}
-
-	PostCmd(UINT msgId, PostCmdAction action)
-	: PostCmd(0, msgId, action)
-	{
-	}
-
-	PostCmd(UINT icon, const CString& label, PostCmdAction action)
-	: icon(icon)
-	, action(action)
-	, label(label)
-	{
-	}
-
-	PostCmd(const CString& label, PostCmdAction action)
-	: PostCmd(0, label, action)
-	{
-	}
-
-	UINT			icon;
-	CString			label;
-	PostCmdAction	action;
-};
-
-using PostCmdList = std::vector<PostCmd>;
-using PostCmdCallback = std::function<void(DWORD status, PostCmdList&)>;
-using PostExecCallback = std::function<void(HWND hWnd, DWORD& exitCode, CString& extraMsg)>;
+// GitProgressAutoClose and the PostCmd family live in module ProgressTypes (re-exported above).
 
 class CProgressDlg : public CResizableStandAloneDialog
 {

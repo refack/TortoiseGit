@@ -18,6 +18,7 @@
 //
 
 #pragma once
+import tgit;	// CGit, CGitHash, CTGitPath, GitRev: a header must not rely on its includer having imported them
 
 class CGitDiff
 {
