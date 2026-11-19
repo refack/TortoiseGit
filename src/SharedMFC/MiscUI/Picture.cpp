@@ -67,7 +67,7 @@ void CPicture::FreePictureData()
 }
 
 // Util function to ease loading of FreeImage library
-static FARPROC s_GetProcAddressEx(HMODULE hDll, const char* procName, bool& valid)
+static FARPROC s_GetProcAddressEx(const HMODULE hDll, const char* procName, bool& valid)
 {
 	FARPROC proc = nullptr;
 
@@ -82,9 +82,9 @@ static FARPROC s_GetProcAddressEx(HMODULE hDll, const char* procName, bool& vali
 	return proc;
 }
 
-std::wstring CPicture::GetFileSizeAsText(bool bAbbrev /* = true */)
+std::wstring CPicture::GetFileSizeAsText(const bool bAbbrev /* = true */)
 {
-	wchar_t buf[100] = { 0 };
+	wchar_t buf[100] = {};
 	if (bAbbrev)
 		StrFormatByteSize(m_nSize, buf, _countof(buf));
 	else
@@ -193,7 +193,7 @@ bool CPicture::TryLoadWIC(const std::wstring& sFilePathName)
 	if (FAILED(piFormatConverter->GetSize(&uWidth, &uHeight)))
 		return false;
 
-	WICPixelFormatGUID pixelFormat = { 0 };
+	WICPixelFormatGUID pixelFormat = {};
 	if (FAILED(piFormatConverter->GetPixelFormat(&pixelFormat)))
 		return false;
 
@@ -478,7 +478,7 @@ bool CPicture::Load(std::wstring sFilePathName)
 	return(bResult);
 }
 
-bool CPicture::LoadPictureData(BYTE *pBuffer, int nSize)
+bool CPicture::LoadPictureData(BYTE *pBuffer, const int nSize)
 {
 	bool bResult = false;
 
@@ -513,7 +513,7 @@ bool CPicture::LoadPictureData(BYTE *pBuffer, int nSize)
 	return(bResult);
 }
 
-bool CPicture::Show(HDC hDC, RECT DrawRect)
+bool CPicture::Show(const HDC hDC, const RECT DrawRect)
 {
 	if (!hDC)
 		return false;
@@ -562,7 +562,7 @@ bool CPicture::Show(HDC hDC, RECT DrawRect)
 	return(false);
 }
 
-bool CPicture::UpdateSizeOnDC(HDC hDC)
+bool CPicture::UpdateSizeOnDC(const HDC hDC)
 {
 	if (!hDC || !m_IPicture) { m_Height = 0; m_Width = 0; return(false); };
 
@@ -665,7 +665,7 @@ UINT CPicture::GetColorDepth() const
 	return 0;
 }
 
-UINT CPicture::GetNumberOfFrames(int dimension)
+UINT CPicture::GetNumberOfFrames(const int dimension)
 {
 	if (bIsIcon && m_lpIcons)
 	{
@@ -694,7 +694,7 @@ UINT CPicture::GetNumberOfDimensions()
 	return m_pBitmap ? m_pBitmap->GetFrameDimensionsCount() : 0;
 }
 
-long CPicture::SetActiveFrame(UINT frame)
+long CPicture::SetActiveFrame(const UINT frame)
 {
 	if (bIsIcon && m_lpIcons)
 	{

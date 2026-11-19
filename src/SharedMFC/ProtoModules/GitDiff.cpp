@@ -20,7 +20,7 @@
 #include "stdafx.h"
 
 #include "GitDiff.h"
-#include "FileDiffDlg.h"
+import FileDiffDlg;
 #include "SubmoduleDiffDlg.h"
 import tgit;
 import TortoiseProc;

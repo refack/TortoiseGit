@@ -61,7 +61,7 @@ bool SVG::Save( const CString& path )
 }
 
 
-void SVG::RoundedRectangle( int x, int y, int width, int height, Gdiplus::Color stroke, int penWidth, Gdiplus::Color fill, int radius /*= 0*/, int mode )
+void SVG::RoundedRectangle(const int x, const int y, const int width, const int height, const Gdiplus::Color stroke, const int penWidth, const Gdiplus::Color fill, const int radius /*= 0*/, const int mode )
 {
 	CStringA sObj,tmp;
 	if(mode == 3)
@@ -103,7 +103,7 @@ void SVG::RoundedRectangle( int x, int y, int width, int height, Gdiplus::Color 
 	objects.push_back(sObj);
 }
 
-void SVG::Polygon( const Gdiplus::PointF * points, int numPoints, Gdiplus::Color stroke, int penWidth,  Gdiplus::Color fill )
+void SVG::Polygon( const Gdiplus::PointF * points, const int numPoints, const Gdiplus::Color stroke, const int penWidth, const Gdiplus::Color fill )
 {
 	CStringA pointstring;
 	CStringA sTemp;
@@ -121,7 +121,7 @@ void SVG::Polygon( const Gdiplus::PointF * points, int numPoints, Gdiplus::Color
 	objects.push_back(sObj);
 }
 
-void SVG::DrawPath( const Gdiplus::PointF * points, int numPoints, Gdiplus::Color stroke, int penWidth,  Gdiplus::Color fill )
+void SVG::DrawPath( const Gdiplus::PointF * points, const int numPoints, const Gdiplus::Color stroke, const int penWidth, const Gdiplus::Color fill )
 {
 	CStringA pointstring;
 	CStringA sTemp;
@@ -139,7 +139,7 @@ void SVG::DrawPath( const Gdiplus::PointF * points, int numPoints, Gdiplus::Colo
 	objects.push_back(sObj);
 }
 
-void SVG::Polyline( const Gdiplus::PointF * points, int numPoints, Gdiplus::Color stroke, int penWidth)
+void SVG::Polyline( const Gdiplus::PointF * points, const int numPoints, const Gdiplus::Color stroke, const int penWidth)
 {
 	CStringA pointstring;
 	CStringA sTemp;
@@ -156,7 +156,7 @@ void SVG::Polyline( const Gdiplus::PointF * points, int numPoints, Gdiplus::Colo
 
 	objects.push_back(sObj);
 }
-void SVG::GradientRectangle( int x, int y, int width, int height, Gdiplus::Color topColor, Gdiplus::Color bottomColor, Gdiplus::Color stroke )
+void SVG::GradientRectangle(const int x, const int y, const int width, const int height, const Gdiplus::Color topColor, const Gdiplus::Color bottomColor, const Gdiplus::Color stroke )
 {
 	CStringA sObj;
 	sObj.Format(
@@ -177,7 +177,7 @@ spreadMethod=\"pad\">\
 	objects.push_back(sObj);
 }
 
-void SVG::Ellipse( int x, int y, int width, int height, Gdiplus::Color stroke, int penWidth, Gdiplus::Color fill )
+void SVG::Ellipse(const int x, const int y, const int width, const int height, const Gdiplus::Color stroke, const int penWidth, const Gdiplus::Color fill )
 {
 	int cx = x + width/2;
 	int cy = y + height/2;
@@ -190,7 +190,7 @@ void SVG::Ellipse( int x, int y, int width, int height, Gdiplus::Color stroke, i
 	objects.push_back(sObj);
 }
 
-void SVG::Text( int x, int y, LPCSTR font, int fontsize, bool italic, bool bold, Gdiplus::Color color, LPCSTR text , SVG::Align al)
+void SVG::Text(const int x, const int y, const LPCSTR font, const int fontsize, const bool italic, const bool bold, const Gdiplus::Color color, const LPCSTR text , const SVG::Align al)
 {
 	CStringA sObj;
 	sObj.Format("<text x=\"%d\"  y=\"%d\" \

@@ -19,7 +19,6 @@
 //
 #pragma once
 
-import StandAloneDlg;
 import Registry;
 import MenuButton;
 import TGitPath;

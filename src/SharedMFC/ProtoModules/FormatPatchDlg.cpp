@@ -26,7 +26,7 @@ import TortoiseProc;
 #include "FormatPatchDlg.h"
 import BrowseFolder;
 #include "../../SharedMFC/Utils/LogDlg.h"
-#include "BrowseRefsDlg.h"
+import BrowseRefsDlg;
 import AppUtils.Launch;
 import AppUtils.Window;
 import TGitMessageBox;

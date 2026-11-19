@@ -33,7 +33,7 @@
 // Textual includes first: several of these pull imports of their own.
 #include <version.h>
 #include "MiscUI/AnimationManager.h"
-#include "JumpListHelpers.h"
+#include "../SharedMFC/Utils/JumpListHelpers.h"
 #include "ProtoModules/VersioncheckParser.h"
 #include "Utils/SysImageList.h"
 #include "Utils/HistoryCombo.h"

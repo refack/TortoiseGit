@@ -41,7 +41,7 @@ public:
 
 	void StartGroup() { objects.push_back("<g>"); }
 	void EndGroup() { objects.push_back("</g>"); }
-	void SetViewSize(int w, int h) { viewportWidth = w; viewportHeight = h; }
+	void SetViewSize(const int w, const int h) { viewportWidth = w; viewportHeight = h; }
 	void RoundedRectangle(int x, int y, int width, int height, Gdiplus::Color stroke, int penWidth, Gdiplus::Color fill, int radius = 0, int mode = 0x3);
 	void Polygon(const Gdiplus::PointF * points, int numPoints, Gdiplus::Color stroke, int penWidth, Gdiplus::Color fill);
 	void DrawPath(const Gdiplus::PointF * points, int numPoints, Gdiplus::Color stroke, int penWidth, Gdiplus::Color fill);
@@ -50,7 +50,7 @@ public:
 	void Ellipse(int x, int y, int width, int height, Gdiplus::Color stroke, int penWidth, Gdiplus::Color fill);
 	void Text(int x, int y, LPCSTR font, int fontsize, bool italic, bool bold, Gdiplus::Color color, LPCSTR text, Align al = SVG::Align::left);
 private:
-	static WORD GetColor(Gdiplus::Color c) noexcept { return (static_cast<DWORD>(c.GetRed()) << 16) | (static_cast<DWORD>(c.GetGreen()) << 8) | static_cast<DWORD>(c.GetBlue()); }
+	static WORD GetColor(const Gdiplus::Color c) noexcept { return (static_cast<DWORD>(c.GetRed()) << 16) | (static_cast<DWORD>(c.GetGreen()) << 8) | static_cast<DWORD>(c.GetBlue()); }
 
 	std::vector<CStringA>   objects;
 	int viewportWidth = 1000;

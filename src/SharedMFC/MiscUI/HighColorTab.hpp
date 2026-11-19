@@ -34,7 +34,7 @@ namespace HighColorTab
 	{
 	/*! Create the image list.
 		\retval std::unique_ptr<CImageList> Not null if success. */
-	static std::unique_ptr<CImageList> CreateImageList(int w, int h)
+	static std::unique_ptr<CImageList> CreateImageList(const int w, const int h)
 	{
 		auto apILNew = std::make_unique<CImageList>();
 		if (!apILNew.get())
@@ -130,7 +130,7 @@ namespace HighColorTab
 
 	This method uses 32 bits image list creation default policy. */
 	template<typename TSheet>
-	bool UpdateImageList(TSheet& rSheet, int w, int h)
+	bool UpdateImageList(TSheet& rSheet, const int w, const int h)
 	{
 		return UpdateImageListFull<TSheet, HighColorTab::CHighColorListCreator>(rSheet, w, h);
 	};

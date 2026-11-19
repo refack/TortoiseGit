@@ -18,7 +18,6 @@
 
 #pragma once
 #include "Resources/resource.h"
-import StandAloneDlg;
 
 // CCreateRepoDlg dialog
 

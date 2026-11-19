@@ -18,7 +18,6 @@
 //
 #pragma once
 
-import StandAloneDlg;
 import GitStatusListCtrl;
 
 /**

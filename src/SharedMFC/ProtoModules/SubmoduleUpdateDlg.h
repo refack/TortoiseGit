@@ -18,7 +18,6 @@
 //
 
 #pragma once
-import StandAloneDlg;
 import Registry;
 import git_h;
 

@@ -18,8 +18,7 @@
 //
 #pragma once
 
-import StandAloneDlg;
-#include "../../TortoiseProc/ChooseVersion.h"
+#include "Utils/ChooseVersion.h"
 
 // CCreateBranchTagDlg dialog
 

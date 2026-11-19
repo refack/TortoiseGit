@@ -5,9 +5,6 @@ target_precompile_headers(TortoiseProc PRIVATE stdafx.h)
 
 target_sources(TortoiseProc
     PRIVATE
-        BranchCombox.h
-        BstrSafeVector.h
-        ChooseVersion.h
         Commands/AboutCommand.cpp
         Commands/AboutCommand.h
         Commands/AddCommand.cpp
@@ -113,8 +110,6 @@ target_sources(TortoiseProc
         Commands/UpdateCheckCommand.h
         Commands/WorktreeCommand.cpp
         Commands/WorktreeCommand.h
-        EnableStagingTypes.h
-        GitLogListAction.cpp
         ProgressCommands/AddProgressCommand.cpp
         ProgressCommands/AddProgressCommand.h
         ProgressCommands/CloneProgressCommand.cpp

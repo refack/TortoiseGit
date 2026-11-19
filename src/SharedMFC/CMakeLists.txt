@@ -11,21 +11,21 @@ target_sources(SharedMFC
         ResText/ResModule.cpp
         ResText/ResText.cpp
         ResText/Utils.cpp
+
+        Utils/BranchCombox.h
+        Utils/BstrSafeVector.h
+        Utils/ChooseVersion.h
+        Utils/EnableStagingTypes.h
         Utils/FileTextLines.cpp
-        Utils/SysImageList.cpp
         Utils/LogDlg.cpp
         Utils/LogDlg.h
-        Utils/LogDlgFileFilter.cpp
-        Utils/LogDlgFileFilter.h
-        Utils/LogDataVector.cpp		# CLogDataVector: GitLogListBase.ixx's backing store; was compiled by no target
+        Utils/SysImageList.cpp
 
         # MFC controls the shared library itself uses (FindDlg, GitLogListBase, GravatarPictureBox,
         # TortoiseProc.ixx); compiled once here so every MFC app links them. Sources stay in MiscUI.
         MiscUI/AnimationManager.cpp
         MiscUI/HistoryCombo.cpp
         MiscUI/Picture.cpp
-        MiscUI/SciEdit.cpp
-
         MiscUI/BufferDC.cpp
         MiscUI/FileDropEdit.cpp
         MiscUI/FilterEdit.cpp
@@ -35,6 +35,7 @@ target_sources(SharedMFC
         MiscUI/SVG.cpp
         MiscUI/SplitterControl.cpp
         MiscUI/WaterEffect.cpp
+
         TreePropSheet/PropPageFrame.cpp
         TreePropSheet/PropPageFrameDefault.cpp
         TreePropSheet/TreePropSheet.cpp
@@ -76,49 +77,60 @@ target_link_libraries(SharedMFC
 target_sources(SharedMFC
     PUBLIC
         FILE_SET CXX_MODULES
-        BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}"
+        BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/modules"
     FILES
-        AppHelp.ixx
-        BrowseFolder.ixx
-        ColumnManager.ixx
-        FilterHelper.ixx
-        FindDlg.ixx
-        GitLogListBase.ixx
-        GitRevLoglist.ixx
-        IconBitmapUtils.ixx
-        LogDlgFilter.ixx
-        MessageBox.ixx
-        StandAloneDlg.ixx
-        Tooltip.ixx
-        misc_constants.ixx
-        wil_MFC.ixx
-        TortoiseProc.ixx
-        Hooks.ixx
-        ConfigureGitExe.ixx
-        ProjectProperties.ixx
-        AppUtils.Launch.ixx
-        AppUtils.Window.ixx
-        AppUtils.Workflow.ixx
-        AppUtils.WorkingTree.ixx
-        MassiveGitTask.ixx
-        UpdateDownloader.ixx
-        IconExtractor.ixx
-        ResizableColumnsListCtrl.ixx
-        Colors.ixx
-        GitStatusListCtrl.ixx
-        GitRefCompareList.ixx
-        GitTagCompareList.ixx
-        HintCtrl.ixx
-        MenuButton.ixx
-        ThemeControls.ixx
-        IconMenu.ixx
-        SettingGitCredential.ixx
-        ProgressDlg.ixx
-        SysProgressDlg.ixx
-        ProtoModules/AutoTextTestDlg.ixx
-        RefLoglist.ixx
-        MenuInfo.ixx		# module MenuItem: TortoiseShell's context menu table; TortoiseProc's settings pages read it
-        ItemIDList.ixx		# TortoiseShell's PIDL helper
+        modules/AppHelp.ixx
+        modules/AppUtils.Launch.ixx
+        modules/AppUtils.Window.ixx
+        modules/AppUtils.Workflow.ixx
+        modules/AppUtils.WorkingTree.ixx
+        modules/AutoTextTestDlg.ixx
+        modules/BrowseFolder.ixx
+        modules/BrowseRefsDlg.ixx
+        modules/BrowseRefsDlgFilter.ixx
+        modules/ColumnManager.ixx
+        modules/CommitDlg.ixx
+        modules/CommitIsOnRefsDlg.ixx
+        modules/ConfigureGitExe.ixx
+        modules/FileDiffDlg.ixx
+        modules/FilterHelper.ixx
+        modules/FindDlg.ixx
+        modules/GitLogListBase.ixx
+        modules/GitLogList.ixx
+        modules/GitProgressList.ixx
+        modules/GitRefCompareList.ixx
+        modules/GitRevLoglist.ixx
+        modules/GitStatusListCtrl.ixx
+        modules/GitTagCompareList.ixx
+        modules/HintCtrl.ixx
+        modules/HistoryDlg.ixx
+        modules/Hooks.ixx
+        modules/IconBitmapUtils.ixx
+        modules/IconExtractor.ixx
+        modules/IconMenu.ixx
+        modules/ItemIDList.ixx		# TortoiseShell's PIDL helper
+        modules/LogDlgFileFilter.ixx
+        modules/MassiveGitTask.ixx
+        modules/MenuButton.ixx
+        modules/MenuInfo.ixx		# module MenuItem: TortoiseShell's context menu table; TortoiseProc's settings pages read it
+        modules/MessageBox.ixx
+        modules/ProgressDlg.ixx
+        modules/ProjectProperties.ixx
+        modules/RefLoglist.ixx
+        modules/ResizableColumnsListCtrl.ixx
+        modules/ResizableStandAloneDialog.ixx
+        modules/SciEdit.ixx
+        modules/SettingGitCredential.ixx
+        modules/StandAloneDlg.ixx
+        modules/StandaloneDlgTypes.ixx
+        modules/SyncDlg.ixx
+        modules/SysProgressDlg.ixx
+        modules/ThemeControls.ixx
+        modules/Tooltip.ixx
+        modules/TortoiseProc.ixx
+        modules/UpdateDownloader.ixx
+        modules/wil_MFC.ixx
+        modules/utils/LogDataVector.ixx
 )
 
 
@@ -135,10 +147,6 @@ target_sources(SharedMFC
         ProtoModules/AddRemoteDlg.h
         ProtoModules/BisectStartDlg.cpp
         ProtoModules/BisectStartDlg.h
-        ProtoModules/BrowseRefsDlg.cpp
-        ProtoModules/BrowseRefsDlg.h
-        ProtoModules/BrowseRefsDlgFilter.cpp
-        ProtoModules/BrowseRefsDlgFilter.h
         ProtoModules/BugtraqRegexTestDlg.cpp
         ProtoModules/BugtraqRegexTestDlg.h
         ProtoModules/COMError.cpp
@@ -153,10 +161,6 @@ target_sources(SharedMFC
         ProtoModules/CleanTypeDlg.h
         ProtoModules/CloneDlg.cpp
         ProtoModules/CloneDlg.h
-        ProtoModules/CommitDlg.cpp
-        ProtoModules/CommitDlg.h
-        ProtoModules/CommitIsOnRefsDlg.cpp
-        ProtoModules/CommitIsOnRefsDlg.h
         ProtoModules/CreateBranchTagDlg.cpp
         ProtoModules/CreateBranchTagDlg.h
         ProtoModules/CreateChangelistDlg.cpp
@@ -175,8 +179,6 @@ target_sources(SharedMFC
         ProtoModules/EditWordBreak.h
         ProtoModules/ExportDlg.cpp
         ProtoModules/ExportDlg.h
-        ProtoModules/FileDiffDlg.cpp
-        ProtoModules/FileDiffDlg.h
         ProtoModules/FindBar.cpp
         ProtoModules/FindBar.h
         ProtoModules/FirstStartWizard.cpp
@@ -201,14 +203,10 @@ target_sources(SharedMFC
         ProtoModules/GitDiff.h
         ProtoModules/GitProgressDlg.cpp
         ProtoModules/GitProgressDlg.h
-        ProtoModules/GitProgressList.cpp
-        ProtoModules/GitProgressList.h
         ProtoModules/GitSwitchDlg.cpp
         ProtoModules/GitSwitchDlg.h
         ProtoModules/GravatarPictureBox.cpp
         ProtoModules/GravatarPictureBox.h
-        ProtoModules/HistoryDlg.cpp
-        ProtoModules/HistoryDlg.h
         ProtoModules/HorizontalResizableStandAloneDialog.cpp
         ProtoModules/HorizontalResizableStandAloneDialog.h
         ProtoModules/HyperLink.cpp
@@ -273,8 +271,6 @@ target_sources(SharedMFC
         ProtoModules/SubmoduleResolveConflictDlg.h
         ProtoModules/SubmoduleUpdateDlg.cpp
         ProtoModules/SubmoduleUpdateDlg.h
-        ProtoModules/SyncDlg.cpp
-        ProtoModules/SyncDlg.h
         ProtoModules/SyncTabCtrl.cpp
         ProtoModules/SyncTabCtrl.h
         ProtoModules/ThemeMFCVisualManager.cpp

@@ -18,14 +18,8 @@
 //
 
 #pragma once
-#include "MiscUI/SciEdit.h"
 #include "MiscUI/SplitterControl.h"
 #include "Utils/HistoryCombo.h"
-import StandAloneDlg;
-import GitStatusListCtrl;
-import GitLogListBase;
-import MenuButton;
-import ProjectProperties;
 
 // CRebaseDlg dialog
 #define IDC_REBASE_TAB 0x1000000

@@ -56,7 +56,7 @@ void CBufferDC::Flush()
 		SRCCOPY);
 }
 
-UINT CBufferDC::SetBoundsRect( LPCRECT lpRectBounds, UINT flags )
+UINT CBufferDC::SetBoundsRect( LPCRECT lpRectBounds, const UINT flags )
 {
 	if (lpRectBounds)
 	{
@@ -109,7 +109,7 @@ UINT CBufferDC::SetBoundsRect( LPCRECT lpRectBounds, UINT flags )
 	return CPaintDC::SetBoundsRect(lpRectBounds, flags);
 }
 
-BOOL CBufferDC::RestoreDC( int nSavedDC )
+BOOL CBufferDC::RestoreDC(const int nSavedDC )
 {
 	BOOL ret = CPaintDC::RestoreDC(nSavedDC);
 

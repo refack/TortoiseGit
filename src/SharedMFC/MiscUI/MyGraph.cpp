@@ -79,7 +79,7 @@ void MyGraphSeries::SetLabel(const CString& sLabel)
 }
 
 //
-void MyGraphSeries::SetData(int nGroup, int nValue)
+void MyGraphSeries::SetData(const int nGroup, const int nValue)
 {
 	VALIDATE;
 	_ASSERTE(0 <= nGroup);
@@ -88,7 +88,7 @@ void MyGraphSeries::SetData(int nGroup, int nValue)
 }
 
 //
-void MyGraphSeries::SetTipRegion(int nGroup, const CRect& rc)
+void MyGraphSeries::SetTipRegion(const int nGroup, const CRect& rc)
 {
 	VALIDATE;
 
@@ -100,7 +100,7 @@ void MyGraphSeries::SetTipRegion(int nGroup, const CRect& rc)
 }
 
 //
-void MyGraphSeries::SetTipRegion(int nGroup, CRgn* prgn)
+void MyGraphSeries::SetTipRegion(const int nGroup, CRgn* prgn)
 {
 	VALIDATE;
 	_ASSERTE(0 <= nGroup);
@@ -133,7 +133,7 @@ CString MyGraphSeries::GetLabel() const
 }
 
 //
-int MyGraphSeries::GetData(int nGroup) const
+int MyGraphSeries::GetData(const int nGroup) const
 {
 	VALIDATE;
 	_ASSERTE(0 <= nGroup);
@@ -143,7 +143,7 @@ int MyGraphSeries::GetData(int nGroup) const
 }
 
 // Returns the largest data value in this series.
-int MyGraphSeries::GetMaxDataValue(bool bStackedGraph) const
+int MyGraphSeries::GetMaxDataValue(const bool bStackedGraph) const
 {
 	VALIDATE;
 
@@ -209,7 +209,7 @@ int MyGraphSeries::GetDataTotal() const
 }
 
 // Returns which group (if any) the sent point lies within in this series.
-int MyGraphSeries::HitTest(const CPoint& pt, int searchStart = 0) const
+int MyGraphSeries::HitTest(const CPoint& pt, const int searchStart = 0) const
 {
 	VALIDATE;
 
@@ -226,7 +226,7 @@ int MyGraphSeries::HitTest(const CPoint& pt, int searchStart = 0) const
 }
 
 // Get the series portion of the tip for this group in this series.
-CString MyGraphSeries::GetTipText(int nGroup, const CString &unitString) const
+CString MyGraphSeries::GetTipText(const int nGroup, const CString &unitString) const
 {
 	VALIDATE;
 	_ASSERTE(0 <= nGroup);
@@ -246,7 +246,7 @@ CString MyGraphSeries::GetTipText(int nGroup, const CString &unitString) const
 // MyGraph
 
 // Constructor.
-MyGraph::MyGraph(GraphType eGraphType /* = MyGraph::Pie */ , bool bStackedGraph /* = false */)
+MyGraph::MyGraph(const GraphType eGraphType /* = MyGraph::Pie */ , const bool bStackedGraph /* = false */)
 	: m_nXAxisWidth(0)
 	, m_nYAxisHeight(0)
 	, m_nAxisLabelHeight(0)
@@ -335,7 +335,7 @@ BOOL MyGraph::OnNeedText(UINT /*uiId*/, NMHDR* pNMHDR, LRESULT* pResult)
 
 // The framework calls this member function to determine whether a point is in
 // the bounding rectangle of the specified tool.
-INT_PTR MyGraph::OnToolHitTest(CPoint point, TOOLINFO* pTI) const
+INT_PTR MyGraph::OnToolHitTest(const CPoint point, TOOLINFO* pTI) const
 {
 	_ASSERTE(pTI  &&  "Bad parameter passed");
 
@@ -441,7 +441,7 @@ void MyGraph::OnPaint()
 }
 
 // Handle WM_SIZE.
-void MyGraph::OnSize(UINT nType, int cx, int cy)
+void MyGraph::OnSize(const UINT nType, const int cx, const int cy)
 {
 	VALIDATE;
 
@@ -452,7 +452,7 @@ void MyGraph::OnSize(UINT nType, int cx, int cy)
 
 // Change the type of the graph; the caller should call Invalidate() on this
 // window to make the effect of this change visible.
-void MyGraph::SetGraphType(GraphType e, bool bStackedGraph)
+void MyGraph::SetGraphType(const GraphType e, const bool bStackedGraph)
 {
 	VALIDATE;
 
@@ -660,7 +660,7 @@ int MyGraph::AppendGroup(const CString& sLabel)
 }
 
 // Set this value to the legend.
-void MyGraph::SetLegend(int nGroup, const CString& sLabel)
+void MyGraph::SetLegend(const int nGroup, const CString& sLabel)
 {
 	VALIDATE;
 	_ASSERTE(0 <= nGroup);
@@ -858,7 +858,7 @@ void MyGraph::DrawLegend(CDC& dc)
 	VERIFY(fontLegend.CreatePointFont(pointFontHeight, L"Arial", &dc));
 
 	// Get the height of each label.
-	LOGFONT lf = { 0 };
+	LOGFONT lf = {};
 	VERIFY(fontLegend.GetLogFont(&lf));
 	// just in case the font height is invalid (zero), use std::min().
 	int nLabelHeight = std::max(1l, abs(lf.lfHeight));
@@ -1554,8 +1554,8 @@ void MyGraph::DrawSeriesPie(CDC& dc) const
 }
 
 // Convert degrees to x and y coords.
-CPoint MyGraph::WedgeEndFromDegrees(double degrees, const CPoint& ptCenter,
-												double radius) const
+CPoint MyGraph::WedgeEndFromDegrees(const double degrees, const CPoint& ptCenter,
+												const double radius) const
 {
 	VALIDATE;
 
@@ -1574,11 +1574,11 @@ CPoint MyGraph::WedgeEndFromDegrees(double degrees, const CPoint& ptCenter,
 
 // Spin The Message Loop: C++ version.  See "Advanced Windows Programming",
 // M. Heller, p. 153, and the MS TechNet CD, PSS ID Number: Q99999.
-/* static */ UINT MyGraph::SpinTheMessageLoop(bool bNoDrawing /* = false */ ,
-															 bool bOnlyDrawing /* = false */ ,
-															 UINT uiMsgAllowed /* = WM_NULL */ )
+/* static */ UINT MyGraph::SpinTheMessageLoop(const bool bNoDrawing /* = false */ ,
+															 const bool bOnlyDrawing /* = false */ ,
+															 const UINT uiMsgAllowed /* = WM_NULL */ )
 {
-	MSG msg = { 0 };
+	MSG msg = {};
 	while (::PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
 		// Do painting only.
 		if (bOnlyDrawing  &&  WM_PAINT == msg.message)  {
@@ -1635,7 +1635,7 @@ CPoint MyGraph::WedgeEndFromDegrees(double degrees, const CPoint& ptCenter,
 
 
 // Convert HLS to RGB.
-/* static */ COLORREF MyGraph::HLStoRGB(WORD wH, WORD wL, WORD wS)
+/* static */ COLORREF MyGraph::HLStoRGB(const WORD wH, const WORD wL, const WORD wS)
 {
 	_ASSERTE(240 >= wH && "Illegal hue value");
 	_ASSERTE(240 >= wL && "Illegal lum value");
@@ -1678,7 +1678,7 @@ CPoint MyGraph::WedgeEndFromDegrees(double degrees, const CPoint& ptCenter,
 }
 
 // Utility routine for HLStoRGB.
-/* static */ WORD MyGraph::HueToRGB(WORD w1, WORD w2, WORD wH)
+/* static */ WORD MyGraph::HueToRGB(const WORD w1, const WORD w2, WORD wH)
 {
 	// Range check: note values passed add/subtract thirds of range.
 	if (wH > HLSMAX) {

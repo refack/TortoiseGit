@@ -130,7 +130,7 @@ void CSplitterControl::OnPaint()
 	}
 }
 
-void CSplitterControl::OnMouseMove(UINT nFlags, CPoint point)
+void CSplitterControl::OnMouseMove(const UINT nFlags, const CPoint point)
 {
 	if (m_bIsPressed)
 	{
@@ -230,7 +230,7 @@ LRESULT CSplitterControl::OnMouseLeave(WPARAM /*wParam*/, LPARAM /*lParam*/)
 	return 0;
 }
 
-BOOL CSplitterControl::OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message)
+BOOL CSplitterControl::OnSetCursor(CWnd* pWnd, const UINT nHitTest, const UINT message)
 {
 	if (nHitTest == HTCLIENT)
 	{
@@ -242,7 +242,7 @@ BOOL CSplitterControl::OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message)
 		return CStatic::OnSetCursor(pWnd, nHitTest, message);
 }
 
-void CSplitterControl::OnLButtonDown(UINT nFlags, CPoint point)
+void CSplitterControl::OnLButtonDown(const UINT nFlags, const CPoint point)
 {
 	CStatic::OnLButtonDown(nFlags, point);
 
@@ -263,14 +263,14 @@ void CSplitterControl::OnLButtonDown(UINT nFlags, CPoint point)
 		m_nSavePos = m_nY;
 }
 
-void CSplitterControl::OnLButtonUp(UINT nFlags, CPoint point)
+void CSplitterControl::OnLButtonUp(const UINT nFlags, const CPoint point)
 {
 	CStatic::OnLButtonUp(nFlags, point);
 	m_bIsPressed = false;
 	ReleaseCapture();
 }
 
-void CSplitterControl::MoveWindowTo(CPoint pt)
+void CSplitterControl::MoveWindowTo(const CPoint pt)
 {
 	CRect rc;
 	GetWindowRect(rc);
@@ -295,7 +295,7 @@ void CSplitterControl::MoveWindowTo(CPoint pt)
 	MoveWindow(rc);
 }
 
-HDWP CSplitterControl::ChangeRect(HDWP hdwp, CWnd * pWnd, int dleft, int dtop, int dright, int dbottom)
+HDWP CSplitterControl::ChangeRect(const HDWP hdwp, CWnd * pWnd, const int dleft, const int dtop, const int dright, const int dbottom)
 {
 	CWnd* pParent = pWnd->GetParent();
 	if (pParent && ::IsWindow(pParent->m_hWnd))
@@ -314,7 +314,7 @@ HDWP CSplitterControl::ChangeRect(HDWP hdwp, CWnd * pWnd, int dleft, int dtop, i
 	return hdwp;
 }
 
-void CSplitterControl::SetRange(int nMin, int nMax)
+void CSplitterControl::SetRange(const int nMin, const int nMax)
 {
 	m_nMin = nMin;
 	m_nMax = nMax;
@@ -323,7 +323,7 @@ void CSplitterControl::SetRange(int nMin, int nMax)
 // Set splitter range from (nRoot - nSubtraction) to (nRoot + nAddition)
 // If (nRoot < 0)
 //		nRoot =  <current position of the splitter>
-void CSplitterControl::SetRange(int nSubtraction, int nAddition, int nRoot)
+void CSplitterControl::SetRange(const int nSubtraction, const int nAddition, int nRoot)
 {
 	if (nRoot < 0)
 	{

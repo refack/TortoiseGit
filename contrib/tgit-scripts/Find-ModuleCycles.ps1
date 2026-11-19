@@ -1,5 +1,7 @@
 param([string]$Root = 'E:\3party\TortoiseGit')
 
+Set-StrictMode -Off
+
 # Module interface units -> imports, following quoted #includes transitively
 # (an `import` inside an #included header is an import of the includer).
 $src = Get-ChildItem -Path (Join-Path $Root 'src'), (Join-Path $Root 'test') -Recurse -File -Include *.ixx, *.cppm, *.h, *.hpp

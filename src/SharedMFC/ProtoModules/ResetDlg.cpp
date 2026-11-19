@@ -24,7 +24,7 @@ import tgit;
 
 import TortoiseProc;
 #include "ResetDlg.h"
-#include "FileDiffDlg.h"
+import FileDiffDlg;
 import AppUtils.Window;
 
 // CResetDlg dialog

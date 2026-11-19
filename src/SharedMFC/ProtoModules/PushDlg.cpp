@@ -28,7 +28,7 @@ import TortoiseProc;
 import AppUtils.Window;
 import AppUtils.Workflow;
 #include "../../SharedMFC/Utils/LogDlg.h"
-#include "BrowseRefsDlg.h"
+import BrowseRefsDlg;
 #include "RefLogDlg.h"
 import TGitMessageBox;
 

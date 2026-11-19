@@ -21,7 +21,6 @@
 
 #include "../SharedMFC/Resources/resource.h"
 
-import StandAloneDlg;
 import GitStatusListCtrl;
 import TGitPath;
 

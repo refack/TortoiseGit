@@ -18,8 +18,6 @@
 //
 #pragma once
 
-import StandAloneDlg;
-
 class CHorizontalResizableStandAloneDialog : public CResizableStandAloneDialog
 {
 public:

@@ -10,6 +10,7 @@
 #ifndef NO_TGIT_MFC
 #include <afx.h>
 #include <atlstr.h>
+
 #else
 #include <atlstr.h>
 #endif
@@ -22,10 +23,8 @@
 // ReSharper disable once CppUnusedIncludeDirective
 #include <tgitlib/sanity.h>
 
-#include <algorithm>
 
-
-// NOLINTBEGIN(*-avoid-c-arrays)
+// NOLINTBEGIN(*-avoid-c-arrays,*-signed-bitwise)
 export module str_utils;
 import std;
 import gsl;
@@ -34,8 +33,25 @@ import til;
 
 using sloc_t = std::source_location;
 namespace fs = std::filesystem;
-using namespace std::literals;
+using namespace wil::literals;
 using til::THROW_LIVE_ERROR_IF;
+
+
+export namespace tgit::str {
+
+
+#ifndef NO_TGIT_MFC
+using ::CStringT;
+using ::CSimpleStringT;
+using ::CTime;
+#else
+using ATL::CStringT;
+using ATL::CSimpleStringT;
+using ATL::CTime;
+#endif
+
+
+}
 
 
 
@@ -235,8 +251,7 @@ concept IsStdStringDuck = requires(const TStr& s) {
 	typename TStr::const_pointer;
 	// What StringViewTraits<IsStdStringDuck> reads. Without these the concept admitted
 	// std::array and std::vector, whose traits then failed inside the class body.
-	typename TStr::size_type;
-	{ TStr::npos } -> std::convertible_to<typename TStr::size_type>;
+	{ TStr::npos } -> std::convertible_to<size_t>;
 	//	typename TStr::traits_type;
 	{ s.data() } -> std::convertible_to<typename TStr::const_pointer>;
 	{ s.size() } -> std::convertible_to<size_t>;
@@ -283,7 +298,22 @@ concept IsTCompString = IsStdStringDuck<TStr> || IsATLCStringDuck<TStr> || IsZSt
 
 
 static_assert(std::same_as<std::decay_t<char[2]>, char*>);
-static_assert(IsTCompString<char[2]>);
+static_assert(IsTCompString<decltype("gggg")>);
+static_assert(IsTCompString<decltype(L"gggg")>);
+static_assert(IsTCompString<decltype("gggg"s)>);
+static_assert(IsTCompString<decltype(L"gggg"s)>);
+static_assert(IsTCompString<decltype("gggg"sv)>);
+static_assert(IsTCompString<decltype(L"gggg"sv)>);
+static_assert(IsTCompString<decltype("gggg"_zv)>);
+static_assert(IsTCompString<decltype(L"gggg"_zv)>);
+static_assert(IsTCompString<CStringA>);
+static_assert(IsTCompString<CStringW>);
+static_assert(IsTCompString<char[67]>);
+static_assert(IsTCompString<wchar_t[67]>);
+static_assert(IsTCompString<wil::zwstring_view>);
+static_assert(IsTCompString<wil::zstring_view>);
+static_assert(IsTCompString<std::string>);
+static_assert(IsTCompString<std::wstring>);
 
 
 
@@ -306,10 +336,10 @@ struct StringViewTraits<TStr> {
 	using string_type = TStr;
 	using char_type = TStr::value_type;
 	using const_pointer = const char_type*;
-	static constexpr const_pointer data(const TStr& s) noexcept { return s.data(); }
-
+	using size_type = size_t;
 	static constexpr auto npos = TStr::npos;
-	using size_type = TStr::size_type;
+
+	static constexpr const_pointer data(const TStr& s) noexcept { return s.data(); }
 	static constexpr auto size(const TStr& s) noexcept { return s.size(); }
 	static constexpr int int_size(const TStr& s) noexcept { return win32_cast(s.size()); }
 
@@ -346,7 +376,7 @@ struct StringViewTraits<TStr> {
 	static constexpr auto npos = -1;
 	static constexpr const_pointer data(const TStr& s) noexcept { return s; }
 
-	static constexpr size_t size(const TStr& s) noexcept { return arr_extent::value; }
+	static constexpr size_t size(const TStr& _) noexcept { return arr_extent::value; }
 	static constexpr int int_size(const TStr& s) noexcept { return win32_cast(size(s)); }
 
 	template <IsATLCStringDuck ATLStr>
@@ -420,7 +450,6 @@ concept HasStringTraitsOf = requires(const T& s) {
 } && std::same_as<typename StringTraits<T>::char_type, TChar>;
 
 
-#pragma region RawStringTraits
 template <typename Base>
 struct RawStringTraits;
 
@@ -452,6 +481,8 @@ template <typename TStr>
 concept TStrOfWide = IsTCompString<TStr> && std::same_as<typename StringViewTraits<TStr>::char_type, wchar_t>;
 
 
+static_assert(TStrOfWide<wil::zwstring_view>);
+
 
 /// Non-owning view of either kind of string - a CString, for calling the
 /// std::wstring core from a call site that has not migrated yet, or a std one.
@@ -481,16 +512,30 @@ template <typename TStr, typename DelimT>
 concept CovariantCharType = std::same_as<typename StringViewTraits<TStr>::char_type, typename StringViewTraits<DelimT>::char_type>;
 
 template <IsTCompString TStr>
-constexpr auto as_view(const TStr& s) noexcept { return StringView{s}.as_view(); }
+constexpr auto as_view(const TStr& s) noexcept {
+	using traits = StringViewTraits<TStr>;
+	using out_view_t = std::basic_string_view<typename traits::char_type>;
+
+	return out_view_t{traits::data(s), traits::size(s) };
+}
+
+template <IsTCompString TStr>
+constexpr auto as_zview(const TStr& s) noexcept {
+	using traits = StringViewTraits<TStr>;
+	using out_view_t = wil::basic_zstring_view<typename traits::char_type>;
+
+	return out_view_t{traits::data(s), traits::size(s) };
+}
 
 template <IsTCompString TStr>
 struct str_view_cast {
 	const TStr& thing;		// NOLINT(*-avoid-const-or-ref-data-members)
 
-	using char_type = StringViewTraits<TStr>::char_type;
+	using traits = StringViewTraits<TStr>;
+	using char_type = traits::char_type;
 	using out_view_t = std::basic_string_view<char_type>;
 
-	operator out_view_t() noexcept { return StringView{thing}.as_view(); }		  // NOLINT(*-explicit-constructor)
+	operator out_view_t() noexcept { return {traits::data(thing), traits::size(thing) }; }		  // NOLINT(*-explicit-constructor)
 };
 
 template <IsTCompString TStr>
@@ -568,7 +613,7 @@ using CTime = ::ATL::CTime;			// NOLINT(*-redundant-qualified-alias)
 
 // ---- The shim fork ------------------------------------------------------------
 #ifndef NO_TGIT_MFC
-using CString = ::CStringW;	// CStringT<wchar_t, StrTraitMFC_DLL<wchar_t>>
+using CString = ::CStringW;		// CStringT<wchar_t, StrTraitMFC_DLL<wchar_t>>
 #else
 using CString = ATL::CAtlStringW;	// CStringT<wchar_t, StrTraitATL<wchar_t, ChTraitsCRT<wchar_t>>>
 #endif
@@ -897,7 +942,54 @@ export namespace tgit::str {
 using namespace concepts;
 using CStringA = zstr::CString;
 using CStringW = wstr::CString;
+using ::CSimpleStringT;
 
+
+
+template <typename CharT> struct code_point_traits;
+
+// UTF-8
+template <> struct code_point_traits<char> {
+	static ptrdiff_t advance(const std::string_view text, const ptrdiff_t pos) {
+		const auto lead = static_cast<unsigned char>(text[pos]);
+		return pos + (lead < 0x80 ? 1 : (lead < 0xE0 ? 2 : (lead < 0xF0 ? 3 : 4)));		// NOLINT(*-avoid-nested-conditional-operator)
+	}
+	static wchar_t cp_at(const std::string_view text, const ptrdiff_t pos) {
+		const auto lead = static_cast<unsigned char>(text[pos]);
+		if (lead < 0x80) return lead;
+		const int extra = lead < 0xE0 ? 1 : lead < 0xF0 ? 2 : 3;						// NOLINT(*-avoid-nested-conditional-operator)
+		wchar_t cp = lead & (0x3F >> extra);
+		for (int k = 1; k <= extra && pos + k < std::ssize(text); ++k)
+			cp = (cp << 6) | (static_cast<unsigned char>(text[pos + k]) & 0x3F);
+		return cp;
+	}
+	static wchar_t cp_before(const std::string_view text, const ptrdiff_t pos) {
+		auto start = pos - 1;
+		while (start > 0 && (static_cast<unsigned char>(text[start]) & 0xC0) == 0x80) --start;
+		return cp_at(text, start);
+	}
+};
+
+// UTF-16, surrogates treated as units (as before)
+template <> struct code_point_traits<wchar_t> {
+	static ptrdiff_t	advance(std::wstring_view _, const ptrdiff_t pos)				{ return pos + 1; }
+	static wchar_t		cp_at(const std::wstring_view text, const ptrdiff_t pos)        { return text[pos]; }
+	static wchar_t		cp_before(const std::wstring_view text, const ptrdiff_t pos)    { return text[pos - 1]; }
+};
+
+
+
+// true if `s` is valid UTF-8, ignoring an incomplete sequence at the very end
+inline bool looks_like_utf8(std::span<const char> s) noexcept {
+	// back over trailing continuation bytes (10xxxxxx), then the lead byte they belong to
+	auto end = s.end();
+	for (int n = 0; n < 3 && end != s.begin() && (*(end - 1) & 0xC0) == 0x80; ++n)
+		--end;
+	if (end != s.begin() && (*(end - 1) & 0xC0) == 0xC0)
+		--end;
+	const auto len = win32_cast(end - s.begin());
+	return len == 0 || ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s.data(), len, nullptr, 0) != 0;
+}
 
 
 template <typename CharT>
@@ -1238,6 +1330,30 @@ bool NeedsPosixShellQuoting(const wil::zwstring_view str) {
 		return (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || (c >= L'0' && c <= L'9') || isextra_posix_char(c);
 	};
 	return !std::ranges::all_of(str, is_plain);
+}
+
+
+template <str::IsTCompString StrT, typename sv_traits = str::StringViewTraits<StrT>, typename char_traits = code_point_traits<typename sv_traits::char_type>>
+bool FindStyleChars(StrT str_sv, typename sv_traits::char_type styler, ptrdiff_t& start, ptrdiff_t& end) {
+	const auto IR = std::ssize(str_sv);
+	auto alnum_before = [&](ptrdiff_t i) { return i > 0      && IsCharAlphaNumericW(char_traits::cp_before(str_sv, i)); };
+	auto alnum_after  = [&](const ptrdiff_t j) { return j + 1 < IR && IsCharAlphaNumericW(char_traits::cp_at(str_sv, j + 1)); };
+
+	ptrdiff_t i = start;
+	for (; i < IR; i = char_traits::advance(str_sv, i))                       // opening marker: ^\w *marker* \w
+		if (str_sv[i] == styler && !alnum_before(i) && alnum_after(i)) {
+			start = i + 1;
+			i = char_traits::advance(str_sv, i);
+			break;
+		}
+	if (i >= IR) return false;
+
+	for (; i < IR; i = char_traits::advance(str_sv, i))                       // closing marker: \w *marker* ^\w|$
+		if (str_sv[i] == styler && alnum_before(i) && !alnum_after(i)) {
+			end = i;
+			return true;
+		}
+	return false;
 }
 
 
@@ -2062,7 +2178,6 @@ CString EscapeWindowsCliArguments(const CString& argument) {
 }
 
 
-
 export namespace tgit::wstr {
 
 
@@ -2164,7 +2279,7 @@ static_assert(same_as<decltype(format(L"{:f}", sloc_t{})), wstring>);
 
 
 }
-// NOLINTEND(*-avoid-c-arrays)
+// NOLINTEND(*-avoid-c-arrays,*-signed-bitwise)
 
 
 export using tgit::str::str_view_cast;

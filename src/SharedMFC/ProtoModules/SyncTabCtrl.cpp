@@ -18,9 +18,10 @@
 //
 
 #include "stdafx.h"
-#include "SyncDlg.h"
 #include "SyncTabCtrl.h"
+
 import tgit;
+import SyncDlg;
 
 IMPLEMENT_DYNAMIC(CSyncTabCtrl, CMFCTabCtrl)
 

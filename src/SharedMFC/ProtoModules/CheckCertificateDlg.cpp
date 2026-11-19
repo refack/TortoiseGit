@@ -18,10 +18,12 @@
 //
 
 #include "stdafx.h"
+import StandAloneDlg;
 #include "CheckCertificateDlg.h"
 #include <WinCrypt.h>
 
 import tgit;
+import wil.MFC;
 import TortoiseProc;
 import AppUtils.Launch;
 import AppUtils.Window;

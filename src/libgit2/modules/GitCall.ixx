@@ -28,12 +28,14 @@ export module GitCall;
 
 import std;
 import wil;
+import str_utils;
 
 import DebugOutput;
 import ShellEnvironment;
 
 namespace fs = std::filesystem;
 
+using namespace tgit;
 using DebugOutput::Trace;
 using CStringW = wstr::CString;
 

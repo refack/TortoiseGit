@@ -21,9 +21,7 @@
 #include "std.h"
 
 #include "RevGraphFilterDlg.h"
-#include "ProtoModules/BrowseRefsDlg.h"
 
-import TortoiseProc;
 
 IMPLEMENT_DYNAMIC(CRevGraphFilterDlg, CStandAloneDialog)
 

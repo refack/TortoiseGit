@@ -21,7 +21,7 @@
 import tgit;
 
 #include <Resources/LoglistCommonResource.h>
-#include "LoglistUtils.h"
+#include "ProtoModules/LoglistUtils.h"
 
 CLoglistUtils::CLoglistUtils()
 {

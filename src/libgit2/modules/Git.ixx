@@ -47,6 +47,8 @@ using namespace tgit::invarients;
 using CStringW = wstr::CString;
 using CStringA = zstr::CString;
 
+namespace fs = std::filesystem;
+using namespace wil::literals;
 
 
 constexpr auto scope_flag(const CONFIG_TYPE t) {
@@ -66,9 +68,6 @@ constexpr auto scope_flag(const CONFIG_TYPE t) {
 
 
 export namespace TGitH {
-
-namespace fs = std::filesystem;
-using namespace wil::literals;
 
 
 using ::CONFIG_TYPE;
@@ -1087,9 +1086,9 @@ public:
 		if (!value)
 			argv << L"--unset";
 		argv << L"--end-of-options";
-		argv << str::StringView{ key };
+		argv << key;
 		if (value)
-			argv << str::as_view(*value);
+			argv << *value;
 
 		std::wstring out;
 		std::wstring err;
@@ -1242,14 +1241,14 @@ public:
 	int GetHash(CGitHash& hash, const std::wstring& friendname) const;
 	/// A CStringW - the MFC UI's. Constrained, so a literal still binds the std one.
 	template <tgit::str::IsATLCStringDuck TStr>
-	int GetHash(CGitHash& hash, const TStr& friendname) { return GetHash(hash, std::wstring(str::StringView{ friendname })); }
+	int GetHash(CGitHash& hash, const TStr& friendname) { return GetHash(hash, str::to_std(friendname)); }
 
 
 	static int GetHash(git_repository* repo, CGitHash& hash, std::wstring_view friendname, bool skipFastCheck = false);
 	/// A CStringW ref - the MFC UI's. Constrained, so a literal binds the view one.
 	template <tgit::str::IsATLCStringDuck TStr>
 	static int GetHash(git_repository* repo, CGitHash& hash, const TStr& friendname, const bool skipFastCheck = false) {
-		return GetHash(repo, hash, std::wstring_view(tgit::str::StringView{ friendname }), skipFastCheck);
+		return GetHash(repo, hash, str::as_view(friendname), skipFastCheck);
 	}
 
 
@@ -1292,14 +1291,6 @@ public:
 	std::wstring GetFullRefName(const std::wstring& shortRefName);
 	// Removes 'refs/heads/' or just 'refs'. Example: refs/heads/master -> master
 
-	int GetCommitDiffList(const CStringW& rev1,
-	                      const CStringW& rev2,
-	                      CTGitPathList& outpathlist,
-	                      CStringW& error,
-	                      bool ignoreSpaceAtEol = false,
-	                      bool ignoreSpaceChange = false,
-	                      bool ignoreAllSpace = false,
-	                      bool ignoreBlankLines = false);
 	int GetInitAddList(CTGitPathList& outputlist, bool getStagingStatus = false);
 	int GetWorkingTreeChanges(CTGitPathList& result,
 	                          bool amend = false,
@@ -1903,7 +1894,7 @@ namespace details {
 		fs::path sMsysGitPath;
 
 		// First non-empty InstallLocation wins: per-user install, then machine, then 32-bit machine.
-		const auto candidates = std::array<std::pair<HKEY, std::wstring_view>, 3>{
+		const auto candidates = std::array{
 			std::pair{ HKEY_CURRENT_USER, UNINSTALL_REG_SUBKEY },
 			std::pair{ HKEY_LOCAL_MACHINE, UNINSTALL_REG_SUBKEY },
 			std::pair{ HKEY_LOCAL_MACHINE, UNINSTALL_RGSK_WOW64 },
@@ -2513,15 +2504,15 @@ int CGit::GetSubmoduleHash(const CStringW& pathOfSubmodule, const CGitHash& revi
 }
 
 
-int CGit::GetCommitDiffList(
-	const CStringW& rev1,
-    const CStringW& rev2,
+int GetCommitDiffList(
+	const wil::zwstring_view rev1,
+    const wil::zwstring_view rev2,
     CTGitPathList& outpathlist,
     CStringW& error,
-    const bool ignoreSpaceAtEol,
-    const bool ignoreSpaceChange,
-    const bool ignoreAllSpace,
-    const bool ignoreBlankLines
+    const bool ignoreSpaceAtEol = false,
+	const bool ignoreSpaceChange = false,
+	const bool ignoreAllSpace = false,
+	const bool ignoreBlankLines = false
 ) {
 	// One flag per element now, rather than one string of space-separated flags
 	// that only worked because it was interpolated into a command line.
@@ -2547,7 +2538,7 @@ int CGit::GetCommitDiffList(
 		argv << arg;
 	argv << L"--end-of-options";
 	if (againstWorkingCopy) {
-		argv << rev1IsWorkingCopy ? rev2 : rev1;
+		argv << (rev1IsWorkingCopy ? rev2 : rev1);
 	} else {
 		argv << rev2;
 		argv << rev1;
@@ -2647,8 +2638,14 @@ bool CGit::BranchTagExists(const CStringW& name, const bool isBranch /*= true*/)
 	// else
 	// Note that both refs are always passed, whichever of --heads/--tags is
 	// asked for; that predates the argv rewrite and is left as it was.
-	const std::vector<std::wstring> argv{ L"git.exe", L"show-ref", isBranch ? L"--heads" : L"--tags", L"--", str::StringView(L"refs/heads/" + name),
-	                                      str::StringView(L"refs/tags/" + name), };
+	const std::vector<std::wstring> argv{
+		L"git.exe",
+		L"show-ref",
+		isBranch ? L"--heads" : L"--tags",
+		L"--",
+		L"refs/heads/"s + std::wstring{name},
+		L"refs/tags/"s + std::wstring{name},
+	};
 
 	CStringW output;
 	if (!GitCall::Run(argv, &output, nullptr, CP_UTF8)) {
@@ -3203,8 +3200,8 @@ bool CGit::CheckMsysGitDir(const bool bFallback) {
 
 	{
 		auto msysGitDir = (ms_LastMsysGitDir / L"..").lexically_normal();
-		for (const auto sub : { L"mingw64"_zv, L"mingw32"_zv, {} }) {
-			if (fs::is_directory(msysGitDir / sub / L"etc")) {
+		for (const auto& sub : { L"mingw64"s, L"mingw32"s, {} }) {
+			if (fs::is_directory(msysGitDir / sub.c_str() / L"etc")) {
 				msysGitDir /= sub;
 				break;
 			}
@@ -3547,8 +3544,8 @@ int CGit::DeleteRemoteRefs(const CStringW& sRemote, const std::vector<std::wstri
 	refspecs.reserve(list.size());
 	std::ranges::transform(list, std::back_inserter(refspecs), [](const auto& ref) { return CUnicodeUtils::StdGetUTF8(L":" + ref); });
 
-	auto vc = std::views::transform(refspecs, [](auto& s) { return s; }) | std::ranges::to<std::vector>();
-	const auto specs = git_strarray{ .strings = vc, .count = vc.size() };
+	auto vc = std::views::transform(refspecs, [](auto& s) { return s.data(); }) | std::ranges::to<std::vector>();
+	const auto specs = git_strarray{ .strings = vc.data(), .count = vc.size() };
 
 	if (git_remote_push(remote.get(), &specs, &pushOpts) < 0)
 		return -1;
@@ -3992,7 +3989,7 @@ int GetSubmodulePointer(SubmoduleInfo& submoduleinfo) {
 }
 
 
-size_t GetMsysgitVersion(HWND hWnd)
+size_t GetMsysgitVersion(const HWND hWnd)
 {
 	if (TGitH::ms_LastMsysGitVersion)
 		return TGitH::ms_LastMsysGitVersion;
@@ -4055,7 +4052,7 @@ int GetLogOutputEncode(const CGit& rGit = g_Git) {
 }
 
 
-export bool IsGitVersionNewerOrEqual(HWND hWnd, unsigned __int8 major, unsigned __int8 minor, unsigned __int8 patchlevel = 0, unsigned __int8 build = 0) {
+export bool IsGitVersionNewerOrEqual(const HWND hWnd, const unsigned __int8 major, const unsigned __int8 minor, const unsigned __int8 patchlevel = 0, const unsigned __int8 build = 0) {
 	auto ver = GetMsysgitVersion(hWnd);
 	return ver >= ConvertVersionToInt(major, minor, patchlevel, build);
 }

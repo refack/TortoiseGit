@@ -18,8 +18,6 @@
 
 #pragma once
 
-#include "ProtoModules/GitProgressList.h"
-
 class RemoteProgressCommand : public ProgressCommand
 {
 protected:

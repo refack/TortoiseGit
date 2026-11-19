@@ -57,50 +57,53 @@ target_sources(tgitlib
         FILE_SET CXX_MODULES
         BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}"
     FILES
-        modules/shims/gsl.ixx
-        modules/shims/json.ixx
-        modules/shims/libgit2.ixx
-        modules/shims/str_utils.ixx
-        modules/shims/til.ixx
-        modules/shims/wil.ixx
-        modules/Git.ixx
-        modules/GitCall.ixx
         modules/BugTraqAssociations.ixx
+        modules/CacheInterface.ixx
+        modules/CmdLineParser.ixx
+        modules/Colors.ixx
+        modules/DPIAware.ixx
         modules/DarkModeHelper.ixx
         modules/DebugOutput.ixx
         modules/DirFileEnum.ixx
+        modules/DragDropImpl.ixx
+        modules/Git.ixx
+        modules/GitCall.ixx
         modules/GitDataObject.ixx
         modules/GitHash.ixx
         modules/GitMailmap.ixx
         modules/GitRev.ixx
         modules/GitRevLoglistCore.ixx	# MFC-free; SharedMFC's GitRevLoglist re-exports it, the unit tests import it
+        modules/GitStatus.ixx
         modules/Graphviz.ixx
+        modules/LangDll.ixx
         modules/Libraries.ixx
         modules/PathUtils.ixx
         modules/PersonalDictionary.ixx
         modules/RIAA.ixx
         modules/RegistryDep.ixx
         modules/RollingFile.ixx
-        modules/CacheInterface.ixx
-        modules/ShellUpdater.ixx
         modules/ShellCache.ixx	# MFC-free; TortoiseShell, TortoiseProc and TGitCache (no SharedMFC) import it
+        modules/ShellEnvironment.ixx
+        modules/ShellUpdater.ixx
+        modules/SysInfo.ixx
+        modules/TGitConstants.ixx
         modules/TGitPath.ixx
+        modules/TaskbarUUID.ixx	# MFC-free; TortoiseUDiff imports it too
         modules/TempFiles.ixx
+        modules/Theme.ixx
+        modules/Theme.ixx
         modules/gitindex.ixx
         modules/invarients.ixx
         modules/lanes.ixx
-        modules/LangDll.ixx
-        modules/GitStatus.ixx
-        modules/CmdLineParser.ixx
-        modules/DragDropImpl.ixx
-        modules/utils/ReaderWriterLock.ixx
+        modules/misc_constants.ixx
+        modules/shims/gsl.ixx
+        modules/shims/json.ixx
+        modules/shims/libgit2.ixx
+        modules/shims/str_utils.ixx
+        modules/shims/til.ixx
+        modules/shims/wil.ixx
         modules/utils/PathWatcher.ixx
-        modules/SysInfo.ixx
-        modules/Theme.ixx
-        modules/Theme.ixx
-        modules/ShellEnvironment.ixx
-        modules/TGitConstants.ixx
-        modules/DPIAware.ixx
-        modules/TaskbarUUID.ixx	# MFC-free; TortoiseUDiff imports it too
+        modules/utils/ReaderWriterLock.ixx
+        modules/utils/gristmill.ixx
         tgit.ixx
 )

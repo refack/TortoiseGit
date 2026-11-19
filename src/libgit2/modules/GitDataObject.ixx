@@ -10,12 +10,15 @@
 export module TGitDataObject;
 import std;
 import git_h;
+import til;
 import wil;
 import str_utils;
 import TGitPath;
 import TempFiles;
 import GitHash;
 
+namespace fs = std::filesystem;
+using namespace tgit;
 using TGitPath::CTGitPath;
 using TGitPath::CTGitPathList;
 using TGitHash::CGitHash;

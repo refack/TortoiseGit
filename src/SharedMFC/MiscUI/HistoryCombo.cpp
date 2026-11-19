@@ -36,7 +36,7 @@ import Registry;
 int CHistoryCombo::m_nGitIconIndex = 0;
 WNDPROC CHistoryCombo::lpfnEditWndProc = nullptr;
 
-CHistoryCombo::CHistoryCombo(BOOL bAllowSortStyle /*=FALSE*/ )
+CHistoryCombo::CHistoryCombo(const BOOL bAllowSortStyle /*=FALSE*/ )
 	: m_nMaxHistoryItems ( MAX_HISTORY_ITEMS)
 	, m_bAllowSortStyle(bAllowSortStyle)
 {
@@ -107,7 +107,7 @@ BOOL CHistoryCombo::PreTranslateMessage(MSG* pMsg)
 	return CComboBoxEx::PreTranslateMessage(pMsg);
 }
 
-LRESULT CALLBACK CHistoryCombo::SubClassProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+LRESULT CALLBACK CHistoryCombo::SubClassProc(const HWND hwnd, const UINT msg, const WPARAM wParam, const LPARAM lParam)
 {
 	if (msg == WM_PASTE)
 	{
@@ -143,7 +143,7 @@ BEGIN_MESSAGE_MAP(CHistoryCombo, CComboBoxEx)
 	ON_MESSAGE(WM_PASTE, OnPaste)
 END_MESSAGE_MAP()
 
-int CHistoryCombo::AddString(const CString& str, INT_PTR pos /* = -1*/, BOOL isSel /* = TRUE */)
+int CHistoryCombo::AddString(const CString& str, INT_PTR pos /* = -1*/, const BOOL isSel /* = TRUE */)
 {
 	if (str.IsEmpty())
 		return -1;
@@ -195,9 +195,9 @@ int CHistoryCombo::AddString(const CString& str, INT_PTR pos /* = -1*/, BOOL isS
 	return nRet;
 }
 
-int CHistoryCombo::InsertEntry(const CString& combostring, INT_PTR pos)
+int CHistoryCombo::InsertEntry(const CString& combostring, const INT_PTR pos)
 {
-	COMBOBOXEXITEM cbei = { 0 };
+	COMBOBOXEXITEM cbei = {};
 	cbei.mask = CBEIF_TEXT;
 	cbei.iItem = pos;
 
@@ -261,7 +261,7 @@ void CHistoryCombo::SetList(const std::vector<std::wstring>& list)
 	}
 }
 
-CString CHistoryCombo::LoadHistory(LPCWSTR lpszSection, LPCWSTR lpszKeyPrefix, bool allowUserDelete /* =true */)
+CString CHistoryCombo::LoadHistory(const LPCWSTR lpszSection, const LPCWSTR lpszKeyPrefix, const bool allowUserDelete /* =true */)
 {
 	if (!lpszSection || !lpszKeyPrefix || *lpszSection == '\0')
 		return L"";
@@ -329,7 +329,7 @@ void CHistoryCombo::SaveHistory()
 	}
 }
 
-void CHistoryCombo::ClearHistory(BOOL bDeleteRegistryEntries/*=TRUE*/)
+void CHistoryCombo::ClearHistory(const BOOL bDeleteRegistryEntries/*=TRUE*/)
 {
 	ResetContent();
 	if (! m_sSection.IsEmpty() && bDeleteRegistryEntries)
@@ -348,7 +348,7 @@ void CHistoryCombo::ClearHistory(BOOL bDeleteRegistryEntries/*=TRUE*/)
 	}
 }
 
-void CHistoryCombo::RemoveEntryFromHistory(LPCWSTR lpszSection, LPCWSTR lpszKeyPrefix, const CString& entryToRemove)
+void CHistoryCombo::RemoveEntryFromHistory(const LPCWSTR lpszSection, const LPCWSTR lpszKeyPrefix, const CString& entryToRemove)
 {
 	if (entryToRemove.IsEmpty())
 		return;
@@ -391,7 +391,7 @@ void CHistoryCombo::RemoveEntryFromHistory(LPCWSTR lpszSection, LPCWSTR lpszKeyP
 	}
 }
 
-void CHistoryCombo::SetURLHistory(BOOL bURLHistory)
+void CHistoryCombo::SetURLHistory(const BOOL bURLHistory)
 {
 	m_bURLHistory = bURLHistory;
 
@@ -418,7 +418,7 @@ void CHistoryCombo::SetURLHistory(BOOL bURLHistory)
 #endif
 }
 
-void CHistoryCombo::SetPathHistory(BOOL bPathHistory)
+void CHistoryCombo::SetPathHistory(const BOOL bPathHistory)
 {
 	m_bPathHistory = bPathHistory;
 
@@ -442,7 +442,7 @@ void CHistoryCombo::SetPathHistory(BOOL bPathHistory)
 #endif
 }
 
-void CHistoryCombo::SetCustomAutoSuggest(BOOL listEntries, BOOL bPathHistory, BOOL bURLHistory)
+void CHistoryCombo::SetCustomAutoSuggest(const BOOL listEntries, const BOOL bPathHistory, const BOOL bURLHistory)
 {
 	m_bPathHistory = bPathHistory;
 	m_bURLHistory = bURLHistory;
@@ -508,7 +508,7 @@ void CHistoryCombo::SetCustomAutoSuggest(BOOL listEntries, BOOL bPathHistory, BO
 }
 
 
-void CHistoryCombo::SetMaxHistoryItems(int nMaxItems)
+void CHistoryCombo::SetMaxHistoryItems(const int nMaxItems)
 {
 	m_nMaxHistoryItems = nMaxItems;
 
@@ -594,7 +594,7 @@ void CHistoryCombo::PreSubclassWindow()
 		CreateToolTip();
 }
 
-void CHistoryCombo::OnMouseMove(UINT nFlags, CPoint point)
+void CHistoryCombo::OnMouseMove(const UINT nFlags, const CPoint point)
 {
 	CRect rectClient;
 	GetClientRect(&rectClient);
@@ -663,7 +663,7 @@ void CHistoryCombo::OnMouseMove(UINT nFlags, CPoint point)
 	CComboBoxEx::OnMouseMove(nFlags, point);
 }
 
-void CHistoryCombo::OnTimer(UINT_PTR nIDEvent)
+void CHistoryCombo::OnTimer(const UINT_PTR nIDEvent)
 {
 	CPoint point;
 	DWORD ptW = GetMessagePos();
@@ -728,7 +728,7 @@ void CHistoryCombo::CreateToolTip()
 	::SendMessage(m_hWndToolTip, WM_SETFONT, reinterpret_cast<WPARAM>(static_cast<HFONT>(*pFont)), FALSE);
 }
 
-int CHistoryCombo::OnCreate(LPCREATESTRUCT lpCreateStruct)
+int CHistoryCombo::OnCreate(const LPCREATESTRUCT lpCreateStruct)
 {
 	if (CComboBoxEx::OnCreate(lpCreateStruct) == -1)
 		return -1;
@@ -739,7 +739,7 @@ int CHistoryCombo::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	return 0;
 }
 
-int CHistoryCombo::FindStringExactCaseSensitive(int nIndexStart, LPCWSTR lpszFind)
+int CHistoryCombo::FindStringExactCaseSensitive(int nIndexStart, const LPCWSTR lpszFind)
 {
 	nIndexStart = std::max(0, nIndexStart);
 	for (int i = nIndexStart; i < GetCount(); i++)
@@ -884,7 +884,7 @@ STDMETHODIMP_(HRESULT) CCustomAutoCompleteSource::Reset()
 	return S_OK;
 }
 
-STDMETHODIMP_(HRESULT) CCustomAutoCompleteSource::Skip(ULONG celt)
+STDMETHODIMP_(HRESULT) CCustomAutoCompleteSource::Skip(const ULONG celt)
 {
 	m_index += celt;
 	if (m_index >= m_pData.GetCount())

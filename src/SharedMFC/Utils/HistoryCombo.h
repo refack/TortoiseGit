@@ -37,7 +37,7 @@
  *
  * thats it.
  */
-import git_h;
+
 class CHistoryCombo : public CComboBoxEx
 {
 // Construction

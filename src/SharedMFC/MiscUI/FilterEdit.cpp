@@ -84,7 +84,7 @@ ULONG CFilterEdit::GetGestureStatus(CPoint /*ptTouch*/)
 	return 0;
 }
 
-BOOL CFilterEdit::SetCancelBitmaps(UINT uCancelNormal, UINT uCancelPressed, int cx96dpi, int cy96dpi, BOOL bShowAlways)
+BOOL CFilterEdit::SetCancelBitmaps(const UINT uCancelNormal, const UINT uCancelPressed, const int cx96dpi, const int cy96dpi, const BOOL bShowAlways)
 {
 	m_bShowCancelButtonAlways = bShowAlways;
 
@@ -100,7 +100,7 @@ BOOL CFilterEdit::SetCancelBitmaps(UINT uCancelNormal, UINT uCancelPressed, int 
 	return TRUE;
 }
 
-BOOL CFilterEdit::SetInfoIcon(UINT uInfo, int cx96dpi, int cy96dpi)
+BOOL CFilterEdit::SetInfoIcon(const UINT uInfo, const int cx96dpi, const int cy96dpi)
 {
 	m_hIconInfo = LoadDpiScaledIcon(uInfo, cx96dpi, cy96dpi);
 
@@ -113,7 +113,7 @@ BOOL CFilterEdit::SetInfoIcon(UINT uInfo, int cx96dpi, int cy96dpi)
 	return TRUE;
 }
 
-BOOL CFilterEdit::SetCueBanner(LPCWSTR lpcwText)
+BOOL CFilterEdit::SetCueBanner(const LPCWSTR lpcwText)
 {
 	if (lpcwText)
 	{
@@ -141,7 +141,7 @@ void CFilterEdit::ResizeWindow()
 
 	CWindowDC dc(this);
 	HGDIOBJ oldFont = dc.SelectObject(GetFont()->GetSafeHandle());
-	TEXTMETRIC tm = { 0 };
+	TEXTMETRIC tm = {};
 	dc.GetTextMetrics(&tm);
 	dc.SelectObject(oldFont);
 
@@ -163,13 +163,13 @@ void CFilterEdit::ResizeWindow()
 	SetRect(&m_rcEditArea);
 }
 
-void CFilterEdit::SetButtonClickedMessageId(UINT iButtonClickedMessageId, UINT iCancelClickedMessageId)
+void CFilterEdit::SetButtonClickedMessageId(const UINT iButtonClickedMessageId, const UINT iCancelClickedMessageId)
 {
 	m_iButtonClickedMessageId = iButtonClickedMessageId;
 	m_iCancelClickedMessageId = iCancelClickedMessageId;
 }
 
-CSize CFilterEdit::GetIconSize(HICON hIcon)
+CSize CFilterEdit::GetIconSize(const HICON hIcon)
 {
 	CSize size(0, 0);
 	ICONINFO iconinfo;
@@ -215,7 +215,7 @@ BOOL CFilterEdit::OnEraseBkgnd(CDC* pDC)
 	return TRUE;
 }
 
-void CFilterEdit::OnLButtonUp(UINT nFlags, CPoint point)
+void CFilterEdit::OnLButtonUp(const UINT nFlags, const CPoint point)
 {
 	m_bPressed = FALSE;
 	InvalidateRect(nullptr);
@@ -243,14 +243,14 @@ void CFilterEdit::OnLButtonUp(UINT nFlags, CPoint point)
 	CEdit::OnLButtonUp(nFlags, point);
 }
 
-void CFilterEdit::OnLButtonDown(UINT nFlags, CPoint point)
+void CFilterEdit::OnLButtonDown(const UINT nFlags, const CPoint point)
 {
 	m_bPressed = m_rcButtonArea.PtInRect(point);
 	//InvalidateRect(nullptr);
 	CEdit::OnLButtonDown(nFlags, point);
 }
 
-int CFilterEdit::OnCreate(LPCREATESTRUCT lpCreateStruct)
+int CFilterEdit::OnCreate(const LPCREATESTRUCT lpCreateStruct)
 {
 	if (CEdit::OnCreate(lpCreateStruct) == -1)
 		return -1;
@@ -260,7 +260,7 @@ int CFilterEdit::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	return 0;
 }
 
-LRESULT CFilterEdit::OnSetFont( WPARAM wParam, LPARAM lParam )
+LRESULT CFilterEdit::OnSetFont(const WPARAM wParam, const LPARAM lParam )
 {
 	DefWindowProc( WM_SETFONT, wParam, lParam );
 
@@ -276,13 +276,13 @@ void CFilterEdit::OnSetFocus(CWnd* pOldWnd)
 		SetSel(0, len);
 }
 
-void CFilterEdit::OnSize( UINT nType, int cx, int cy )
+void CFilterEdit::OnSize(const UINT nType, const int cx, const int cy )
 {
 	CEdit::OnSize( nType, cx, cy );
 	ResizeWindow();
 }
 
-BOOL CFilterEdit::OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message)
+BOOL CFilterEdit::OnSetCursor(CWnd* pWnd, const UINT nHitTest, const UINT message)
 {
 	CPoint pntCursor;
 	GetCursorPos(&pntCursor);
@@ -332,7 +332,7 @@ void CFilterEdit::Validate()
 		{
 			// Use a background color slightly shifted to red.
 			// We do this by increasing red component and decreasing green and blue.
-			const int SHIFT_PERCENTAGE = 10;
+			constexpr int SHIFT_PERCENTAGE = 10;
 			int r = GetRValue(m_backColor);
 			int g = GetGValue(m_backColor);
 			int b = GetBValue(m_backColor);
@@ -388,7 +388,7 @@ void CFilterEdit::DrawDimText()
 	return;
 }
 
-HICON CFilterEdit::LoadDpiScaledIcon(UINT resourceId, int cx96dpi, int cy96dpi)
+HICON CFilterEdit::LoadDpiScaledIcon(const UINT resourceId, const int cx96dpi, const int cy96dpi)
 {
 	CWindowDC dc(this);
 	int cx = MulDiv(cx96dpi, dc.GetDeviceCaps(LOGPIXELSX), 96);

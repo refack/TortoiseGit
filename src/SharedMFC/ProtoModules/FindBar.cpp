@@ -18,10 +18,11 @@
 //
 #include "stdafx.h"
 
-#include "Resources/resource.h"
-#include "ProtoModules/FindBar.h"
+
 import tgit;
 import wil.MFC;
+import StandAloneDlg;
+#include "ProtoModules/FindBar.h"
 
 UINT CFindBar::WM_FINDEXIT = RegisterWindowMessage(L"TORTOISEGIT_PATCHVIEW_FINDEXIT_MSG");
 UINT CFindBar::WM_FINDNEXT = RegisterWindowMessage(L"TORTOISEGIT_PATCHVIEW_FINDNEXT_MSG");

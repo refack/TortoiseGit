@@ -23,7 +23,6 @@
 
 import GitHash;
 import TGitPath;
-import StandAloneDlg;
 import ResizableColumnsListCtrl;
 import libgit2;
 

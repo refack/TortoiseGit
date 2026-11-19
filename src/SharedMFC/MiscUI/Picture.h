@@ -136,7 +136,7 @@ public:
 	 * InterpolationModeHighQualityBilinear
 	 * InterpolationModeHighQualityBicubic
 	 */
-	void SetInterpolationMode(InterpolationMode ip) {m_ip = ip;}
+	void SetInterpolationMode(const InterpolationMode ip) {m_ip = ip;}
 
 	/**
 	 * Returns the number of frames in the specified dimension of the image.

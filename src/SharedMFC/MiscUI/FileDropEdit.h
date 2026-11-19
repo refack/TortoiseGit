@@ -29,14 +29,14 @@ import str_utils;
 class CFileDropTarget : public CIDropTarget
 {
 public:
-	CFileDropTarget(HWND hTargetWnd):CIDropTarget(hTargetWnd){}
+	CFileDropTarget(const HWND hTargetWnd):CIDropTarget(hTargetWnd){}
 	virtual bool OnDrop(FORMATETC* pFmtEtc, STGMEDIUM& medium, DWORD* /*pdwEffect*/, POINTL /*pt*/) override
 	{
 		if(pFmtEtc->cfFormat == CF_TEXT && medium.tymed == TYMED_ISTREAM)
 		{
 			if (medium.pstm)
 			{
-				const int BUF_SIZE = 10000;
+				constexpr int BUF_SIZE = 10000;
 				auto buff = std::make_unique<char[]>(BUF_SIZE + 1);
 				ULONG cbRead=0;
 				HRESULT hr = medium.pstm->Read(buff.get(), BUF_SIZE, &cbRead);
@@ -67,7 +67,7 @@ public:
 		{
 			if (medium.pstm)
 			{
-				const int BUF_SIZE = 10000;
+				constexpr int BUF_SIZE = 10000;
 				auto buff = std::make_unique<WCHAR[]>(BUF_SIZE + 1);
 				ULONG cbRead=0;
 				HRESULT hr = medium.pstm->Read(buff.get(), BUF_SIZE, &cbRead);
@@ -120,7 +120,7 @@ public:
 			auto hDrop = static_cast<HDROP>(GlobalLock(medium.hGlobal));
 			if (hDrop)
 			{
-				wchar_t szFileName[MAX_PATH] = { 0 };
+				wchar_t szFileName[MAX_PATH] = {};
 
 				UINT cFiles = DragQueryFile(hDrop, 0xFFFFFFFF, nullptr, 0);
 				for(UINT i = 0; i < cFiles; ++i)

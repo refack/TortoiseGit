@@ -1,7 +1,7 @@
 module;
-#include <wil/stl.h>
-
 #include <winrt/base.h>
+#define WI_STL_FAIL_FAST_IF(condition) do { if (condition) { __fastfail(FAST_FAIL_INVALID_ARG); } } while (false)
+#include <wil/stl.h>
 #include <wil/win32_helpers.h>
 
 
@@ -18,6 +18,12 @@ export namespace wil {
 	using ::wil::basic_zstring_view;
 	using ::wil::zstring_view;
 	using ::wil::zwstring_view;
+
+	namespace literals {
+		using std::literals::operator ""s;
+		using std::literals::operator ""sv;
+		using ::wil::literals::operator ""_zv;
+	}
 }
 
 

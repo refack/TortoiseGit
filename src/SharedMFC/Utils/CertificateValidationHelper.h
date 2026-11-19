@@ -20,7 +20,6 @@
 #include <wincrypt.h>
 #include <tgitlib/sanity.h>
 #pragma comment(lib, "Crypt32.lib")
-import tgit;
 
 
 static DWORD VerifyServerCertificate(PCCERT_CONTEXT pServerCert, PTSTR pwszServerName, DWORD dwCertFlags)

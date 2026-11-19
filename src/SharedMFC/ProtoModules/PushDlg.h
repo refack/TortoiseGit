@@ -21,8 +21,6 @@
 
 #include "HorizontalResizableStandAloneDialog.h"
 #include "Utils/HistoryCombo.h"
-import MenuButton;
-import Registry;
 
 // CPushDlg dialog
 class CPushDlg : public CHorizontalResizableStandAloneDialog

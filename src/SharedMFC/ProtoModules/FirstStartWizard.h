@@ -22,7 +22,6 @@
 #include "FirstStartWizardGit.h"
 #include "FirstStartWizardUser.h"
 #include "FirstStartWizardAuthentication.h"
-import StandAloneDlg;
 
 
 

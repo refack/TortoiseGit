@@ -18,10 +18,8 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 #pragma once
+import tgit;
 
-import StandAloneDlg;
-#include "MiscUI/SciEdit.h"
-#include "../SharedMFC/Resources/resource.h"
 /**
  * \ingroup TortoiseProc
  * Helper dialog to ask for various text inputs.

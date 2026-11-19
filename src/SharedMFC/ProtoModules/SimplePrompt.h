@@ -19,7 +19,6 @@
 //
 #pragma once
 
-import StandAloneDlg;
 #include "../SharedMFC/Resources/resource.h"
 
 /**

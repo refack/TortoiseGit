@@ -171,7 +171,7 @@ public:
 	}
 
 	/// IUIAnimationStoryboardEventHandler Interface implementation
-	HRESULT STDMETHODCALLTYPE OnStoryboardStatusChanged(IUIAnimationStoryboard* storyboard, UI_ANIMATION_STORYBOARD_STATUS newStatus, UI_ANIMATION_STORYBOARD_STATUS previousStatus) override
+	HRESULT STDMETHODCALLTYPE OnStoryboardStatusChanged(IUIAnimationStoryboard* storyboard, const UI_ANIMATION_STORYBOARD_STATUS newStatus, const UI_ANIMATION_STORYBOARD_STATUS previousStatus) override
 	{
 		UNREFERENCED_PARAMETER(storyboard);
 		UNREFERENCED_PARAMETER(previousStatus);
@@ -195,7 +195,7 @@ private:
 	unsigned long ref = 0;
 };
 
-IUIAnimationVariablePtr Animator::CreateAnimationVariable(double start)
+IUIAnimationVariablePtr Animator::CreateAnimationVariable(const double start)
 {
 	IUIAnimationVariablePtr pAnimVar = nullptr;
 	if (pAnimMgr && SUCCEEDED(pAnimMgr->CreateAnimationVariable(start, &pAnimVar)))
@@ -219,7 +219,7 @@ double Animator::GetValue(IUIAnimationVariablePtr var)
 	return val;
 }
 
-IUIAnimationTransitionPtr Animator::CreateAccelerateDecelerateTransition(UI_ANIMATION_SECONDS duration, double finalValue, double accelerationRatio, double decelerationRatio)
+IUIAnimationTransitionPtr Animator::CreateAccelerateDecelerateTransition(const UI_ANIMATION_SECONDS duration, const double finalValue, const double accelerationRatio, const double decelerationRatio)
 {
 	IUIAnimationTransitionPtr trans;
 	if (pTransLib && SUCCEEDED(pTransLib->CreateAccelerateDecelerateTransition(duration, finalValue, accelerationRatio, decelerationRatio, &trans)))
@@ -227,7 +227,7 @@ IUIAnimationTransitionPtr Animator::CreateAccelerateDecelerateTransition(UI_ANIM
 	return nullptr;
 }
 
-IUIAnimationTransitionPtr Animator::CreateSmoothStopTransition(UI_ANIMATION_SECONDS duration, double finalValue)
+IUIAnimationTransitionPtr Animator::CreateSmoothStopTransition(const UI_ANIMATION_SECONDS duration, const double finalValue)
 {
 	IUIAnimationTransitionPtr trans;
 	if (pTransLib && SUCCEEDED(pTransLib->CreateSmoothStopTransition(duration, finalValue, &trans)))
@@ -235,7 +235,7 @@ IUIAnimationTransitionPtr Animator::CreateSmoothStopTransition(UI_ANIMATION_SECO
 	return nullptr;
 }
 
-IUIAnimationTransitionPtr Animator::CreateParabolicTransitionFromAcceleration(double finalValue, double finalVelocity, double acceleration)
+IUIAnimationTransitionPtr Animator::CreateParabolicTransitionFromAcceleration(const double finalValue, const double finalVelocity, const double acceleration)
 {
 	IUIAnimationTransitionPtr trans;
 	if (pTransLib && SUCCEEDED(pTransLib->CreateParabolicTransitionFromAcceleration(finalValue, finalVelocity, acceleration, &trans)))
@@ -243,7 +243,7 @@ IUIAnimationTransitionPtr Animator::CreateParabolicTransitionFromAcceleration(do
 	return nullptr;
 }
 
-IUIAnimationTransitionPtr Animator::CreateCubicTransition(UI_ANIMATION_SECONDS maximumDuration, double finalValue, double finalVelocity)
+IUIAnimationTransitionPtr Animator::CreateCubicTransition(const UI_ANIMATION_SECONDS maximumDuration, const double finalValue, const double finalVelocity)
 {
 	IUIAnimationTransitionPtr trans;
 	if (pTransLib && SUCCEEDED(pTransLib->CreateCubicTransition(maximumDuration, finalValue, finalVelocity, &trans)))
@@ -251,7 +251,7 @@ IUIAnimationTransitionPtr Animator::CreateCubicTransition(UI_ANIMATION_SECONDS m
 	return nullptr;
 }
 
-IUIAnimationTransitionPtr Animator::CreateReversalTransition(UI_ANIMATION_SECONDS duration)
+IUIAnimationTransitionPtr Animator::CreateReversalTransition(const UI_ANIMATION_SECONDS duration)
 {
 	IUIAnimationTransitionPtr trans;
 	if (pTransLib && SUCCEEDED(pTransLib->CreateReversalTransition(duration, &trans)))
@@ -259,7 +259,7 @@ IUIAnimationTransitionPtr Animator::CreateReversalTransition(UI_ANIMATION_SECOND
 	return nullptr;
 }
 
-IUIAnimationTransitionPtr Animator::CreateSinusoidalTransitionFromRange(UI_ANIMATION_SECONDS duration, double minimumValue, double maximumValue, UI_ANIMATION_SECONDS period, UI_ANIMATION_SLOPE slope)
+IUIAnimationTransitionPtr Animator::CreateSinusoidalTransitionFromRange(const UI_ANIMATION_SECONDS duration, const double minimumValue, const double maximumValue, const UI_ANIMATION_SECONDS period, const UI_ANIMATION_SLOPE slope)
 {
 	IUIAnimationTransitionPtr trans;
 	if (pTransLib && SUCCEEDED(pTransLib->CreateSinusoidalTransitionFromRange(duration, minimumValue, maximumValue, period, slope, &trans)))
@@ -267,7 +267,7 @@ IUIAnimationTransitionPtr Animator::CreateSinusoidalTransitionFromRange(UI_ANIMA
 	return nullptr;
 }
 
-IUIAnimationTransitionPtr Animator::CreateSinusoidalTransitionFromVelocity(UI_ANIMATION_SECONDS duration, UI_ANIMATION_SECONDS period)
+IUIAnimationTransitionPtr Animator::CreateSinusoidalTransitionFromVelocity(const UI_ANIMATION_SECONDS duration, const UI_ANIMATION_SECONDS period)
 {
 	IUIAnimationTransitionPtr trans;
 	if (pTransLib && SUCCEEDED(pTransLib->CreateSinusoidalTransitionFromVelocity(duration, period, &trans)))
@@ -275,7 +275,7 @@ IUIAnimationTransitionPtr Animator::CreateSinusoidalTransitionFromVelocity(UI_AN
 	return nullptr;
 }
 
-IUIAnimationTransitionPtr Animator::CreateLinearTransitionFromSpeed(double speed, double finalValue)
+IUIAnimationTransitionPtr Animator::CreateLinearTransitionFromSpeed(const double speed, const double finalValue)
 {
 	IUIAnimationTransitionPtr trans;
 	if (pTransLib && SUCCEEDED(pTransLib->CreateLinearTransitionFromSpeed(speed, finalValue, &trans)))
@@ -283,7 +283,7 @@ IUIAnimationTransitionPtr Animator::CreateLinearTransitionFromSpeed(double speed
 	return nullptr;
 }
 
-IUIAnimationTransitionPtr Animator::CreateLinearTransition(UI_ANIMATION_SECONDS duration, double finalValue)
+IUIAnimationTransitionPtr Animator::CreateLinearTransition(const UI_ANIMATION_SECONDS duration, const double finalValue)
 {
 	IUIAnimationTransitionPtr trans;
 	if (pTransLib && SUCCEEDED(pTransLib->CreateLinearTransition(duration, finalValue, &trans)))
@@ -291,7 +291,7 @@ IUIAnimationTransitionPtr Animator::CreateLinearTransition(UI_ANIMATION_SECONDS 
 	return nullptr;
 }
 
-IUIAnimationTransitionPtr Animator::CreateDiscreteTransition(UI_ANIMATION_SECONDS delay, double finalValue, UI_ANIMATION_SECONDS hold)
+IUIAnimationTransitionPtr Animator::CreateDiscreteTransition(const UI_ANIMATION_SECONDS delay, const double finalValue, const UI_ANIMATION_SECONDS hold)
 {
 	IUIAnimationTransitionPtr trans;
 	if (pTransLib && SUCCEEDED(pTransLib->CreateDiscreteTransition(delay, finalValue, hold, &trans)))
@@ -299,7 +299,7 @@ IUIAnimationTransitionPtr Animator::CreateDiscreteTransition(UI_ANIMATION_SECOND
 	return nullptr;
 }
 
-IUIAnimationTransitionPtr Animator::CreateConstantTransition(UI_ANIMATION_SECONDS duration)
+IUIAnimationTransitionPtr Animator::CreateConstantTransition(const UI_ANIMATION_SECONDS duration)
 {
 	IUIAnimationTransitionPtr trans;
 	if (pTransLib && SUCCEEDED(pTransLib->CreateConstantTransition(duration, &trans)))
@@ -307,7 +307,7 @@ IUIAnimationTransitionPtr Animator::CreateConstantTransition(UI_ANIMATION_SECOND
 	return nullptr;
 }
 
-IUIAnimationTransitionPtr Animator::CreateInstantaneousTransition(double finalValue)
+IUIAnimationTransitionPtr Animator::CreateInstantaneousTransition(const double finalValue)
 {
 	IUIAnimationTransitionPtr trans;
 	if (pTransLib && SUCCEEDED(pTransLib->CreateInstantaneousTransition(finalValue, &trans)))
@@ -355,14 +355,14 @@ HRESULT Animator::AbandonAllStoryBoards()
 Animator::Animator()
 {
 	// Create the IUIAnimationManager.
-	if (FAILED(pAnimMgr.CreateInstance(CLSID_UIAnimationManager, 0, CLSCTX_INPROC_SERVER)))
+	if (FAILED(pAnimMgr.CreateInstance(CLSID_UIAnimationManager, nullptr, CLSCTX_INPROC_SERVER)))
 		return;
 
 	if (FAILED(pAnimMgr->SetDefaultLongestAcceptableDelay(0.0)))
 		return;
 
 	// Create the IUIAnimationTimer.
-	if (FAILED(pAnimTmr.CreateInstance(CLSID_UIAnimationTimer, 0, CLSCTX_INPROC_SERVER)))
+	if (FAILED(pAnimTmr.CreateInstance(CLSID_UIAnimationTimer, nullptr, CLSCTX_INPROC_SERVER)))
 		return;
 
 	// Attach the timer to the manager by calling IUIAnimationManager::SetTimerUpdateHandler(),
@@ -380,7 +380,7 @@ Animator::Animator()
 	pAnimTmr->SetTimerEventHandler(timerEventHandler); // timerEventHandler is AddRef'ed here
 
 	// Create the IUIAnimationTransitionLibrary.
-	if (FAILED(pTransLib.CreateInstance(CLSID_UIAnimationTransitionLibrary, 0, CLSCTX_INPROC_SERVER)))
+	if (FAILED(pTransLib.CreateInstance(CLSID_UIAnimationTransitionLibrary, nullptr, CLSCTX_INPROC_SERVER)))
 		return;
 }
 

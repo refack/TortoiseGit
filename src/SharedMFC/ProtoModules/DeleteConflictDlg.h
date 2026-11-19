@@ -18,7 +18,6 @@
 //
 #pragma once
 
-import StandAloneDlg;
 import TGitPath;
 import Registry;
 import GitHash;

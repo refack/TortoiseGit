@@ -56,7 +56,7 @@ void CLinkControl::PreSubclassWindow()
 		pFont->GetObject(sizeof(lf), &lf);
 	else
 	{
-		NONCLIENTMETRICS metrics = { 0 };
+		NONCLIENTMETRICS metrics = {};
 		metrics.cbSize = sizeof(NONCLIENTMETRICS);
 		SystemParametersInfo(SPI_GETNONCLIENTMETRICS, 0, &metrics, FALSE);
 		memcpy_s(&lf, sizeof(LOGFONT), &metrics.lfMessageFont, sizeof(LOGFONT));
@@ -84,7 +84,7 @@ BEGIN_MESSAGE_MAP(CLinkControl, CStatic)
 	ON_WM_ENABLE()
 END_MESSAGE_MAP()
 
-void CLinkControl::OnMouseMove(UINT /*nFlags*/, CPoint pt)
+void CLinkControl::OnMouseMove(UINT /*nFlags*/, const CPoint pt)
 {
 	if (m_bOverControl)
 	{
@@ -163,7 +163,7 @@ void CLinkControl::ClearFocusRect()
 	}
 }
 
-void CLinkControl::NotifyParent(UINT msg)
+void CLinkControl::NotifyParent(const UINT msg)
 {
 	::PostMessage(GetParent()->GetSafeHwnd(), msg, reinterpret_cast<WPARAM>(GetSafeHwnd()), 0);
 }
@@ -191,7 +191,7 @@ UINT CLinkControl::OnGetDlgCode()
 	return dlgCode;
 }
 
-void CLinkControl::OnKeyDown(UINT nChar, UINT /*nRepCnt*/, UINT /*nFlags*/)
+void CLinkControl::OnKeyDown(const UINT nChar, UINT /*nRepCnt*/, UINT /*nFlags*/)
 {
 	if (nChar == VK_SPACE || nChar == VK_RETURN)
 	{
@@ -204,12 +204,12 @@ void CLinkControl::OnClicked()
 	NotifyParent(LK_LINKITEMCLICKED);
 }
 
-void CLinkControl::OnEnable(BOOL enabled)
+void CLinkControl::OnEnable(const BOOL enabled)
 {
 	CStatic::OnEnable(enabled);
 }
 
-BOOL CLinkControl::OnWndMsg(UINT message, WPARAM wParam, LPARAM lParam, LRESULT* pResult)
+BOOL CLinkControl::OnWndMsg(const UINT message, const WPARAM wParam, const LPARAM lParam, LRESULT* pResult)
 {
 	switch (message)
 	{

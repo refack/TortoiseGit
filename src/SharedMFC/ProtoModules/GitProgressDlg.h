@@ -18,12 +18,6 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 #pragma once
-#include <../SharedMFC/Resources/resource.h>
-
-import StandAloneDlg;
-#include "ProtoModules/GitProgressList.h"
-import MenuButton;
-
 /**
  * \ingroup TortoiseProc
  * Handles different git commands and shows the notify messages

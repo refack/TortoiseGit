@@ -19,7 +19,7 @@
 #pragma once
 
 #include "HorizontalResizableStandAloneDialog.h"
-#include "../../TortoiseProc/ChooseVersion.h"
+#include "Utils/ChooseVersion.h"
 // CGitSwitchDlg dialog
 
 class CGitSwitchDlg : public CHorizontalResizableStandAloneDialog,public CChooseVersion

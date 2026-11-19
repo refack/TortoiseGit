@@ -18,10 +18,8 @@
 //
 
 #pragma once
-import StandAloneDlg;
-#include "../../TortoiseProc/ChooseVersion.h"
-#include "MiscUI/SciEdit.h"
-import wil;
+#include "Utils/ChooseVersion.h"
+import tgit;
 
 // CMergeDlg dialog
 

@@ -19,9 +19,8 @@
 //
 
 #pragma once
-import StandAloneDlg;
 #include "MiscUI/WaterEffect.h"
-#include "../../TortoiseProc/DIB.h"
+#include "Utils/DIB.h"
 #include "HyperLink.h"
 
 #define ID_EFFECTTIMER 1111

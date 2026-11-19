@@ -18,9 +18,7 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 #pragma once
-import StandAloneDlg;
 #include "MiscUI/RegexEdit.h"
-#include "MiscUI/SciEdit.h"
 
 // CBugtraqRegexTestDlg dialog
 

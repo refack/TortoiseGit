@@ -54,8 +54,7 @@ export namespace SysInfo
 
 	/// A stable fingerprint of the monitor layout, so per-setup window
 	/// placements (docked vs. on-the-road) land in distinct registry keys.
-	std::wstring GetMonitorSetupHash()
-	{
+	std::wstring GetMonitorSetupHash() {
 		std::vector<RECT> monRects;
 		EnumDisplayMonitors(nullptr, nullptr, MonitorEnum, reinterpret_cast<LPARAM>(&monRects));
 		std::ranges::sort(monRects,

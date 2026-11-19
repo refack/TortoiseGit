@@ -25,7 +25,6 @@
 
 import TGitPath;
 import GitRevLoglist;
-import StandAloneDlg;
 
 /**
  * \ingroup TortoiseProc

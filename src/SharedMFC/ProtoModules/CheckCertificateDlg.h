@@ -19,7 +19,6 @@
 
 #pragma once
 #include "Resources/resource.h"
-import StandAloneDlg;
 import libgit2;
 
 

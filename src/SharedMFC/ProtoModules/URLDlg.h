@@ -19,7 +19,6 @@
 #pragma once
 
 
-import StandAloneDlg;
 #include "Utils/HistoryCombo.h"
 
 

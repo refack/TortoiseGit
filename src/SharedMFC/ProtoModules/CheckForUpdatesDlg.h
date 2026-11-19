@@ -24,8 +24,6 @@
 #include "HyperLink.h"
 #include "Resources/resource.h"
 import MenuButton;
-#include "MiscUI/SciEdit.h"
-import StandAloneDlg;
 import UpdateDownloader;
 
 /**

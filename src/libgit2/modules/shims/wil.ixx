@@ -1,11 +1,9 @@
 module;
-#include <exception>
-#include <gsl/gsl>
+#include <stdexcept>
 #include <wil/resource.h>
 #include <wil/filesystem.h>
 #include <wil/registry.h>
 #include <wil/com.h>				// com_ptr_nothrow: what CComPtr was, with no ATL header
-#include <wil/stl.h>				// make_range
 #include <ShlObj.h>					// SHGetKnownFolderPath, FOLDERID_*, REFKNOWNFOLDERID
 #include <Shlwapi.h>				// PathCompactPathEx, for the fs::path formatter's "{:>N}"
 #include <git2.h>					// the libgit2 owners and OpenGitRepository
@@ -150,12 +148,6 @@ unique_hglobal make_moveable_text(const std::basic_string_view<CharT> text, cons
 export namespace wil {
 
 namespace fs = std::filesystem;
-
-namespace literals {
-	using std::literals::operator ""s;
-	using std::literals::operator ""sv;
-	using ::wil::literals::operator ""_zv;
-}
 
 using ::wil::GetEnvironmentVariableW;
 // The R* pointee aliases (RWND, RKEY, RHANDLE, RINSTANCE, RWSTR), file_ticks,
@@ -947,7 +939,7 @@ public:
 
 	template<str::TStrOfWide StrT>
 	ArgvData& operator<<(const StrT& arg) {
-		_args.emplace_back(str_view_cast{arg});
+		_args.emplace_back(str::to_std(arg));
 		return *this;
 	}
 
@@ -1012,6 +1004,6 @@ using libgit2_token = scoped_lib<git_libgit2_init, git_libgit2_shutdown>;
 
 
 }
+
 export using namespace wil::literals;
 export using namespace wil::fs;
-export using namespace tgit;

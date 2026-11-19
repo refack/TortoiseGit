@@ -18,7 +18,6 @@
 //
 #pragma once
 
-import StandAloneDlg;
 // CMergeAbortDlg dialog
 
 class CMergeAbortDlg : public CStateStandAloneDialog

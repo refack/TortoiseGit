@@ -18,7 +18,6 @@
 //
 
 #pragma once
-import tgit;
 
 class CGitDiff
 {

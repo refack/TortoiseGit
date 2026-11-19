@@ -18,7 +18,6 @@
 //
 #pragma once
 #include "Resources/resource.h"
-import StandAloneDlg;
 // CIgnoreDlg dialog
 
 class CIgnoreDlg : public CStateStandAloneDialog

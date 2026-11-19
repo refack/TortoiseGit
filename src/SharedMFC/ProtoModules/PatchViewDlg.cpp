@@ -22,7 +22,7 @@
 #include "stdafx.h"
 #include "PatchViewDlg.h"
 #include "StagingOperations.h"
-#include "../../TortoiseProc/EnableStagingTypes.h"
+#include "Utils/EnableStagingTypes.h"
 #include "../../TortoiseShell/resource.h"
 
 import tgit;

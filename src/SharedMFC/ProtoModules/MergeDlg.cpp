@@ -26,7 +26,7 @@ import tgit;
 import TortoiseProc;
 #include "MergeDlg.h"
 import AppUtils.Window;
-#include "HistoryDlg.h"
+import HistoryDlg;
 
 // CMergeDlg dialog
 

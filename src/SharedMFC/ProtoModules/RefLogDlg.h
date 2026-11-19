@@ -20,10 +20,6 @@
 #pragma once
 #include "Utils/HistoryCombo.h"
 
-import StandAloneDlg;
-import GitLogListBase;
-import RefLogList;
-
 
 class CRefLogDlg : public CResizableStandAloneDialog
 {

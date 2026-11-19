@@ -12,8 +12,10 @@ import RIAA;
 import Registry;
 import PathUtils;
 import str_utils;
+
 namespace fs = std::filesystem;
 using tgit::wstr::CString;
+using namespace tgit;
 
 
 export namespace LangDll {
@@ -49,7 +51,7 @@ std::vector<lang_buf_pair> GetInstalledLanguages(bool includeNative = false, boo
 	auto buf = std::array<wchar_t, MAX_PATH>{};
 	if (includeNative) {
 		GetLocaleInfo(s_defaultLang, LOCALE_SNATIVELANGNAME, buf.data(), win32_cast(buf.size()));
-		langs.emplace_back(lang_buf_pair{ buf.data(), s_defaultLang });
+		langs.emplace_back(buf.data(), s_defaultLang);
 	}
 	const std::wstring sVer{ GetCompatibleDLLVersion(til::GetAppDirectory().c_str()) };
 	CString path = PathUtils::GetAppParentDirectory().c_str();

@@ -30,7 +30,7 @@ CWaterEffect::~CWaterEffect()
 {
 }
 
-void CWaterEffect::Create(int iWidth, int iHeight)
+void CWaterEffect::Create(const int iWidth, const int iHeight)
 {
 	m_iBuffer1.reset (new int[iWidth*iHeight]);
 	m_iBuffer2.reset (new int[iWidth*iHeight]);
@@ -43,7 +43,7 @@ void CWaterEffect::Create(int iWidth, int iHeight)
 	m_iHpage = 0;
 }
 
-void CWaterEffect::Blob(int x, int y, int radius, int height, int page)
+void CWaterEffect::Blob(int x, int y, const int radius, const int height, const int page)
 {
 	int *pNew;
 
@@ -101,7 +101,7 @@ void CWaterEffect::Render(DWORD* pSrcImage, DWORD* pTargetImage)
 	m_iHpage ^= 1;
 }
 
-void CWaterEffect::CalcWater(int npage, int density)
+void CWaterEffect::CalcWater(const int npage, const int density)
 {
 	int *pNew;
 	int *pOld;
@@ -142,7 +142,7 @@ void CWaterEffect::CalcWater(int npage, int density)
 	}
 }
 
-void CWaterEffect::SmoothWater(int npage)
+void CWaterEffect::SmoothWater(const int npage)
 {
 	//flatten and spread the waves
 	int *pNew;
@@ -228,7 +228,7 @@ void CWaterEffect::DrawWater(int /*page*/, int /*LightModifier*/, DWORD* pSrcIma
 	}
 }
 
-COLORREF CWaterEffect::GetShiftedColor(COLORREF color, int shift)
+COLORREF CWaterEffect::GetShiftedColor(const COLORREF color, const int shift)
 {
 	const long R = GetRValue(color)-shift;
 	const long G = GetGValue(color)-shift;
@@ -241,7 +241,7 @@ COLORREF CWaterEffect::GetShiftedColor(COLORREF color, int shift)
 	return RGB(ir,ig,ib);
 }
 
-int CWaterEffect::NormalizeColor(long color) const
+int CWaterEffect::NormalizeColor(const long color) const
 {
 	if(color < 0)
 		return 0;

@@ -53,10 +53,10 @@
 #include <wininet.h>
 #include <gdiplus.h>
 #include <intsafe.h>
+#include <mmsystem.h>
 
 
 #include <afxdtctl.h>			// MFC support for Internet Explorer 4 Common Controls
-
 #ifndef _AFX_NO_AFXCMN_SUPPORT
 #include <afxcmn.h>				// MFC support for Windows Common Controls
 #endif							// _AFX_NO_AFXCMN_SUPPORT
@@ -72,10 +72,10 @@
 #	define APP_X64_STRING ""
 #endif
 
-#include <ResizableLayout.h>
-#include "Resources/resource.h"
 #include "../TortoiseShell/resource.h"
 #include <Resources/LoglistCommonResource.h>
+#include <ResizableLayout.h>
+#include "Resources/resource.h"
 
 
 #include <tgitlib/sanity.h>	// SCOPE_EXIT - a macro, so no module can carry it

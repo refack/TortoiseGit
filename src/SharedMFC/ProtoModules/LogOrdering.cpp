@@ -19,15 +19,13 @@
 #include "stdafx.h"
 import tgit;
 
+import StandAloneDlg;
+
 #include "LogOrdering.h"
 
 IMPLEMENT_DYNAMIC(CLogOrdering, CStandAloneDialog)
 CLogOrdering::CLogOrdering(CWnd* pParent /*=nullptr*/)
-	: CStandAloneDialog(CLogOrdering::IDD, pParent)
-{
-}
 
-CLogOrdering::~CLogOrdering()
 {
 }
 
@@ -65,7 +63,7 @@ void CLogOrdering::OnOK()
 {
 	if (m_cLogOrdering.GetCurSel() != CB_ERR) {
 		auto item_data = static_cast<DWORD>(m_cLogOrdering.GetItemData(m_cLogOrdering.GetCurSel()));
-		std::ignore = wil::reg::set_tgit_dword(L"LogOrderBy", item_data);
+		std::ignore = wil::reg::set_tgit_user_dword(L"LogOrderBy", item_data);
 	}
 
 	__super::OnOK();

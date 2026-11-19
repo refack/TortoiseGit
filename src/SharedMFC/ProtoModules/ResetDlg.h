@@ -19,7 +19,7 @@
 #pragma once
 
 #include "HorizontalResizableStandAloneDialog.h"
-#include "../../TortoiseProc/ChooseVersion.h"
+#include "Utils/ChooseVersion.h"
 // CResetDlg dialog
 
 class CResetDlg : public CHorizontalResizableStandAloneDialog, public CChooseVersion

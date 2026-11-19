@@ -21,7 +21,6 @@
 
 import git_h;
 import GitHash;
-import StandAloneDlg;
 import ResizableColumnsListCtrl;
 
 

@@ -19,7 +19,6 @@
 //
 #pragma once
 #include "../../SharedMFC/ACEdir/ACEdit.h"
-import StandAloneDlg;
 
 /**
  * \ingroup TortoiseProc

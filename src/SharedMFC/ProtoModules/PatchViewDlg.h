@@ -17,11 +17,9 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 #pragma once
-import StandAloneDlg;
-#include "MiscUI/SciEdit.h"
 #include "FindBar.h"
 #include "StagingOperations.h"
-#include "../../TortoiseProc/EnableStagingTypes.h"
+#include "Utils/EnableStagingTypes.h"
 
 class IHasPatchView
 {

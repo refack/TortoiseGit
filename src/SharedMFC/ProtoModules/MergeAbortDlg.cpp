@@ -24,7 +24,7 @@ import tgit;
 
 import TortoiseProc;
 #include "MergeAbortDlg.h"
-#include "FileDiffDlg.h"
+import FileDiffDlg;
 import AppUtils.Window;
 
 // CMergeAbortDlg dialog

@@ -46,7 +46,7 @@ void CFileDropEdit::PreSubclassWindow()
 	m_pDropTarget = std::make_unique<CFileDropTarget>(m_hWnd);
 	RegisterDragDrop(m_hWnd, m_pDropTarget.get());
 	// create the supported formats:
-	FORMATETC ftetc={0};
+	FORMATETC ftetc={};
 	ftetc.cfFormat = CF_TEXT;
 	ftetc.dwAspect = DVASPECT_CONTENT;
 	ftetc.lindex = -1;

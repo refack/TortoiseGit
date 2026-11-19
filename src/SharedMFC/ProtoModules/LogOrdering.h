@@ -17,8 +17,7 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 #pragma once
-import StandAloneDlg;
-#include "../SharedMFC/Resources/resource.h"
+import tgit;
 
 /**
  * \ingroup TortoiseProc
@@ -26,11 +25,11 @@ import StandAloneDlg;
  */
 class CLogOrdering : public CStandAloneDialog
 {
+public:
 	DECLARE_DYNAMIC(CLogOrdering)
 
-public:
-	CLogOrdering(CWnd* pParent = nullptr);
-	virtual ~CLogOrdering();
+	CLogOrdering(CWnd* pParent = nullptr) : CStandAloneDialog(CLogOrdering::IDD, pParent) {};
+	~CLogOrdering() override = default;
 
 	enum { IDD = IDD_LOGORDERING };
 

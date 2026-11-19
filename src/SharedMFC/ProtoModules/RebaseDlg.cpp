@@ -22,22 +22,28 @@
 
 #include "stdafx.h"
 import tgit;
+import wil.MFC;
 
 import TortoiseProc;
 #include "RebaseDlg.h"
 import AppUtils.Window;
 import AppUtils.Workflow;
-#include "LoglistUtils.h"
+#include "ProtoModules/LoglistUtils.h"
 import TGitMessageBox;
-#include "BrowseRefsDlg.h"
+import BrowseRefsDlg;
 import TortoiseProc.MassiveGitTask;
-#include "CommitDlg.h"
-#include "../../SharedMFC/Utils/LogDlg.h"
+#include "Utils/LogDlg.h"
 #include "ThemeMFCVisualManager.h"
 
 import tgit.Hooks;
 import DPIAware;
 import TGitCache.CacheInterface;
+import ResizableStandAloneDialog;
+
+using namespace libgit2;
+using namespace MassiveGitTask;
+
+
 // CRebaseDlg dialog
 
 IMPLEMENT_DYNAMIC(CRebaseDlg, CResizableStandAloneDialog)
@@ -91,7 +97,7 @@ BEGIN_MESSAGE_MAP(CRebaseDlg, CResizableStandAloneDialog)
 	ON_BN_CLICKED(IDC_REBASE_POST_BUTTON, &CRebaseDlg::OnBnClickedRebasePostButton)
 	ON_BN_CLICKED(IDC_BUTTON_UP, &CRebaseDlg::OnBnClickedButtonUp)
 	ON_BN_CLICKED(IDC_BUTTON_DOWN, &CRebaseDlg::OnBnClickedButtonDown)
-	ON_REGISTERED_MESSAGE(TaskBarButtonCreated, OnTaskbarBtnCreated)
+	ON_REGISTERED_MESSAGE(StandAloneDlg::TaskBarButtonCreated, OnTaskbarBtnCreated)
 	ON_NOTIFY(LVN_ITEMCHANGED, IDC_COMMIT_LIST, OnLvnItemchangedLoglist)
 	ON_REGISTERED_MESSAGE(CGitLogListBase::m_RebaseActionMessage, OnRebaseActionMessage)
 	ON_WM_CTLCOLOR()
@@ -169,7 +175,7 @@ BOOL CRebaseDlg::OnInitDialog()
 	{
 		auto pfnChangeWindowMessageFilterEx = reinterpret_cast<ChangeWindowMessageFilterExDFN*>(GetProcAddress(hUser, "ChangeWindowMessageFilterEx"));
 		if (pfnChangeWindowMessageFilterEx)
-			pfnChangeWindowMessageFilterEx(m_hWnd, TaskBarButtonCreated, MSGFLT_ALLOW, &cfs);
+			pfnChangeWindowMessageFilterEx(m_hWnd, StandAloneDlg::TaskBarButtonCreated, MSGFLT_ALLOW, &cfs);
 	}
 	m_pTaskbarList.Release();
 	if (FAILED(m_pTaskbarList.CoCreateInstance(CLSID_TaskbarList)))
@@ -962,8 +968,8 @@ int CRebaseDlg::CheckRebaseCondition()
 	{
 		CString error;
 		DWORD exitcode = 0xFFFFFFFF;
-		CHooks::SetProjectProperties(CTGitPath(GitCall::m_CurrentDirStorage.native()), m_ProjectProperties);
-		if (CHooks::PreRebase(GetSafeHwnd(), CString(GitCall::m_CurrentDirStorage.c_str()), m_UpstreamCtrl.GetString(), m_BranchCtrl.GetString(), exitcode, error))
+		Hooks::CHooks::SetProjectProperties(CTGitPath(GitCall::m_CurrentDirStorage.native()), m_ProjectProperties);
+		if (Hooks::CHooks::PreRebase(GetSafeHwnd(), CString(GitCall::m_CurrentDirStorage.c_str()), m_UpstreamCtrl.GetString(), m_BranchCtrl.GetString(), exitcode, error))
 		{
 			if (exitcode)
 			{
@@ -1188,7 +1194,7 @@ void CRebaseDlg::RewriteNotes()
 		return;
 	}
 	tmpfile.Replace(L'\\', L'/');
-	if (!StringUtils::WriteStringToTextFile(tmpfile, rewrites))
+	if (!til::WriteStringToTextFile(tmpfile, rewrites))
 		return;
 	SCOPE_EXIT{ ::DeleteFile(tmpfile); };
 	CString pipefile = GitCall::GetTempFile();
@@ -1200,7 +1206,7 @@ void CRebaseDlg::RewriteNotes()
 	pipefile.Replace(L'\\', L'/');
 	CString pipecmd;
 	pipecmd.Format(L"git notes copy --for-rewrite=rebase < %s", tmpfile);
-	if (!StringUtils::WriteStringToTextFile(pipefile, pipecmd))
+	if (!til::WriteStringToTextFile(pipefile, pipecmd))
 		return;
 	SCOPE_EXIT{ ::DeleteFile(pipefile); };
 	CString out;

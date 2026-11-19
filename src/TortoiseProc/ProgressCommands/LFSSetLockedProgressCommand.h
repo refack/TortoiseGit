@@ -17,9 +17,7 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 #pragma once
-
-#include "ProtoModules/GitProgressList.h"
-
+import GitProgressList;
 class LFSSetLockedProgressCommand : public ProgressCommand
 {
 private:

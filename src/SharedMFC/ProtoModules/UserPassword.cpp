@@ -20,7 +20,7 @@
 //
 #include "stdafx.h"
 
-#include "../SharedMFC/Resources/resource.h"
+import StandAloneDlg;
 #include "UserPassword.h"
 import tgit;
 import ThemeAPI;
