@@ -1,4 +1,4 @@
-﻿#include "stdafx.h"
+#include "stdafx.h"
 
 #include "MiscUI/FilterEdit.h"
 
@@ -26,6 +26,7 @@ import TortoiseProc;
 import AppUtils.Workflow;	// CAppUtils::EditNote
 import GitLogList;
 import GitStatusListCtrl;
+import StatusListActions;	// the stock IStatusListActions for the status list
 import LogDlgFileFilter;
 
 using namespace tgit;
@@ -566,6 +567,7 @@ BOOL CLogDlg::OnInitDialog()
 		m_LogList.m_Path.Reset();
 
 	m_ChangedFileListCtrl.Init(GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL, L"LogDlg", (GITSLC_POPALL ^ (GITSLC_POPRESTORE | GITSLC_POPCHANGELISTS)), false, m_LogList.m_hasWC, GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL);
+	m_ChangedFileListCtrl.SetActions(&StatusListActions::Default);	// Add/Revert/Resolve/Ignore/... open dialogs: IStatusListActions
 	m_ChangedFileListCtrl.SetHideTooManyItems(true);
 
 	GetDlgItem(IDC_LOGLIST)->UpdateData(FALSE);

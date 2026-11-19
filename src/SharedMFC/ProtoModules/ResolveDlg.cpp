@@ -23,6 +23,7 @@
 
 import tgit;
 import TortoiseProc;
+import StatusListActions;	// the stock IStatusListActions for the status list
 import TGitMessageBox;
 import AppUtils.Window;
 import PathUtils;
@@ -60,6 +61,7 @@ BOOL CResolveDlg::OnInitDialog()
 	wil::MFC::MarkWindowAsUnpinnable(m_hWnd);
 
 	m_resolveListCtrl.Init(GITSLC_COLEXT, L"ResolveDlg", GITSLC_POPALL ^ (GITSLC_POPIGNORE | GITSLC_POPADD | GITSLC_POPCOMMIT | GITSLC_POPEXPORT | GITSLC_POPRESTORE | GITSLC_POPSAVEAS | GITSLC_POPPREPAREDIFF | GITSLC_POPCHANGELISTS));
+	m_resolveListCtrl.SetActions(&StatusListActions::Default);	// Add/Revert/Resolve/Ignore/... open dialogs: IStatusListActions
 	m_resolveListCtrl.SetConfirmButton(static_cast<CButton*>(GetDlgItem(IDOK)));
 	m_resolveListCtrl.SetSelectButton(&m_SelectAll);
 	m_resolveListCtrl.SetCancelBool(&m_bCancelled);

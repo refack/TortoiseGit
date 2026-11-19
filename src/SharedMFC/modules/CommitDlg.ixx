@@ -20,6 +20,7 @@ import TortoiseProc.MassiveGitTask;
 import DPIAware;
 import tgit.Hooks;
 import StandAloneDlg;
+import StatusListActions;	// the stock IStatusListActions for the status list
 
 
 
@@ -493,6 +494,7 @@ BOOL CCommitDlg::OnInitDialog()
 	UpdateData(FALSE);
 
 	m_ListCtrl.Init(GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL, L"CommitDlg", (GITSLC_POPALL ^ (GITSLC_POPCOMMIT | GITSLC_POPSAVEAS | GITSLC_POPPREPAREDIFF)), true, true);
+	m_ListCtrl.SetActions(&StatusListActions::Default);	// Add/Revert/Resolve/Ignore/... open dialogs: IStatusListActions
 	m_ListCtrl.SetStatLabel(GetDlgItem(IDC_STATISTICS));
 	m_ListCtrl.SetCancelBool(&m_bCancelled);
 	m_ListCtrl.SetEmptyString(IDS_COMMITDLG_NOTHINGTOCOMMIT);

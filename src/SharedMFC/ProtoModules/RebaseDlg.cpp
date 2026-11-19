@@ -39,6 +39,7 @@ import tgit.Hooks;
 import DPIAware;
 import TGitCache.CacheInterface;
 import StandAloneDlg;
+import StatusListActions;	// the stock IStatusListActions for the status list
 
 using namespace libgit2;
 using namespace MassiveGitTask;
@@ -248,6 +249,7 @@ BOOL CRebaseDlg::OnInitDialog()
 	}
 
 	m_FileListCtrl.Init(GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL, L"RebaseDlg", (GITSLC_POPALL ^ (GITSLC_POPCOMMIT | GITSLC_POPRESTORE | GITSLC_POPCHANGELISTS)), false, true, GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL);
+	m_FileListCtrl.SetActions(&StatusListActions::Default);	// Add/Revert/Resolve/Ignore/... open dialogs: IStatusListActions
 
 	m_ctrlTabCtrl.AddTab(&m_FileListCtrl, CString(MAKEINTRESOURCE(IDS_PROC_REVISIONFILES)));
 	m_ctrlTabCtrl.AddTab(&m_LogMessageCtrl, CString(MAKEINTRESOURCE(IDS_PROC_COMMITMESSAGE)), 1);

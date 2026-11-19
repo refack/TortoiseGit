@@ -23,6 +23,7 @@
 
 import tgit;
 import TortoiseProc;
+import StatusListActions;	// the stock IStatusListActions for the status list
 import TGitMessageBox;
 import AppUtils.Window;
 import PathUtils;
@@ -55,6 +56,7 @@ BOOL CAddDlg::OnInitDialog()
 
 	// initialize the svn status list control
 	m_addListCtrl.Init(GITSLC_COLEXT, L"AddDlg", GITSLC_POPALL ^ (GITSLC_POPADD | GITSLC_POPCOMMIT | GITSLC_POPCHANGELISTS | GITSLC_POPPREPAREDIFF | GITSLC_POPCHANGELISTS), true, true, GITSLC_COLEXT | GITSLC_COLMODIFICATIONDATE | GITSLC_COLSIZE); // adding and committing is useless in the add dialog
+	m_addListCtrl.SetActions(&StatusListActions::Default);	// Add/Revert/Resolve/Ignore/... open dialogs: IStatusListActions
 	m_addListCtrl.SetIgnoreRemoveOnly();	// when ignoring, don't add the parent folder since we're in the add dialog
 	m_addListCtrl.SetSelectButton(&m_SelectAll);
 	m_addListCtrl.SetConfirmButton(static_cast<CButton*>(GetDlgItem(IDOK)));

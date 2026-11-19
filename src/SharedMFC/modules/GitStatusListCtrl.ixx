@@ -2,12 +2,8 @@ module;
 #include "stdafx.h"
 #include "ProtoModules/LoglistUtils.h"
 #include "ProtoModules/GitDiff.h"
-#include "ProtoModules/GitProgressDlg.h"
-#include "ProtoModules/CreateChangelistDlg.h"
-#include "ProgressCommands/AddProgressCommand.h"
-#include "ProgressCommands/LFSSetLockedProgressCommand.h"
-#include "ProgressCommands/RevertProgressCommand.h"
-#include "ProgressCommands/ResolveProgressCommand.h"
+// No dialogs and no progress commands here: what needs them is handed up through
+// IStatusListActions (StatusListActions::Default is the stock implementation).
 #include "Utils/MyMemDC.h"
 #include "Utils/SysImageList.h"
 
@@ -28,8 +24,8 @@ import TGitMessageBox;
 import BrowseFolder;
 import AppUtils.Launch;
 import AppUtils.Window;
-import AppUtils.WorkingTree;
 import AppUtils.Conflicts;	// GetConflictTitles, for the resolve menu's labels
+export import ProgressTypes;	// ResolveWith: part of IStatusListActions
 import TortoiseProc;
 import ConfigureGitExe;
 import TGitDataObject;
@@ -169,6 +165,42 @@ private:
 };
 
 class CGitStatusListCtrlDropTarget;
+
+
+/**
+ * What the status list asks its owner for when a command needs something above the
+ * controls: a progress dialog running a git command, the ignore and conflict-edit
+ * workflows, or the changelist-name prompt. The list keeps the menu, the selection
+ * and all of its own bookkeeping, and hands up only the call that opens a window -
+ * so this control includes no dialog and no progress command.
+ *
+ * An owner passes one with CGitStatusListCtrl::SetActions(); StatusListActions::Default
+ * (module StatusListActions, above the dialogs) is the stock implementation. Without
+ * one, the menu items that need it are not offered (GITSLC_POPNEEDSACTIONS) and
+ * double-clicking a conflicted file does nothing.
+ */
+export class IStatusListActions {
+public:
+	enum class AddAs { File, Executable, Symlink };
+
+	virtual ~IStatusListActions() = default;
+
+	/// `git add` on paths, in a progress dialog; offerCommit puts a Commit button on it.
+	virtual void Add(const CTGitPathList& paths, AddAs as, bool offerCommit) = 0;
+	/// Locks or unlocks paths with git-lfs, in a progress dialog.
+	virtual void SetLfsLocked(const CTGitPathList& paths, bool lock) = 0;
+	/// Resolves paths, in a progress dialog. \return whether errors occurred.
+	virtual bool Resolve(const CTGitPathList& paths, ResolveWith with) = 0;
+	/// Reverts paths to toCommit, in a progress dialog. \return whether errors occurred.
+	virtual bool Revert(const CTGitPathList& paths, const CString& toCommit) = 0;
+	/// Opens the conflict editor for path; CAppUtils::ConflictEdit's contract.
+	virtual bool EditConflict(HWND hWnd, CTGitPath& path, bool bAlternativeTool, bool isRebase, HWND resolveMsgHwnd) = 0;
+	/// Adds paths, or masks made from them, to an ignore file. \return whether anything was ignored.
+	virtual bool Ignore(HWND hWnd, const CTGitPathList& paths, bool isMask) = 0;
+	/// Asks for a new changelist's name. \return false if cancelled.
+	virtual bool AskChangelistName(CString& name) = 0;
+};
+
 
 /**
  * \ingroup SVN
@@ -315,6 +347,13 @@ public:
 	          bool bHasCheckboxes = true,
 	          bool bHasWC = true,
 	          DWORD allowedColumns = 0xffffffff);
+	/**
+	 * The owner's handler for the commands that open a window above the controls (see
+	 * IStatusListActions). Not owned: it must outlive the control. A setter rather than
+	 * another Init parameter, because Init ends in defaulted bools that a pointer would
+	 * bind to silently.
+	 */
+	void SetActions(IStatusListActions* actions);
 	void EnableThreeStateCheckboxes(bool enable);
 	/**
 	 * Sets a background image for the list control.
@@ -725,7 +764,10 @@ private:
 	bool m_bHideTooManyItems = false;
 	bool m_bTooManyItems = false;
 	bool m_bUpdate = false;
-	unsigned __int64 m_dwContextMenus = 0;
+	unsigned __int64 m_dwContextMenus = 0;			///< what the menu offers: the requested items the actions can serve
+	unsigned __int64 m_dwContextMenusRequested = 0;	///< what the owner asked Init for
+	IStatusListActions* m_pActions = nullptr;
+	void ApplyContextMenuMask();
 	bool m_bBusy = false;
 	bool m_bWaitCursor = false;
 	bool m_bEmpty = false;
@@ -843,6 +885,11 @@ constexpr unsigned __int64 GITSLC_POPUNSETIGNORELOCALCHANGES	= CGitStatusListCtr
 constexpr unsigned __int64 GITSLC_POPPREPAREDIFF				= CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_PREPAREDIFF);
 constexpr unsigned __int64 GITSLC_POPLFSLOCK					= CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_LFSLOCK);
 constexpr unsigned __int64 GITSLC_POPLFSUNLOCK					= CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_LFSUNLOCK);
+
+/// The menu items whose command goes through IStatusListActions: not offered without one.
+/// (Create-changelist does too; it sits inside GITSLC_POPCHANGELISTS and is gated on its own.)
+constexpr unsigned __int64 GITSLC_POPNEEDSACTIONS = GITSLC_POPADD | GITSLC_POPLFSLOCK | GITSLC_POPLFSUNLOCK | GITSLC_POPRESOLVE |
+                                                    GITSLC_POPCONFLICT | GITSLC_POPIGNORE | GITSLC_POPREVERT;
 
 
 
@@ -1158,6 +1205,20 @@ void CGitStatusListCtrl::ClearStatusArray() {
 }
 
 
+void CGitStatusListCtrl::SetActions(IStatusListActions* actions) {
+	CAutoWriteLock _(m_guard);
+	m_pActions = actions;
+	ApplyContextMenuMask();
+}
+
+
+/// Init and SetActions may come in either order; the menu always offers what was
+/// requested, minus what needs an actions object when there is none.
+void CGitStatusListCtrl::ApplyContextMenuMask() {
+	m_dwContextMenus = m_pActions ? m_dwContextMenusRequested : (m_dwContextMenusRequested & ~GITSLC_POPNEEDSACTIONS);
+}
+
+
 void CGitStatusListCtrl::Init(DWORD dwColumns,
                               const CString& sColumnInfoContainer,
                               unsigned __int64 dwContextMenus /* = GitSLC_POPALL */,
@@ -1166,7 +1227,8 @@ void CGitStatusListCtrl::Init(DWORD dwColumns,
                               DWORD allowedColumns /* = 0xffffffff */) {
 	CAutoWriteLock _(m_guard);
 
-	m_dwContextMenus = dwContextMenus;
+	m_dwContextMenusRequested = dwContextMenus;
+	ApplyContextMenuMask();
 	m_bHasCheckboxes = bHasCheckboxes;
 	m_bHasWC = bHasWC;
 	m_bWaitCursor = true;
@@ -2649,8 +2711,10 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 						popup.AppendMenuIcon(IDGITLC_REMOVEFROMCS, IDS_STATUSLIST_CONTEXT_REMOVEFROMCS);
 					if (changelistSubMenu.CreateMenu()) {
 						CString temp;
-						temp.LoadString(IDS_STATUSLIST_CONTEXT_CREATECS);
-						changelistSubMenu.AppendMenu(MF_STRING | MF_ENABLED, IDGITLC_CREATECS, temp);
+						if (m_pActions) {	// the name prompt is a dialog: IStatusListActions::AskChangelistName
+							temp.LoadString(IDS_STATUSLIST_CONTEXT_CREATECS);
+							changelistSubMenu.AppendMenu(MF_STRING | MF_ENABLED, IDGITLC_CREATECS, temp);
+						}
 
 						{
 							changelistSubMenu.AppendMenu(MF_SEPARATOR);
@@ -2753,15 +2817,11 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 
 			case IDGITLC_LFSLOCK:
 			case IDGITLC_LFSUNLOCK: {
+				Expects(m_pActions);	// offered only with one: GITSLC_POPNEEDSACTIONS
 				CTGitPathList paths;
 				FillListOfSelectedItemPaths(paths, true);
 
-				CGitProgressDlg progDlg;
-				LFSSetLockedProgressCommand lfsCommand(cmd == IDGITLC_LFSLOCK, false);
-				progDlg.SetCommand(&lfsCommand);
-				lfsCommand.SetPathList(paths);
-				progDlg.SetItemCount(paths.GetCount());
-				progDlg.DoModal();
+				m_pActions->SetLfsLocked(paths, cmd == IDGITLC_LFSLOCK);
 
 				// reset unchecked status
 				POSITION pos = GetFirstSelectedItemPosition();
@@ -3013,20 +3073,13 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 			case IDGITLC_ADD:
 			case IDGITLC_ADD_EXE:
 			case IDGITLC_ADD_LINK: {
+				Expects(m_pActions);	// offered only with one: GITSLC_POPNEEDSACTIONS
 				CTGitPathList paths;
 				FillListOfSelectedItemPaths(paths, true);
 
-				CGitProgressDlg progDlg;
-				AddProgressCommand addCommand;
-				progDlg.SetCommand(&addCommand);
-				addCommand.SetShowCommitButtonAfterAdd((m_dwContextMenus & GITSLC_POPCOMMIT) != 0);
-				addCommand.SetPathList(paths);
-				if (cmd == IDGITLC_ADD_EXE)
-					addCommand.SetExecutable();
-				else if (cmd == IDGITLC_ADD_LINK)
-					addCommand.SetSymlink();
-				progDlg.SetItemCount(paths.GetCount());
-				progDlg.DoModal();
+				using enum IStatusListActions::AddAs;
+				const auto as = cmd == IDGITLC_ADD_EXE ? Executable : cmd == IDGITLC_ADD_LINK ? Symlink : File;
+				m_pActions->Add(paths, as, (m_dwContextMenus & GITSLC_POPCOMMIT) != 0);
 
 				// reset unchecked status
 				POSITION pos = GetFirstSelectedItemPosition();
@@ -3085,7 +3138,8 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 			break;
 
 			case IDGITLC_EDITCONFLICT: {
-				if (CAppUtils::ConflictEdit(GetParentHWND(),
+				Expects(m_pActions);	// offered only with one: GITSLC_POPNEEDSACTIONS
+				if (m_pActions->EditConflict(GetParentHWND(),
 				                            *filepath,
 				                            bShift,
 				                            m_bIsRevertTheirMy,
@@ -3104,6 +3158,7 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 			case IDGITLC_RESOLVETHEIRS: //follow up
 			case IDGITLC_RESOLVEMINE: //follow up
 			case IDGITLC_RESOLVECONFLICT: {
+				Expects(m_pActions);	// offered only with one: GITSLC_POPNEEDSACTIONS
 				if (CMessageBox::Show(GetParentHWND(), IDS_PROC_RESOLVE, IDS_APPNAME, MB_ICONQUESTION | MB_YESNO) == IDYES) {
 					ResolveWith resolveWith = ResolveWith::Current;
 					if (((!this->m_bIsRevertTheirMy) && cmd == IDGITLC_RESOLVETHEIRS) || ((this->m_bIsRevertTheirMy) && cmd == IDGITLC_RESOLVEMINE))
@@ -3114,14 +3169,7 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 					CTGitPathList targetList;
 					FillListOfSelectedItemPaths(targetList);
 
-					CGitProgressDlg progDlg;
-					ResolveProgressCommand resolveCommand{ resolveWith };
-					progDlg.SetAutoClose(GitProgressAutoClose::AUTOCLOSE_IF_NO_ERRORS);
-					progDlg.SetCommand(&resolveCommand);
-					progDlg.SetItemCount(targetList.GetCount());
-					resolveCommand.SetPathList(targetList);
-					progDlg.DoModal();
-					if (progDlg.DidErrorsOccur() || resolveWith != ResolveWith::Current) {
+					if (m_pActions->Resolve(targetList, resolveWith) || resolveWith != ResolveWith::Current) {
 						RefreshParent();
 						break;
 					}
@@ -3146,11 +3194,12 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 			break;
 
 			case IDGITLC_IGNORE: {
+				Expects(m_pActions);	// offered only with one: GITSLC_POPNEEDSACTIONS
 				CTGitPathList ignorelist;
 				//std::vector<CString> toremove;
 				FillListOfSelectedItemPaths(ignorelist, true);
 
-				if (!CAppUtils::IgnoreFile(GetParentHWND(), ignorelist, false))
+				if (!m_pActions->Ignore(GetParentHWND(), ignorelist, false))
 					break;
 
 				RefreshParent();
@@ -3158,11 +3207,12 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 			break;
 
 			case IDGITLC_IGNOREMASK: {
+				Expects(m_pActions);	// offered only with one: GITSLC_POPNEEDSACTIONS
 				CString common;
 				CTGitPathList ignorelist;
 				FillListOfSelectedItemPaths(ignorelist, true);
 
-				if (!CAppUtils::IgnoreFile(GetParentHWND(), ignorelist, true))
+				if (!m_pActions->Ignore(GetParentHWND(), ignorelist, true))
 					break;
 
 				RefreshParent();
@@ -3170,10 +3220,11 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 			break;
 
 			case IDGITLC_IGNOREFOLDER: {
+				Expects(m_pActions);	// offered only with one: GITSLC_POPNEEDSACTIONS
 				CTGitPathList ignorelist;
 				ignorelist.AddPath(filepath->GetContainingDirectory());
 
-				if (!CAppUtils::IgnoreFile(GetParentHWND(), ignorelist, false))
+				if (!m_pActions->Ignore(GetParentHWND(), ignorelist, false))
 					break;
 
 				RefreshParent();
@@ -3192,6 +3243,7 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 			}
 			break;
 			case IDGITLC_REVERT: {
+				Expects(m_pActions);	// offered only with one: GITSLC_POPNEEDSACTIONS
 				// If at least one item is not in the status "added"
 				// we ask for a confirmation
 				BOOL bConfirm = FALSE;
@@ -3216,14 +3268,7 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 					if (m_amend)
 						revertToCommit = L"HEAD~1";
 
-					CGitProgressDlg progDlg;
-					RevertProgressCommand revertCommand{ revertToCommit };
-					progDlg.SetAutoClose(GitProgressAutoClose::AUTOCLOSE_IF_NO_OPTIONS);
-					progDlg.SetCommand(&revertCommand);
-					progDlg.SetItemCount(targetList.GetCount());
-					revertCommand.SetPathList(targetList);
-					progDlg.DoModal();
-					if (progDlg.DidErrorsOccur()) {
+					if (m_pActions->Revert(targetList, revertToCommit)) {
 						RefreshParent();
 						break;
 					} else {
@@ -3322,9 +3367,9 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 				SaveChangelists();
 				break;
 			case IDGITLC_CREATECS: {
-				CCreateChangelistDlg dlg;
-				if (dlg.DoModal() == IDOK) {
-					MoveToChangelist(dlg.m_sName);
+				Expects(m_pActions);	// offered only with one: see the changelist submenu
+				if (CString name; m_pActions->AskChangelistName(name)) {
+					MoveToChangelist(name);
 					SaveChangelists();
 				}
 			}
@@ -3538,7 +3583,7 @@ void CGitStatusListCtrl::OnNMDblclk(NMHDR* pNMHDR, LRESULT* pResult) {
 		return;
 	}
 	if (file->m_Action & CTGitPath::LOGACTIONS_UNMERGED) {
-		if (CAppUtils::ConflictEdit(GetParentHWND(),
+		if (m_pActions && m_pActions->EditConflict(GetParentHWND(),
 		                            *file,
 		                            !!(GetAsyncKeyState(VK_SHIFT) & 0x8000),
 		                            m_bIsRevertTheirMy,
@@ -4221,7 +4266,7 @@ void CGitStatusListCtrl::OnNMReturn(NMHDR* /*pNMHDR*/, LRESULT* pResult) {
 		if (file->m_Action & (CTGitPath::LOGACTIONS_UNVER | CTGitPath::LOGACTIONS_IGNORE))
 			StartDiffWC(index);
 		else if ((file->m_Action & CTGitPath::LOGACTIONS_UNMERGED)) {
-			if (CAppUtils::ConflictEdit(GetParentHWND(),
+			if (m_pActions && m_pActions->EditConflict(GetParentHWND(),
 			                            *file,
 			                            !!(GetAsyncKeyState(VK_SHIFT) & 0x8000),
 			                            m_bIsRevertTheirMy,

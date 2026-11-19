@@ -23,6 +23,7 @@
 
 import tgit;
 import TortoiseProc;
+import StatusListActions;	// the stock IStatusListActions for the status list
 import TGitMessageBox;
 import AppUtils.Window;
 import PathUtils;
@@ -64,6 +65,7 @@ BOOL CRevertDlg::OnInitDialog()
 	wil::MFC::MarkWindowAsUnpinnable(m_hWnd);
 
 	m_RevertList.Init(GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL, L"RevertDlg", (GITSLC_POPALL ^ (GITSLC_POPCOMMIT | GITSLC_POPRESTORE | GITSLC_POPCHANGELISTS)));
+	m_RevertList.SetActions(&StatusListActions::Default);	// Add/Revert/Resolve/Ignore/... open dialogs: IStatusListActions
 	m_RevertList.SetConfirmButton(static_cast<CButton*>(GetDlgItem(IDOK)));
 	m_RevertList.SetSelectButton(&m_SelectAll);
 	m_RevertList.SetCancelBool(&m_bCancelled);

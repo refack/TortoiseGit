@@ -23,9 +23,10 @@ import AppUtils.Conflicts;	// GetConflictTitles, for ConflictEdit's merge-tool t
  * Operations on single working-tree entries that a file list offers from its context
  * menu: adding paths to an ignore file, and resolving a conflicted path (the conflict
  * titles, the external merge tool, or the delete/modify and submodule dialogs).
- * Split out of AppUtils.Workflow so GitStatusListCtrl can import them: Workflow's
- * dialogs (CommitDlg, RebaseDlg, ...) import GitStatusListCtrl, so it cannot import
- * Workflow back. Nothing here may depend on GitStatusListCtrl or AppUtils.Workflow.
+ * Split out of AppUtils.Workflow so the file list's context menu can reach them
+ * without Workflow's dialogs. GitStatusListCtrl no longer imports this module: it
+ * hands these up through IStatusListActions, and StatusListActions (above the
+ * dialogs) calls them. Nothing here may depend on AppUtils.Workflow.
  */
 export namespace CAppUtils {
 

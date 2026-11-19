@@ -20,6 +20,7 @@ import MenuButton;
 import ProgressDlg;
 import ProjectProperties;
 import StandAloneDlg;
+import StatusListActions;	// the stock IStatusListActions for the conflict list
 import SysProgressDlg;
 import TGitMessageBox;
 import TortoiseProc;
@@ -1073,6 +1074,7 @@ BOOL CSyncDlg::OnInitDialog()
 	m_ConflictFileList.Init(GITSLC_COLEXT | GITSLC_COLSTATUS |GITSLC_COLADD|GITSLC_COLDEL, L"ConflictSyncDlg",
 							(GITSLC_POPEXPLORE | GITSLC_POPOPEN | GITSLC_POPSHOWLOG |
 							GITSLC_POPCONFLICT|GITSLC_POPRESOLVE),false);
+	m_ConflictFileList.SetActions(&StatusListActions::Default);	// edit-conflict/resolve: IStatusListActions (the in/out lists request none)
 
 
 	//----------  Create Commit Out List Ctrl---------------

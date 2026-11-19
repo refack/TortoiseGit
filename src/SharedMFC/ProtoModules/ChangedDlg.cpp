@@ -22,6 +22,7 @@
 import tgit;
 
 import TortoiseProc;
+import StatusListActions;	// the stock IStatusListActions for the status list
 #include "ChangedDlg.h"
 import TGitMessageBox;
 import AppUtils.Launch;
@@ -104,6 +105,7 @@ BOOL CChangedDlg::OnInitDialog()
 	UpdateData(FALSE);
 
 	m_FileListCtrl.Init(GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL | GITSLC_COLMODIFICATIONDATE, L"ChangedDlg", (GITSLC_POPALL ^ (GITSLC_POPSAVEAS | GITSLC_POPRESTORE | GITSLC_POPPREPAREDIFF)), false);
+	m_FileListCtrl.SetActions(&StatusListActions::Default);	// Add/Revert/Resolve/Ignore/... open dialogs: IStatusListActions
 	m_FileListCtrl.SetCancelBool(&m_bCanceled);
 	m_FileListCtrl.SetBackgroundImage(IDI_CFM_BKG);
 	m_FileListCtrl.SetEmptyString(IDS_REPOSTATUS_EMPTYFILELIST);

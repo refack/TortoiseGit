@@ -26,6 +26,7 @@
 
 import tgit;
 import TortoiseProc;
+import StatusListActions;	// the stock IStatusListActions for the status list
 import TGitMessageBox;
 import AppUtils.Window;
 
@@ -62,6 +63,7 @@ BOOL CLFSLocksDlg::OnInitDialog()
 	wil::MFC::MarkWindowAsUnpinnable(m_hWnd);
 
 	m_LocksList.Init(GITSLC_COLEXT | GITSLC_COLLFSLOCK, L"LFSLocksDlg", GITSLC_POPLFSLOCK | GITSLC_POPLFSUNLOCK, true, true, GITSLC_COLEXT | GITSLC_COLFILENAME | GITSLC_COLSIZE | GITSLC_COLMODIFICATIONDATE | GITSLC_COLLFSLOCK);
+	m_LocksList.SetActions(&StatusListActions::Default);	// Add/Revert/Resolve/Ignore/... open dialogs: IStatusListActions
 	m_LocksList.SetSelectButton(&m_SelectAll);
 	m_LocksList.SetConfirmButton(static_cast<CButton*>(GetDlgItem(IDC_LFS_UNLOCK)));
 	m_LocksList.SetCancelBool(&m_bCancelled);

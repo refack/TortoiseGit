@@ -124,6 +124,7 @@ target_sources(SharedMFC
         modules/SciEdit.ixx
         modules/SettingGitCredential.ixx
         modules/StandAloneDlg.ixx
+        modules/StatusListActions.ixx	# what GitStatusListCtrl hands up: progress dialogs, ignore/conflict workflows
         modules/SyncDlg.ixx
         modules/SysProgressDlg.ixx
         modules/ThemeControls.ixx
