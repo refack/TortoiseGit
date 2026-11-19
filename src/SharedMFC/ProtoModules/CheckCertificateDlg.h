@@ -20,6 +20,7 @@
 #pragma once
 #include "Resources/resource.h"
 import libgit2;
+import StandAloneDlg;	// the base class: this header is included in module GMFs, where nothing imported it first
 
 
 class CCheckCertificateDlg : public CStandAloneDialog {

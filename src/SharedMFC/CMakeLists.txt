@@ -95,6 +95,7 @@ target_sources(SharedMFC
         modules/FileDiffDlg.ixx
         modules/FilterHelper.ixx
         modules/FindDlg.ixx
+        modules/Git2Prompts.ixx		# libgit2 credential/certificate prompts; above the dialogs, installed by the app
         modules/GitLogListBase.ixx
         modules/GitLogList.ixx
         modules/GitProgressList.ixx

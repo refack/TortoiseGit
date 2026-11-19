@@ -29,9 +29,10 @@ import AppHelp;		// StartHtmlHelp
 // ResizableStandAloneDialog and this one) with no dependency between them that needed
 // the split, and members defined across the module boundary (C2888).
 //
-// Never `import TortoiseProc;` (nor any AppUtils.*): TortoiseProc's GMF includes dialogs
-// that import this module. What the dialogs need from up there lives below instead:
-// StartHtmlHelp in AppHelp, the taskbar grouping globals in TaskbarUUID.
+// Never `import TortoiseProc;` (nor any AppUtils.*): those are app layers above the
+// dialogs, and AppUtils.* still include concrete dialogs in their GMFs. What the bases
+// need from up there lives below instead: StartHtmlHelp in AppHelp, the taskbar
+// grouping globals in TaskbarUUID.
 
 using namespace ThemeAPI;
 using SysInfo::GetMonitorSetupHash;	// kept here for existing importers; the body lives in SysInfo

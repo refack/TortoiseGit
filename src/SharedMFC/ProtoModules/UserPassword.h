@@ -17,6 +17,7 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 #pragma once
+import StandAloneDlg;	// the base class: this header is included in module GMFs, where nothing imported it first
 
 // CUserPassword dialog
 

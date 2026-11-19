@@ -20,6 +20,7 @@
 #include "std.h"
 
 import TortoiseProc;
+import Git2Prompts;
 #include "CloneProgressCommand.h"
 import ShellEnvironment;
 

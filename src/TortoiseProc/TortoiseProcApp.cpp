@@ -42,7 +42,8 @@
 #include "std.h"
 
 import tgit;
-import TortoiseProc;		// launcher helpers, CheckUpgrade, Git2* callbacks, g_sGrouping*
+import TortoiseProc;		// launcher helpers, CheckUpgrade, g_sGrouping*
+import Git2Prompts;			// TortoiseProc::Git2GetUserPassword / Git2CertificateCheck
 import ConfigureGitExe;
 import Registry;
 import TGitPath;

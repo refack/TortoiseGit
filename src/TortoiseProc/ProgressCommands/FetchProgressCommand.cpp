@@ -20,6 +20,7 @@
 #include "std.h"
 
 import TortoiseProc;
+import Git2Prompts;
 #include "FetchProgressCommand.h"
 
 bool FetchProgressCommand::Run(CGitProgressList* list, CString& sWindowTitle, int& /*m_itemCountTotal*/, int& /*m_itemCount*/)

@@ -5,16 +5,10 @@ module;
 
 #include "Utils/HistoryCombo.h"
 #include "Utils/SysImageList.h"
-// CertificateValidationHelper.h's SCOPE_EXIT expands to wil::scope_guard. That name
-// used to arrive, by accident, through ../TortoiseProc/Commands/Command.h, which the
-// module no longer includes (the app moved to src/TortoiseProc/TortoiseProcApp.cpp);
-// import it explicitly. MSVC warns C5202 (an import is not a preprocessor directive)
-// until the header imports wil itself, as tgitlib/CreateProcessHelper.h does.
-#include "Utils/CertificateValidationHelper.h"
 #include "Utils/WindowsCredentialsStore.h"
 
-#include "ProtoModules/CheckCertificateDlg.h"
-#include "ProtoModules/UserPassword.h"
+// No dialog headers here: every control and dialog imports this module, so a dialog in
+// this GMF is a cycle in waiting. The credential/certificate prompts are module Git2Prompts.
 #include "ProtoModules/VersioncheckParser.h"
 
 #include "../Resources/resource.h"
@@ -56,8 +50,8 @@ HWND g_hWndExplorer{};
 export namespace TortoiseProc {
 
 
-// The taskbar grouping globals. Owned by TaskbarUUID, which StandAloneDlg can
-// import and this module cannot be imported by (see there); re-exported so
+// The taskbar grouping globals. Owned by TaskbarUUID, a service the dialog bases
+// (StandAloneDlg) import directly, below this app-services layer; re-exported so
 // TortoiseProc::g_sGroupingUUID keeps naming them.
 using TaskbarUUID::g_sGroupingUUID;
 using TaskbarUUID::g_sGroupingIcon;
@@ -480,75 +474,6 @@ constexpr auto TGitRegPath(const wchar_t (&valName)[LEN2]) {
 	result.back() = L'\0';
 
 	return CString{ result.data(), static_cast<int>(result.size()) };
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-
-using cert_t = std::vector<char>;
-cert_t last_accepted_cert{};
-
-constexpr boolean cert_t_cmp(const git_cert_x509* cert) {
-	const std::span received{ static_cast<const char*>(cert->data), cert->len };
-	return std::ranges::equal(last_accepted_cert, received);
-}
-
-constexpr void cert_t_set(const git_cert_x509* cert) {
-	last_accepted_cert.assign(static_cast<const char*>(cert->data), static_cast<const char*>(cert->data) + cert->len);
-}
-
-int Git2GetUserPassword(git_credential **out, const char *url, const char *username_from_url, unsigned int /*allowed_types*/, void * /*payload*/)
-{
-	CUserPassword dlg;
-	dlg.m_URL = CUnicodeUtils::GetUnicode<CString>(url);
-	if (username_from_url)
-		dlg.m_UserName = CUnicodeUtils::GetUnicode<CString>(username_from_url);
-
-	if (dlg.DoModal() == IDOK)
-		return git_credential_userpass_plaintext_new(out, CUnicodeUtils::GetUTF8<CStringA>(dlg.m_UserName), dlg.m_passwordA);
-
-	git_error_set_str(git_error_t::GIT_ERROR_NONE, "User cancelled.");
-	return git_error_code::GIT_EUSER;
-}
-
-int Git2CertificateCheck(git_cert* base_cert, int /*valid*/, const char* host, void* /*payload*/)
-{
-	if (base_cert->cert_type == git_cert_t::GIT_CERT_X509)
-	{
-		auto cert = reinterpret_cast<git_cert_x509*>(base_cert);
-
-		if (cert_t_cmp(cert))
-			return 0;
-
-		PCCERT_CONTEXT pServerCert = CertCreateCertificateContext(X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, static_cast<BYTE*>(cert->data), static_cast<DWORD>(cert->len));
-		SCOPE_EXIT { CertFreeCertificateContext(pServerCert); };
-
-		DWORD verificationError = VerifyServerCertificate(pServerCert, CUnicodeUtils::GetUnicode<CString>(host).GetBuffer(), 0);
-		if (!verificationError)
-		{
-			cert_t_set(cert);
-			return 0;
-		}
-
-		CString servernameInCert;
-		CertGetNameString(pServerCert, CERT_NAME_SIMPLE_DISPLAY_TYPE, 0, nullptr, CStrBuf(servernameInCert, 128), 128);
-
-		CString issuer;
-		CertGetNameString(pServerCert, CERT_NAME_SIMPLE_DISPLAY_TYPE, CERT_NAME_ISSUER_FLAG, nullptr, CStrBuf(issuer, 128), 128);
-
-		CCheckCertificateDlg dlg;
-		dlg.cert = cert;
-		dlg.m_sCertificateCN = servernameInCert;
-		dlg.m_sCertificateIssuer = issuer;
-		dlg.m_sHostname = CUnicodeUtils::GetUnicode<CString>(host);
-		dlg.m_sError = wil::CFormatMessageWrapper(verificationError).c_str();
-		if (dlg.DoModal() == IDOK)
-		{
-			cert_t_set(cert);
-			return 0;
-		}
-	}
-	return git_error_code::GIT_ECERTIFICATE;
 }
 
 
