@@ -18,8 +18,7 @@ import HintCtrl;
 import MenuButton;
 import TGitMessageBox;
 import TortoiseProc;
-import ResizableStandAloneDialog;
-import StandaloneDlgTypes;
+import StandAloneDlg;
 
 
 // CCommitIsOnRefsDlg dialog

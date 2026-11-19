@@ -38,7 +38,7 @@ import TortoiseProc.MassiveGitTask;
 import tgit.Hooks;
 import DPIAware;
 import TGitCache.CacheInterface;
-import ResizableStandAloneDialog;
+import StandAloneDlg;
 
 using namespace libgit2;
 using namespace MassiveGitTask;

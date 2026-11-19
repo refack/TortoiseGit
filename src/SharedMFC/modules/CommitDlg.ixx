@@ -19,7 +19,7 @@ import ProgressDlg;
 import TortoiseProc.MassiveGitTask;
 import DPIAware;
 import tgit.Hooks;
-import ResizableStandAloneDialog;
+import StandAloneDlg;
 
 
 

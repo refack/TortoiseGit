@@ -8,6 +8,7 @@
 export module FindDlg;
 
 import std;
+import git_h;		// g_Git (the ref list)
 import StandAloneDlg;
 import Registry;
 import ThemeAPI;

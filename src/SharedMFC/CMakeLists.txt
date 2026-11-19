@@ -118,11 +118,9 @@ target_sources(SharedMFC
         modules/ProjectProperties.ixx
         modules/RefLoglist.ixx
         modules/ResizableColumnsListCtrl.ixx
-        modules/ResizableStandAloneDialog.ixx
         modules/SciEdit.ixx
         modules/SettingGitCredential.ixx
         modules/StandAloneDlg.ixx
-        modules/StandaloneDlgTypes.ixx
         modules/SyncDlg.ixx
         modules/SysProgressDlg.ixx
         modules/ThemeControls.ixx

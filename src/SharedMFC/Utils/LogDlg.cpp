@@ -24,7 +24,6 @@ import invarients;
 import lanes;
 import TortoiseProc;
 import AppUtils.Workflow;	// CAppUtils::EditNote
-import ResizableStandAloneDialog;
 import GitLogList;
 import GitStatusListCtrl;
 import LogDlgFileFilter;
