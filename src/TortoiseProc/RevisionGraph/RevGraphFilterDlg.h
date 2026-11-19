@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2003-2006 - Stefan Kueng
 // Copyright (C) 2012, 2014-2016, 2020, 2023, 2026 - TortoiseGit
@@ -19,6 +19,7 @@
 //
 #pragma once
 #include "../../SharedMFC/ACEdir/ACEdit.h"
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 /**
  * \ingroup TortoiseProc

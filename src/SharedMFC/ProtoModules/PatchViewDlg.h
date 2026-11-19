@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2008-2011, 2014-2017, 2019-2020, 2023 - TortoiseGit
 
@@ -20,6 +20,7 @@
 #include "FindBar.h"
 #include "StagingOperations.h"
 #include "Utils/EnableStagingTypes.h"
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 class IHasPatchView
 {

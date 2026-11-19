@@ -22,6 +22,7 @@
 #include "FirstStartWizardGit.h"
 #include "FirstStartWizardUser.h"
 #include "FirstStartWizardAuthentication.h"
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 
 

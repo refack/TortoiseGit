@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2008-2013, 2015-2017, 2021-2023, 2025 - TortoiseGit
 
@@ -19,6 +19,7 @@
 #pragma once
 
 #include "Utils/ChooseVersion.h"
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 // CCreateBranchTagDlg dialog
 

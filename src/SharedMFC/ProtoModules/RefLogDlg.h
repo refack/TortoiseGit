@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2009-2013, 2016-2019, 2023 - TortoiseGit
 
@@ -19,6 +19,7 @@
 
 #pragma once
 #include "Utils/HistoryCombo.h"
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 
 class CRefLogDlg : public CResizableStandAloneDialog

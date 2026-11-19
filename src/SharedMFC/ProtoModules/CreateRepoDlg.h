@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2010-2011, 2013, 2015, 2023 - TortoiseGit
 
@@ -18,6 +18,7 @@
 
 #pragma once
 #include "Resources/resource.h"
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 // CCreateRepoDlg dialog
 

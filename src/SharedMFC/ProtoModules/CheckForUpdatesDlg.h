@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2012-2014, 2016-2017, 2020, 2023-2024 - TortoiseGit
 // Copyright (C) 2003-2008 - Stefan Kueng
@@ -25,6 +25,7 @@
 #include "Resources/resource.h"
 import MenuButton;
 import UpdateDownloader;
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 /**
  * \ingroup TortoiseProc

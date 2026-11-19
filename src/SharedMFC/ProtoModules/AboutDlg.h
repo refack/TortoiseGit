@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2023, 2025 - TortoiseGit
 // Copyright (C) 2003-2006 - Stefan Kueng
@@ -22,6 +22,7 @@
 #include "MiscUI/WaterEffect.h"
 #include "Utils/DIB.h"
 #include "HyperLink.h"
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 #define ID_EFFECTTIMER 1111
 #define ID_DROPTIMER 1112

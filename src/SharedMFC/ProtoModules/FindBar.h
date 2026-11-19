@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2015-2016, 2020, 2023, 2026 - TortoiseGit
 
@@ -18,6 +18,7 @@
 //
 #pragma once
 import RIAA;
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 class CFindBar : public CStandAloneDialog
 {

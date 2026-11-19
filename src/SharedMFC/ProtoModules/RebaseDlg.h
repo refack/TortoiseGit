@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2008-2023, 2025-2026 - TortoiseGit
 
@@ -20,6 +20,7 @@
 #pragma once
 #include "MiscUI/SplitterControl.h"
 #include "Utils/HistoryCombo.h"
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 // CRebaseDlg dialog
 #define IDC_REBASE_TAB 0x1000000

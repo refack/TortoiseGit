@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2022-2026 - TortoiseGit
 
@@ -22,6 +22,7 @@
 import git_h;
 import GitHash;
 import ResizableColumnsListCtrl;
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 
 

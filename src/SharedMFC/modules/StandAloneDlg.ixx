@@ -544,6 +544,17 @@ using ::CommonDialogFunctions;
 // re-exported so StandAloneDlg::TaskBarButtonCreated keeps resolving for importers.
 using ::TaskBarButtonCreated;
 
+// The other bases defined at global scope above, re-exported so that every dialog base
+// is spelled StandAloneDlg::X as well as X - importers use both (BrowseRefsDlg, SyncDlg,
+// HistoryDlg, FileDiffDlg, FirstStartWizard.h). Using-declarations, not a move into the
+// namespace: ::X and StandAloneDlg::X stay one entity, so no textual forward declaration
+// of ::X anywhere can turn into an ambiguity.
+using ::CGestureEnabledControlTmpl;
+using ::CStandAloneDialogTmpl;
+using ::CResizableStandAloneDialog;
+using ::DIALOG_BLOCKHORIZONTAL;
+using ::DIALOG_BLOCKVERTICAL;
+
 
 
 

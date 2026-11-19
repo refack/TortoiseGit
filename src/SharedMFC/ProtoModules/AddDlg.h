@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2011, 2013, 2016, 2017, 2023 - TortoiseGit
 // Copyright (C) 2003-2007 - TortoiseSVN
@@ -23,6 +23,7 @@
 
 import GitStatusListCtrl;
 import TGitPath;
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 
 /**

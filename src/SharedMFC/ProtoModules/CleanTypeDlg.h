@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2008-2017, 2023 - TortoiseGit
 
@@ -20,6 +20,7 @@
 #include "Resources/resource.h"
 import Registry;
 import TGitPath;
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 // CCleanTypeDlg dialog
 

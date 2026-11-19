@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2014, 2016-2017, 2023 - TortoiseGit
 // Copyright (C) 2011 - TortoiseSVN
@@ -19,6 +19,7 @@
 //
 #pragma once
 #include "MiscUI/RegexEdit.h"
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 // CBugtraqRegexTestDlg dialog
 

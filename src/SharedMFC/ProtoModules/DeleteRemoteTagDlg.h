@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2012, 2017, 2020, 2023 - TortoiseGit
 
@@ -20,6 +20,7 @@
 #pragma once
 
 #include "HorizontalResizableStandAloneDialog.h"
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 
 

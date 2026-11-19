@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2009-2011, 2017, 2019-2020, 2023, 2026 - TortoiseGit
 
@@ -21,6 +21,7 @@
 import TGitPath;
 import Registry;
 import GitHash;
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 // CDeleteConflictDlg dialog
 
