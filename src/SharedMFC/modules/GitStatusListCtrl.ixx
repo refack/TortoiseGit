@@ -29,6 +29,7 @@ import BrowseFolder;
 import AppUtils.Launch;
 import AppUtils.Window;
 import AppUtils.WorkingTree;
+import AppUtils.Conflicts;	// GetConflictTitles, for the resolve menu's labels
 import TortoiseProc;
 import ConfigureGitExe;
 import TGitDataObject;

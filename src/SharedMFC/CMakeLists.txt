@@ -80,6 +80,7 @@ target_sources(SharedMFC
         BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/modules"
     FILES
         modules/AppHelp.ixx
+        modules/AppUtils.Conflicts.ixx		# GetConflictTitles: repository state, no UI; below the controls
         modules/AppUtils.Launch.ixx
         modules/AppUtils.Window.ixx
         modules/AppUtils.Workflow.ixx

@@ -16,13 +16,7 @@
 // along with this program; if not, write to the Free Software Foundation,
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
-import GitProgressList;
-enum class ResolveWith
-{
-	Current,
-	Mine,
-	Theirs,
-};
+import GitProgressList;	// ProgressCommand; and, re-exported, ProgressTypes' ResolveWith
 
 class ResolveProgressCommand : public ProgressCommand
 {

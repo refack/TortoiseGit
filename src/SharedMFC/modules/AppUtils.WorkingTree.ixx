@@ -16,6 +16,7 @@ import TortoiseProc;
 import AppUtils.Launch;
 import TGitMessageBox;
 import Registry;
+import AppUtils.Conflicts;	// GetConflictTitles, for ConflictEdit's merge-tool titles
 
 /**
  * \ingroup TortoiseProc
@@ -211,62 +212,7 @@ void DescribeConflictFile(const bool mode, const bool base,CString &descript)
 	descript.LoadString(IDS_PROC_CREATED);
 }
 
-void GetConflictTitles(CString* baseText, CString& mineText, CString& theirsText, const bool rebaseActive)
-{
-	if (baseText)
-		baseText->LoadString(IDS_PROC_DIFF_BASE);
-	static bool guessBranch = (CRegDWORD(L"Software\\TortoiseGit\\ConflictDontGuessBranchNames", FALSE) == FALSE);
-	if (rebaseActive)
-	{
-		CString adminDir;
-		if (const auto adminDirMaybe = GitAdminDir::GetAdminDirPath(GitCall::m_CurrentDirStorage.native()))
-			adminDir = adminDirMaybe->path.c_str();
-		mineText = L"Branch being rebased onto";
-		if (!StringUtils::ReadStringFromTextFile(adminDir + L"tgitrebase.active\\onto", mineText))
-		{
-			if (CGitHash hash; guessBranch && !g_Git.GetHash(hash, L"rebase-apply/onto"))
-			{
-				if (g_Git.GuessRefForHash(mineText, hash) == 0)
-					mineText.AppendFormat(L", %s", (hash.ToString(TGitH::CGit::GetShortHASHLength())).c_str());
-			}
-		}
-		theirsText = L"Branch being rebased";
-		if (!StringUtils::ReadStringFromTextFile(adminDir + L"tgitrebase.active\\head-name", theirsText))
-		{
-			if (StringUtils::ReadStringFromTextFile(adminDir + L"rebase-apply/head-name", theirsText))
-				theirsText = TGitH::StripRefName(theirsText);
-		}
-		return;
-	}
-
-	constexpr struct {
-		const wchar_t*	headref;
-		bool			guessRef;
-		UINT			theirstext;
-	} infotexts[] = {
-		{ .headref = L"MERGE_HEAD", .guessRef = true, .theirstext = IDS_CONFLICT_INFOTEXT },
-		{ .headref = L"CHERRY_PICK_HEAD", .guessRef = false, .theirstext = IDS_CONFLICT_INFOTEXT },
-		{ .headref = L"REVERT_HEAD", .guessRef = false, .theirstext = IDS_CONFLICT_REVERT },
-	};
-	mineText = L"HEAD";
-	theirsText.LoadString(IDS_CONFLICT_REFTOBEMERGED);
-	for (const auto& [headref, guessRef, theirstext] : infotexts) {
-		CGitHash hash;
-		if (!g_Git.GetHash(hash, headref))
-		{
-			CString guessedRef;
-			if (!guessBranch || !guessRef)
-				guessedRef = (hash.ToString(TGitH::CGit::GetShortHASHLength())).c_str();
-			else
-			{
-				if (g_Git.GuessRefForHash(guessedRef, hash) == 0)
-					guessedRef.AppendFormat(L", %s", (hash.ToString(TGitH::CGit::GetShortHASHLength())).c_str());
-			}
-			theirsText.FormatMessage(theirstext, headref, guessedRef);
-			break;
-		}
-	}
-}
+// GetConflictTitles lives in AppUtils.Conflicts: it reads repository state and opens nothing.
 
 bool ConflictEdit(HWND hWnd, CTGitPath& path, bool bAlternativeTool = false, bool isRebase = false, HWND resolveMsgHwnd = nullptr)
 {

@@ -55,6 +55,15 @@ public:
 	PostCmdAction	action;
 };
 
+/// Which side a resolve takes. Here rather than beside ResolveProgressCommand, because
+/// GitStatusListCtrl names it in the actions it hands up and must not include a command.
+export enum class ResolveWith
+{
+	Current,
+	Mine,
+	Theirs,
+};
+
 export using PostCmdList = std::vector<PostCmd>;
 export using PostCmdCallback = std::function<void(DWORD status, PostCmdList&)>;
 export using PostExecCallback = std::function<void(HWND hWnd, DWORD& exitCode, CString& extraMsg)>;
