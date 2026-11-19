@@ -1,7 +1,9 @@
 module;
 #include "stdafx.h"
 
-#include "ProtoModules/RebaseDlg.h"
+// No dialogs here: cherry-pick, rebase-onto, combine-commits and show-branches are handed
+// up through ILogListActions (LogListActions::Default). RebaseDlg.h used to be included here,
+// while RebaseDlg contains a CGitLogList - a cycle this module could never compile.
 #include "ProtoModules/GitDiff.h"
 
 
@@ -9,7 +11,6 @@ export module GitLogList;
 import tgit;
 import GitLogListBase;
 import LogDataVector;
-import Dialogs.CommitIsOnRefsDlg;
 
 export class CGitLogList : public CGitLogListBase {
 	DECLARE_DYNAMIC(CGitLogList)
@@ -656,37 +657,30 @@ void CGitLogList::ContextMenuAction(int cmd, int FirstSelect, int LastSelect, CM
 				throw std::exception(CUnicodeUtils::GetUTF8<CStringA>(CString(MAKEINTRESOURCE(IDS_PROC_COMBINE_ERRORSTEP2)) + L"\r\n\r\n" + out));
 			}
 
-			CCommitDlg dlg;
+			Expects(m_pActions);	// offered only with one (ILogListActions)
+			CString message;
 			for (int i = FirstSelect; i <= LastSelect; ++i) {
 				GitRev* pRev = m_arShownList.SafeGetAt(i);
-				dlg.m_sLogMessage += pRev->GetSubject() + L'\n' + pRev->GetBody();
-				dlg.m_sLogMessage += L'\n';
+				message += pRev->GetSubject() + L'\n' + pRev->GetBody();
+				message += L'\n';
 			}
-			dlg.m_bWholeProject = true;
-			dlg.m_bSelectFilesForCommit = true;
-			dlg.m_bForceCommitAmend = true;
-			dlg.m_bCommitAmend = TRUE;
+			CTime time;
 			const int squashDate = CRegDWORD(L"Software\\TortoiseGit\\SquashDate", 0);
 			if (squashDate == 1)
-				dlg.SetTime(m_arShownList.SafeGetAt(FirstSelect)->GetAuthorDate());
+				time = m_arShownList.SafeGetAt(FirstSelect)->GetAuthorDate();
 			else if (squashDate == 2)
-				dlg.SetTime(CTime::GetCurrentTime());
+				time = CTime::GetCurrentTime();
 			else
-				dlg.SetTime(m_arShownList.SafeGetAt(LastSelect)->GetAuthorDate());
-			CTGitPathList gpl;
-			gpl.AddPath(CTGitPath(GitCall::m_CurrentDirStorage.native()));
-			dlg.m_pathList = gpl;
+				time = m_arShownList.SafeGetAt(LastSelect)->GetAuthorDate();
+			bool amendDiffToLastCommit = false;
 			if (lastRevision.ParentsCount() != 1) {
 				MessageBox(L"The following commit dialog can only show changes of oldest commit if it has exactly one parent. This is not the case right now.",
 				           L"TortoiseGit",
 				           MB_OK | MB_ICONINFORMATION);
-				dlg.m_bAmendDiffToLastCommit = TRUE;
-			} else
-				dlg.m_bAmendDiffToLastCommit = FALSE;
-			dlg.m_bNoPostActions = true;
-			dlg.m_AmendStr = dlg.m_sLogMessage;
+				amendDiffToLastCommit = true;
+			}
 
-			if (dlg.DoModal() == IDOK) {
+			if (m_pActions->CommitCombined(message, time, amendDiffToLastCommit)) {
 				if (pFirstEntry->m_CommitHash != headhash) {
 					if (CherryPickFrom(CString((pFirstEntry->m_CommitHash.ToString()).c_str()), CString((headhash.ToString()).c_str()))) {
 						CString msg;
@@ -712,19 +706,15 @@ void CGitLogList::ContextMenuAction(int cmd, int FirstSelect, int LastSelect, CM
 			CMessageBox::Show(GetParentHWND(), IDS_PROC_LOG_ONLYONCE, IDS_APPNAME, MB_ICONEXCLAMATION);
 			break;
 		}
-		CRebaseDlg dlg;
-		dlg.m_IsCherryPick = TRUE;
-		dlg.m_Upstream = this->m_CurrentBranch;
+		Expects(m_pActions);	// offered only with one (ILogListActions)
+		// copied before the async diff thread stops, as the rebase dialog's list used to be filled
+		std::vector<GitRevLoglist> revs;
 		POSITION pos2 = GetFirstSelectedItemPosition();
-		while (pos2) {
-			const int indexNext2 = GetNextSelectedItem(pos2);
-			dlg.m_CommitList.m_logEntries.push_back(m_arShownList.SafeGetAt(indexNext2)->m_CommitHash);
-			dlg.m_CommitList.m_LogCache.m_HashMap[m_arShownList.SafeGetAt(indexNext2)->m_CommitHash] = *m_arShownList.SafeGetAt(indexNext2);
-			dlg.m_CommitList.m_logEntries.GetGitRevAt(dlg.m_CommitList.m_logEntries.size() - 1).GetRebaseAction() |= LOGACTIONS_REBASE_PICK;
-		}
+		while (pos2)
+			revs.push_back(*m_arShownList.SafeGetAt(GetNextSelectedItem(pos2)));
 
 		SafeTerminateAsyncDiffThread();
-		if (dlg.DoModal() == IDOK) {
+		if (m_pActions->CherryPick(this->m_CurrentBranch, revs)) {
 			Refresh();
 		} else
 			StartAsyncDiffThread();
@@ -735,20 +725,20 @@ void CGitLogList::ContextMenuAction(int cmd, int FirstSelect, int LastSelect, CM
 			CMessageBox::Show(GetParentHWND(), IDS_PROC_LOG_ONLYONCE, IDS_APPNAME, MB_ICONEXCLAMATION);
 			break;
 		}
-		CRebaseDlg dlg;
-		dlg.m_Upstream = (pSelLogEntry->m_CommitHash.ToString()).c_str();
+		Expects(m_pActions);	// offered only with one (ILogListActions)
+		CString upstream = (pSelLogEntry->m_CommitHash.ToString()).c_str();
 		// try to guess a branch, optimally a local branch
 		if (auto refList = hashMap.find(pSelLogEntry->m_CommitHash); refList != hashMap.cend()) {
 			if (!refList->second.empty())
-				dlg.m_Upstream = refList->second.front().c_str();
+				upstream = refList->second.front().c_str();
 			for (const auto& ref : refList->second) {
-				if (TGitH::GetShortName(ref.c_str(), dlg.m_Upstream, L"refs/heads/"))
+				if (TGitH::GetShortName(ref.c_str(), upstream, L"refs/heads/"))
 					break;
 			}
 		}
 
 		SafeTerminateAsyncDiffThread();
-		if (dlg.DoModal() == IDOK) {
+		if (m_pActions->RebaseOnto(upstream)) {
 			Refresh();
 		} else
 			StartAsyncDiffThread();
@@ -959,10 +949,8 @@ void CGitLogList::ContextMenuAction(int cmd, int FirstSelect, int LastSelect, CM
 	}
 	break;
 	case ID_SHOWBRANCHES: {
-		auto dlg = new CCommitIsOnRefsDlg(this);
-		dlg->m_Rev = (pSelLogEntry->m_CommitHash.ToString()).c_str();
-		dlg->Create(this);
-		// pointer won't leak as it is destroyed within PostNcDestroy()
+		Expects(m_pActions);	// offered only with one (ILogListActions)
+		m_pActions->ShowRefsContaining(this, CString((pSelLogEntry->m_CommitHash.ToString()).c_str()));
 	}
 	break;
 	case ID_DELETE: {

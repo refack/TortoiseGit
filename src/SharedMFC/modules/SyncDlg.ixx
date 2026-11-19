@@ -21,6 +21,7 @@ import ProgressDlg;
 import ProjectProperties;
 import StandAloneDlg;
 import StatusListActions;	// the stock IStatusListActions for the conflict list
+import LogListActions;		// the stock ILogListActions for the in/out log lists
 import SysProgressDlg;
 import TGitMessageBox;
 import TortoiseProc;
@@ -1045,6 +1046,7 @@ BOOL CSyncDlg::OnInitDialog()
 
 	m_InLogList.m_ColumnRegKey = L"SyncIn";
 	m_InLogList.InsertGitColumn();
+	m_InLogList.SetActions(&LogListActions::Default);	// cherry-pick/rebase/combine/show-branches: ILogListActions
 
 	//----------- Create In Change file list -----------
 	dwStyle = LVS_REPORT | LVS_SHOWSELALWAYS | LVS_ALIGNLEFT | WS_BORDER | WS_TABSTOP | WS_CHILD | WS_VISIBLE;
@@ -1094,6 +1096,7 @@ BOOL CSyncDlg::OnInitDialog()
 
 	m_OutLogList.m_ColumnRegKey = L"SyncOut";
 	m_OutLogList.InsertGitColumn();
+	m_OutLogList.SetActions(&LogListActions::Default);	// cherry-pick/rebase/combine/show-branches: ILogListActions
 
 	//------------- Create Change File List Control ----------------
 

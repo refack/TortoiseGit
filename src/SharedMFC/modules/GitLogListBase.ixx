@@ -89,6 +89,35 @@ std::vector<CHARRANGE> SubjectMatchRanges(const CFilterHelper& filter, const CSt
 }
 
 
+/**
+ * What the log list asks its owner for when a context-menu command opens a dialog
+ * above the controls: the rebase dialog (cherry-pick, rebase onto a commit), the
+ * commit dialog (combine commits) and the which-refs-contain-this-commit dialog. The
+ * list keeps the menu, the selection, the git work around the dialog, and
+ * the async-diff thread; it hands up only the call that opens the window - so neither
+ * this module nor GitLogList includes a dialog. That also removed a cycle: RebaseDlg
+ * contains a CGitLogList, and GitLogList's GMF included RebaseDlg.h.
+ *
+ * An owner passes one with SetActions(); LogListActions::Default (module
+ * LogListActions, above the dialogs) is the stock implementation. Without one these
+ * items are not offered.
+ */
+class ILogListActions {
+public:
+	virtual ~ILogListActions() = default;
+
+	/// Cherry-picks revs onto upstream, in the rebase dialog. \return whether it completed (IDOK).
+	virtual bool CherryPick(const CString& upstream, std::span<const GitRevLoglist> revs) = 0;
+	/// Rebases the current branch onto upstream, in the rebase dialog. \return whether it completed (IDOK).
+	virtual bool RebaseOnto(const CString& upstream) = 0;
+	/// Shows the refs that contain rev, in a modeless dialog owned by parent.
+	virtual void ShowRefsContaining(CWnd* parent, const CString& rev) = 0;
+	/// The commit dialog for combine-commits: an amend of the whole project with message
+	/// prefilled and the author time set, no post actions. \return whether committed (IDOK).
+	virtual bool CommitCombined(const CString& message, const CTime& time, bool amendDiffToLastCommit) = 0;
+};
+
+
 class CGitLogListBase : public CHintCtrl<CResizableColumnsListCtrl<CListCtrl>>, public IAsyncDiffCB {
 public:
 	DECLARE_DYNAMIC(CGitLogListBase)
@@ -146,6 +175,15 @@ public:
 public:
 	bool m_bIsCherryPick = false;
 	unsigned __int64 m_ContextMenuMask = UINT64_MAX;
+
+	/// The owner's handler for the commands that open a dialog (see ILogListActions).
+	/// Not owned: it must outlive the control.
+	void SetActions(ILogListActions* actions) { m_pActions = actions; }
+
+protected:
+	ILogListActions* m_pActions = nullptr;
+
+public:
 
 	bool m_hasWC = true;
 	bool m_bShowWC = false;
@@ -2611,7 +2649,7 @@ void CGitLogListBase::OnContextMenu(CWnd* pWnd, CPoint point) {
 				str.Format(IDS_REBASE_THIS_FORMAT, g_Git.GetCurrentBranch());
 
 				if (pSelLogEntry->m_CommitHash != headHash && m_hasWC && !isMergeActive && !isStash)
-					if (m_ContextMenuMask & GetContextMenuBit(ID_REBASE_TO_VERSION))
+					if (m_pActions && (m_ContextMenuMask & GetContextMenuBit(ID_REBASE_TO_VERSION)))	// ILogListActions::RebaseOnto
 						popup.AppendMenuIcon(ID_REBASE_TO_VERSION, str, IDI_REBASE);
 
 				if (m_ContextMenuMask & GetContextMenuBit(ID_EXPORT))
@@ -2705,7 +2743,7 @@ void CGitLogListBase::OnContextMenu(CWnd* pWnd, CPoint point) {
 		if (!pSelLogEntry->m_CommitHash.IsEmpty()) {
 			bool bAddSeparator = false;
 			if (selectedCount >= 2 && IsSelectionContinuous()) {
-				if (m_ContextMenuMask & GetContextMenuBit(ID_COMBINE_COMMIT) && m_hasWC &&
+				if (m_pActions && (m_ContextMenuMask & GetContextMenuBit(ID_COMBINE_COMMIT)) && m_hasWC &&	// ILogListActions::CommitCombined
 					!isMergeActive) {
 					const int headindex = this->GetHeadIndex();
 					if (headindex >= 0 && LastSelect >= headindex && FirstSelect >= headindex) {
@@ -2725,7 +2763,7 @@ void CGitLogListBase::OnContextMenu(CWnd* pWnd, CPoint point) {
 					}
 				}
 			}
-			if (m_ContextMenuMask & GetContextMenuBit(ID_CHERRY_PICK) &&
+			if (m_pActions && (m_ContextMenuMask & GetContextMenuBit(ID_CHERRY_PICK)) &&	// ILogListActions::CherryPick
 				!isHeadCommit && m_hasWC && !isMergeActive) {
 				if (selectedCount >= 2)
 					popup.AppendMenuIcon(ID_CHERRY_PICK, IDS_CHERRY_PICK_VERSIONS, IDI_CHERRYPICK);
@@ -2871,7 +2909,7 @@ void CGitLogListBase::OnContextMenu(CWnd* pWnd, CPoint point) {
 		if (m_ContextMenuMask & GetContextMenuBit(ID_FINDENTRY))
 			popup.AppendMenuIcon(ID_FINDENTRY, IDS_LOG_POPUP_FIND, IDI_FILTEREDIT);
 
-		if (selectedCount == 1 && (m_ContextMenuMask & GetContextMenuBit(ID_SHOWBRANCHES)) && !pSelLogEntry->m_CommitHash.IsEmpty())
+		if (selectedCount == 1 && m_pActions && (m_ContextMenuMask & GetContextMenuBit(ID_SHOWBRANCHES)) && !pSelLogEntry->m_CommitHash.IsEmpty())	// ILogListActions::ShowRefsContaining
 			popup.AppendMenuIcon(ID_SHOWBRANCHES, IDS_LOG_POPUP_SHOWBRANCHES, IDI_SHOWBRANCHES);
 
 		const int cmd = popup.TrackPopupMenu(TPM_RETURNCMD | TPM_LEFTALIGN | TPM_NONOTIFY, point.x, point.y, this);

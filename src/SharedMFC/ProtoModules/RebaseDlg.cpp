@@ -40,6 +40,7 @@ import DPIAware;
 import TGitCache.CacheInterface;
 import StandAloneDlg;
 import StatusListActions;	// the stock IStatusListActions for the status list
+import LogListActions;		// the stock ILogListActions for the commit list
 
 using namespace libgit2;
 using namespace MassiveGitTask;
@@ -342,6 +343,7 @@ BOOL CRebaseDlg::OnInitDialog()
 										m_CommitList.GetContextMenuBit(CGitLogListBase::ID_REVERTTOREV)|
 										m_CommitList.GetContextMenuBit(CGitLogListBase::ID_COMBINE_COMMIT)|
 										m_CommitList.GetContextMenuBit(CGitLogListBase::ID_TOGGLE_ROLLUP));
+	m_CommitList.SetActions(&LogListActions::Default);	// show-branches (cherry-pick, rebase-to and combine are masked out above)
 
 	if(m_CommitList.m_IsOldFirst)
 		this->m_CurrentRebaseIndex = -1;

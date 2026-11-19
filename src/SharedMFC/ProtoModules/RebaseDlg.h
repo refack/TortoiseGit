@@ -21,6 +21,11 @@
 #include "MiscUI/SplitterControl.h"
 #include "Utils/HistoryCombo.h"
 import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
+import tgit;				// CGitHash
+import GitLogList;			// m_CommitList
+import GitStatusListCtrl;	// m_FileListCtrl
+import SciEdit;				// m_wndOutputRebase, m_LogMessageCtrl
+import MenuButton;			// m_PostButton, m_SplitAllOptions
 
 // CRebaseDlg dialog
 #define IDC_REBASE_TAB 0x1000000

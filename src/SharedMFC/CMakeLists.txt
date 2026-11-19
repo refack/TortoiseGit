@@ -112,6 +112,7 @@ target_sources(SharedMFC
         modules/IconMenu.ixx
         modules/ItemIDList.ixx		# TortoiseShell's PIDL helper
         modules/LogDlgFileFilter.ixx
+        modules/LogListActions.ixx		# what GitLogList hands up: rebase, commit and which-refs dialogs
         modules/MassiveGitTask.ixx
         modules/MenuButton.ixx
         modules/MenuInfo.ixx		# module MenuItem: TortoiseShell's context menu table; TortoiseProc's settings pages read it

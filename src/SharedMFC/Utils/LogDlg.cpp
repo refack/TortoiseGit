@@ -27,6 +27,7 @@ import AppUtils.Workflow;	// CAppUtils::EditNote
 import GitLogList;
 import GitStatusListCtrl;
 import StatusListActions;	// the stock IStatusListActions for the status list
+import LogListActions;		// the stock ILogListActions for the log list
 import LogDlgFileFilter;
 
 using namespace tgit;
@@ -568,6 +569,7 @@ BOOL CLogDlg::OnInitDialog()
 
 	m_ChangedFileListCtrl.Init(GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL, L"LogDlg", (GITSLC_POPALL ^ (GITSLC_POPRESTORE | GITSLC_POPCHANGELISTS)), false, m_LogList.m_hasWC, GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL);
 	m_ChangedFileListCtrl.SetActions(&StatusListActions::Default);	// Add/Revert/Resolve/Ignore/... open dialogs: IStatusListActions
+	m_LogList.SetActions(&LogListActions::Default);	// cherry-pick/rebase/combine/show-branches open dialogs: ILogListActions
 	m_ChangedFileListCtrl.SetHideTooManyItems(true);
 
 	GetDlgItem(IDC_LOGLIST)->UpdateData(FALSE);
