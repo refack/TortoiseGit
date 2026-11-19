@@ -11,7 +11,7 @@ module;
 /// SetActions(&LogListActions::Default).
 export module LogListActions;
 import tgit;
-import GitLogList;					// ILogListActions; CGitLogListBase's rebase flags
+import GitLogList;					// ILogListActions, CGitLogList (its rebase flags), GitRevLoglist
 import CommitDlg;					// combine-commits
 import Dialogs.CommitIsOnRefsDlg;	// show branches
 
@@ -25,7 +25,7 @@ public:
 		for (const auto& rev : revs) {
 			dlg.m_CommitList.m_logEntries.push_back(rev.m_CommitHash);
 			dlg.m_CommitList.m_LogCache.m_HashMap[rev.m_CommitHash] = rev;
-			dlg.m_CommitList.m_logEntries.GetGitRevAt(dlg.m_CommitList.m_logEntries.size() - 1).GetRebaseAction() |= CGitLogListBase::LOGACTIONS_REBASE_PICK;
+			dlg.m_CommitList.m_logEntries.GetGitRevAt(dlg.m_CommitList.m_logEntries.size() - 1).GetRebaseAction() |= CGitLogList::LOGACTIONS_REBASE_PICK;
 		}
 		return dlg.DoModal() == IDOK;
 	}

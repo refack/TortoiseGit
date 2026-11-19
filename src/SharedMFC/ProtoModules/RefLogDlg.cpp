@@ -30,6 +30,7 @@ import AppUtils.Window;
 import TGitMessageBox;
 import GitRev;
 import GitRevLoglist;
+import LogListActions;	// the stock ILogListActions for the reflog list
 
 // CRefLogDlg dialog
 
@@ -94,6 +95,7 @@ BOOL CRefLogDlg::OnInitDialog()
 	m_RefList.m_hasWC = !GitAdminDir::IsBareRepo(GitCall::m_CurrentDirStorage);
 
 	this->m_RefList.InsertRefLogColumn();
+	m_RefList.SetActions(&LogListActions::Default);	// CRefLogList is a CGitLogList: cherry-pick/rebase/combine/show-branches
 
 	Refresh();
 

@@ -11,6 +11,37 @@ export module GitLogList;
 import tgit;
 import GitLogListBase;
 import LogDataVector;
+export import GitRevLoglist;	// GitRevLoglist: part of ILogListActions
+
+
+/**
+ * What the log list asks its owner for when a context-menu command opens a dialog
+ * above the controls: the rebase dialog (cherry-pick, rebase onto a commit), the
+ * commit dialog (combine commits) and the which-refs-contain-this-commit dialog. The
+ * list keeps the menu, the selection, the git work around the dialogs and the
+ * async-diff thread; it hands up only the call that opens the window - so this module
+ * includes no dialog. That also removed a cycle: RebaseDlg contains a CGitLogList,
+ * and this module's GMF included RebaseDlg.h.
+ *
+ * An owner passes one with CGitLogList::SetActions(); LogListActions::Default (module
+ * LogListActions, above the dialogs) is the stock implementation. Without one these
+ * items are not offered (CGitLogList::OffersCommand).
+ */
+export class ILogListActions {
+public:
+	virtual ~ILogListActions() = default;
+
+	/// Cherry-picks revs onto upstream, in the rebase dialog. \return whether it completed (IDOK).
+	virtual bool CherryPick(const CString& upstream, std::span<const GitRevLoglist> revs) = 0;
+	/// Rebases the current branch onto upstream, in the rebase dialog. \return whether it completed (IDOK).
+	virtual bool RebaseOnto(const CString& upstream) = 0;
+	/// Shows the refs that contain rev, in a modeless dialog owned by parent.
+	virtual void ShowRefsContaining(CWnd* parent, const CString& rev) = 0;
+	/// The commit dialog for combine-commits: an amend of the whole project with message
+	/// prefilled and the author time set, no post actions. \return whether committed (IDOK).
+	virtual bool CommitCombined(const CString& message, const CTime& time, bool amendDiffToLastCommit) = 0;
+};
+
 
 export class CGitLogList : public CGitLogListBase {
 	DECLARE_DYNAMIC(CGitLogList)
@@ -20,14 +51,35 @@ public:
 	void SetSelectedRebaseAction(int action);
 	void SetUnselectedRebaseAction(int action);
 
+	/// The owner's handler for the commands that open a dialog (see ILogListActions).
+	/// Not owned: it must outlive the control.
+	void SetActions(ILogListActions* actions) { m_pActions = actions; }
+
 protected:
 	int CherryPickFrom(const CString& from, const CString& to);
 	int RevertSelectedCommits(int parent);
 	void ContextMenuAction(int cmd, int FirstSelect, int LastSelect, CMenu* menu, const MAP_HASH_NAME& hashMap) override;
+	bool OffersCommand(int cmd) const override;
+
+	ILogListActions* m_pActions = nullptr;
 };
 
 
 IMPLEMENT_DYNAMIC(CGitLogList, CHintCtrl<CListCtrl>)
+
+
+/// The commands handed up through ILogListActions are offered only with one.
+bool CGitLogList::OffersCommand(const int cmd) const {
+	switch (cmd) {
+	case ID_CHERRY_PICK:
+	case ID_REBASE_TO_VERSION:
+	case ID_COMBINE_COMMIT:
+	case ID_SHOWBRANCHES:
+		return m_pActions != nullptr;
+	default:
+		return true;
+	}
+}
 
 
 static bool GetFirstEntryStartingWith(const std::vector<std::wstring>& heystack, const CString& needle, CString& result) {
