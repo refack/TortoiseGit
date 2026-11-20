@@ -32,6 +32,8 @@ import ProjectProperties;	// m_ProjectProperties
 import MenuButton;			// m_ctrlOkButton
 import PathWatcher;			// m_pathwatcher
 import BugTraqProvider;		// CBugTraqAssociation(s); the module export-uses its namespace
+import SysProgressDlg;		// CSysProgressDlg
+import HistoryDlg;			// CHistoryDlg: pick a recent message
 
 
 
@@ -372,15 +374,15 @@ void CCommitDlg::DoDataExchange(CDataExchange* pDX)
 
 BEGIN_MESSAGE_MAP(CCommitDlg, CResizableStandAloneDialog)
 	ON_BN_CLICKED(IDC_SHOWUNVERSIONED, OnBnClickedShowunversioned)
-	ON_NOTIFY(SCN_UPDATEUI, IDC_LOGMESSAGE, OnScnUpdateUI)
+	ON_NOTIFY(Scintilla::Notification::UpdateUI, IDC_LOGMESSAGE, OnScnUpdateUI)
 //	ON_BN_CLICKED(IDC_HISTORY, OnBnClickedHistory)
 	ON_BN_CLICKED(IDC_BUGTRAQBUTTON, OnBnClickedBugtraqbutton)
 	ON_EN_CHANGE(IDC_LOGMESSAGE, OnEnChangeLogmessage)
-	ON_REGISTERED_MESSAGE(GitStatusListCtrl::GITSLNM_ITEMCOUNTCHANGED, OnGitStatusListCtrlItemCountChanged)
-	ON_REGISTERED_MESSAGE(GitStatusListCtrl::GITSLNM_NEEDSREFRESH, OnGitStatusListCtrlNeedsRefresh)
-	ON_REGISTERED_MESSAGE(GitStatusListCtrl::GITSLNM_ADDFILE, OnFileDropped)
-	ON_REGISTERED_MESSAGE(GitStatusListCtrl::GITSLNM_CHECKCHANGED, &CCommitDlg::OnGitStatusListCtrlCheckChanged)
-	ON_REGISTERED_MESSAGE(GitStatusListCtrl::GITSLNM_ITEMCHANGED, &CCommitDlg::OnGitStatusListCtrlItemChanged)
+	ON_REGISTERED_MESSAGE(CGitStatusListCtrl::GITSLNM_ITEMCOUNTCHANGED, OnGitStatusListCtrlItemCountChanged)
+	ON_REGISTERED_MESSAGE(CGitStatusListCtrl::GITSLNM_NEEDSREFRESH, OnGitStatusListCtrlNeedsRefresh)
+	ON_REGISTERED_MESSAGE(CGitStatusListCtrl::GITSLNM_ADDFILE, OnFileDropped)
+	ON_REGISTERED_MESSAGE(CGitStatusListCtrl::GITSLNM_CHECKCHANGED, &CCommitDlg::OnGitStatusListCtrlCheckChanged)
+	ON_REGISTERED_MESSAGE(CGitStatusListCtrl::GITSLNM_ITEMCHANGED, &CCommitDlg::OnGitStatusListCtrlItemChanged)
 
 	ON_REGISTERED_MESSAGE(CLinkControl::LK_LINKITEMCLICKED, &CCommitDlg::OnCheck)
 	ON_REGISTERED_MESSAGE(WM_AUTOLISTREADY, OnAutoListReady)
@@ -580,8 +582,8 @@ BOOL CCommitDlg::OnInitDialog()
 	if (!m_sLogMessage.IsEmpty())
 	{
 		m_cLogMessage.SetText(m_sLogMessage);
-		m_cLogMessage.Call(SCI_SETCURRENTPOS, 0);
-		m_cLogMessage.Call(SCI_SETSEL, 0, 0);
+		m_cLogMessage.Call(Scintilla::Message::SetCurrentPos, 0);
+		m_cLogMessage.Call(Scintilla::Message::SetSel, 0, 0);
 	}
 
 	GetWindowText(m_sWindowTitle);
@@ -3062,9 +3064,9 @@ void CCommitDlg::OnFocusFileList()
 
 void CCommitDlg::OnScnUpdateUI(NMHDR * /*pNMHDR*/, LRESULT *pResult)
 {
-	auto pos = m_cLogMessage.Call(SCI_GETCURRENTPOS);
-	auto line = static_cast<int>(m_cLogMessage.Call(SCI_LINEFROMPOSITION, pos));
-	auto column = static_cast<int>(m_cLogMessage.Call(SCI_GETCOLUMN, pos));
+	auto pos = m_cLogMessage.Call(Scintilla::Message::GetCurrentPos);
+	auto line = static_cast<int>(m_cLogMessage.Call(Scintilla::Message::LineFromPosition, pos));
+	auto column = static_cast<int>(m_cLogMessage.Call(Scintilla::Message::GetColumn, pos));
 
 	CString str;
 	str.Format(L"%d/%d", line + 1, column + 1);

@@ -918,7 +918,7 @@ private:
 
 
 
-class ScopedInDecrement {
+export class ScopedInDecrement {	// exported: CommitDlg blocks its item-changed handler with it
 public:
 	ScopedInDecrement(volatile LONG& counter) :
 		m_counter(counter) {
