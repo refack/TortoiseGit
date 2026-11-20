@@ -295,12 +295,3 @@ bool CMassiveGitTask::ExecuteWithNotify(CTGitPathList* pathList, volatile BOOL& 
 	m_NotifyCallbackAction = action;
 	return ExecuteCommands(cancel);
 }
-
-
-// Importers spell these both ways: bare (CommitDlg, RebaseDlg) and MassiveGitTask::X (the
-// ProgressCommands, SubmoduleCommand). A using-declaration keeps ::X and MassiveGitTask::X
-// one entity, so neither spelling is ambiguous (the StandAloneDlg pattern).
-export namespace MassiveGitTask {
-using ::CMassiveGitTaskBase;
-using ::CMassiveGitTask;
-}

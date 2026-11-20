@@ -42,8 +42,6 @@ import StandAloneDlg;
 import StatusListActions;	// the stock IStatusListActions for the status list
 import LogListActions;		// the stock ILogListActions for the commit list
 
-using namespace MassiveGitTask;
-
 
 // CRebaseDlg dialog
 

@@ -129,7 +129,7 @@ bool SubmoduleUpdateCommand::Execute()
 		// Otherwise, there is no need to specify any submodule.
 		std::vector<std::wstring> base = cmd;
 		base.emplace_back(L"--");
-		MassiveGitTask::CMassiveGitTask::ConvertToCmdList(base, submoduleUpdateDlg.m_PathList, progress.m_GitCmdList);
+		CMassiveGitTask::ConvertToCmdList(base, submoduleUpdateDlg.m_PathList, progress.m_GitCmdList);
 	}
 	else
 		progress.m_GitCmdList.push_back(cmd);

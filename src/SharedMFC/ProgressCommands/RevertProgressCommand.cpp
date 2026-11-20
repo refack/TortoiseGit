@@ -24,7 +24,6 @@ import CShellUpdater;		// AddPathsForUpdate
 import TortoiseProc;
 #include "RevertProgressCommand.h"
 import MassiveGitTask;
-using MassiveGitTask::CMassiveGitTask;
 import AppUtils.Launch;
 
 using Git_WC_Notify_Action = CGitProgressList::WC_File_NotificationData::Git_WC_Notify_Action;
