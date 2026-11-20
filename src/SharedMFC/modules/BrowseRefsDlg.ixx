@@ -34,11 +34,14 @@ using TortoiseProc::RunTortoiseGitProc;
 using StandAloneDlg::CGestureEnabledControlTmpl;
 
 
+// PickRef's kind mask: callers (ChooseVersion, BranchCombox, PushDlg, FormatPatchDlg, ...) pass it.
+export {
 constexpr auto gPickRef_Head = 1U;
 constexpr auto gPickRef_Tag = 2U;
 constexpr auto gPickRef_Remote = 4U;
 constexpr auto gPickRef_All = gPickRef_Head | gPickRef_Tag | gPickRef_Remote;
 constexpr auto gPickRef_NoTag = gPickRef_All & ~gPickRef_Tag;
+}
 
 
 

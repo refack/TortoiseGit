@@ -14,6 +14,7 @@ target_sources(SharedMFC
 
         Utils/BranchCombox.h
         Utils/BstrSafeVector.h
+        Utils/ChooseVersion.cpp
         Utils/ChooseVersion.h
         Utils/EnableStagingTypes.h
         Utils/FileTextLines.cpp

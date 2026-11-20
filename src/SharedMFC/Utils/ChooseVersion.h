@@ -1,7 +1,13 @@
 #pragma once
 #include "afxwin.h"
 #include "HistoryCombo.h"
-#include "LogDlg.h"
+import tgit;			// g_Git, CRegDWORD, TGitH, CTGitPath
+import TGitMessageBox;	// CMessageBox
+
+// The two handlers that open another dialog (the log, browse-refs) are defined in
+// ChooseVersion.cpp, not here: this header reaches AppUtils.Workflow's GMF through the
+// dialogs that mix it in, and both of those dialogs sit above Workflow (BrowseRefsDlg
+// imports it; CLogDlg holds a CGitLogList, whose context menu calls into it).
 
 static UINT WM_GUIUPDATES = RegisterWindowMessage(L"TORTOISEGIT_CHOOSEVERSION_GUIUPDATES");
 
@@ -79,27 +85,7 @@ protected:
 	}
 
 
-	void OnBnClickedChooseVersion() {
-		// use the git log to allow selection of a version
-		CLogDlg dlg;
-		if (dlg.IsThreadRunning()) {
-			CMessageBox::Show(m_pWin->GetSafeHwnd(), IDS_PROC_LOG_ONLYONCE, IDS_APPNAME, MB_ICONEXCLAMATION);
-			return;
-		}
-		CString revision;
-		m_ChooseVersioinVersion.GetWindowText(revision);
-		dlg.SetParams(CTGitPath(), CTGitPath(), revision, revision, 0);
-		// tell the dialog to use mode for selecting revisions
-		dlg.SetSelect(true);
-		dlg.ShowWorkingTreeChanges(false);
-		// only one revision must be selected however
-		dlg.SingleSelection(true);
-		if (dlg.DoModal() == IDOK && !dlg.GetSelectedHash().empty()) {
-			m_ChooseVersioinVersion.SetWindowText((dlg.GetSelectedHash().at(0).ToString()).c_str());
-			OnVersionChanged();
-		}
-		m_pWin->BringWindowToTop(); /* cf. issue #3493 */
-	}
+	void OnBnClickedChooseVersion();	// opens the log dialog: ChooseVersion.cpp
 
 
 	void UpdateRevsionName() {
@@ -134,19 +120,7 @@ protected:
 	}
 
 
-	void OnBnClickedButtonBrowseRef() {
-		UpdateRevsionName();
-		CString resultRef = CBrowseRefsDlg::PickRef(false, m_VersionName, gPickRef_All);
-		if (resultRef.IsEmpty()) {
-			m_pendingRefName = m_VersionName;
-			m_bNotFullName = true;
-			InitChooseVersion(true, true);
-			return;
-		}
-		m_pendingRefName = resultRef;
-		m_bNotFullName = false;
-		InitChooseVersion(true, true);
-	}
+	void OnBnClickedButtonBrowseRef();	// opens the browse-refs dialog: ChooseVersion.cpp
 
 
 	void SelectRef(std::wstring refName, bool bRefNameIsPossiblyNotFullName = true) {
