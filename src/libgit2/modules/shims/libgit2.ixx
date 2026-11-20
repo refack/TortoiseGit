@@ -119,6 +119,7 @@ using ::git_graph_ahead_behind;
 using ::git_index;
 using ::git_index_add;
 using ::git_index_add_bypath;
+using ::git_index_conflict_get;
 using ::git_index_entry;
 using ::git_index_find;
 using ::git_index_get_byindex;

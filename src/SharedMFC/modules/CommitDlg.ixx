@@ -1,8 +1,13 @@
 module;
 #include "stdafx.h"
+#include <IBugTraqProvider_h.h>		// IBugTraqProvider (MIDL): m_BugTraqProvider
 #include "ProtoModules/COMError.h"
 #include "Utils/BstrSafeVector.h"
 #include "Utils/FileTextLines.h"	// textual <deque>/<regex>/<optional>: must precede the first import (CommitDlg.h -> SciEdit.h)
+#include "MiscUI/LinkControl.h"		// m_linkControl, m_Check*
+#include "MiscUI/SplitterControl.h"	// m_wndSplitter
+#include "ProtoModules/HyperLink.h"	// m_ctrlShowPatch, m_ctrlPartialStaging, m_ctrlPartialUnstaging
+#include "ProtoModules/PatchViewDlg.h"	// IHasPatchView, m_patchViewdlg
 
 
 export module CommitDlg;
@@ -21,6 +26,12 @@ import tgit.Hooks;
 import StandAloneDlg;
 import StatusListActions;	// the stock IStatusListActions for the status list
 import LogDlg;				// CLogDlg: pick a commit hash/message for the message box
+import GitStatusListCtrl;	// m_ListCtrl
+import SciEdit;				// m_cLogMessage, CSciEditContextMenuInterface, AUTOCOMPLETE_*
+import ProjectProperties;	// m_ProjectProperties
+import MenuButton;			// m_ctrlOkButton
+import PathWatcher;			// m_pathwatcher
+import BugTraqProvider;		// CBugTraqAssociation(s); the module export-uses its namespace
 
 
 
