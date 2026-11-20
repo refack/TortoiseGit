@@ -1678,7 +1678,7 @@ void CLogDlg::OnContextMenu(CWnd* pWnd, CPoint point)
 		else if (cmd >= offset)
 		{
 			SetRange(CString{ m_History.GetEntry(cmd - offset).c_str() });
-			m_History.AddEntry(tgit::str::StringView(m_LogList.m_sRange));
+			m_History.AddEntry(m_LogList.m_sRange);
 			std::ignore = m_History.Save();
 		}
 
@@ -3507,7 +3507,7 @@ void CLogDlg::OnBnClickedBrowseRef()
 	if(newRef.IsEmpty())
 		return;
 
-	m_History.AddEntry(tgit::str::StringView(newRef));
+	m_History.AddEntry(newRef);
 	std::ignore = m_History.Save();
 
 	SetRange(newRef);

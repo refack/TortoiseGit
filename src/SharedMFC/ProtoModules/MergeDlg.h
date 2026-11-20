@@ -21,6 +21,8 @@
 #include "Utils/ChooseVersion.h"
 import tgit;
 import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
+import SciEdit;			// CSciEdit m_cLogMessage, CSciEditContextMenuInterface
+import ProjectProperties;	// m_ProjectProperties
 
 // CMergeDlg dialog
 

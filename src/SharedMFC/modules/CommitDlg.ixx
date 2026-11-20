@@ -1238,13 +1238,13 @@ void CCommitDlg::OnOK()
 				if (!m_sLogMessage.IsEmpty())
 				{
 					ReloadHistoryEntries();
-					m_History.AddEntry(tgit::str::StringView(m_sLogMessage));
+					m_History.AddEntry(m_sLogMessage);
 					std::ignore = m_History.Save();
 				}
 				if (m_bCommitAmend && !m_NoAmendStr.IsEmpty() && (m_sLogTemplate.Compare(m_NoAmendStr) != 0))
 				{
 					ReloadHistoryEntries();
-					m_History.AddEntry(tgit::str::StringView(m_NoAmendStr));
+					m_History.AddEntry(m_NoAmendStr);
 					std::ignore = m_History.Save();
 				}
 
@@ -1293,13 +1293,13 @@ void CCommitDlg::OnOK()
 	if (!m_sLogMessage.IsEmpty())
 	{
 		ReloadHistoryEntries();
-		m_History.AddEntry(tgit::str::StringView(m_sLogMessage));
+		m_History.AddEntry(m_sLogMessage);
 std::ignore = m_History.Save();
 	}
 	if (m_bCommitAmend && !m_NoAmendStr.IsEmpty() && (m_sLogTemplate.Compare(m_NoAmendStr) != 0))
 	{
 		ReloadHistoryEntries();
-		m_History.AddEntry(tgit::str::StringView(m_NoAmendStr));
+		m_History.AddEntry(m_NoAmendStr);
 		std::ignore = m_History.Save();
 	}
 
@@ -1825,13 +1825,13 @@ void CCommitDlg::OnCancel()
 	if (hasChangedMessage)
 	{
 		ReloadHistoryEntries();
-		m_History.AddEntry(tgit::str::StringView(m_sLogMessage));
+		m_History.AddEntry(m_sLogMessage);
 		std::ignore = m_History.Save();
 	}
 	if (m_bCommitAmend && !m_NoAmendStr.IsEmpty() && (m_sLogTemplate.Compare(m_NoAmendStr) != 0))
 	{
 		ReloadHistoryEntries();
-		m_History.AddEntry(tgit::str::StringView(m_NoAmendStr));
+		m_History.AddEntry(m_NoAmendStr);
 		std::ignore = m_History.Save();
 	}
 	SaveSplitterPos();

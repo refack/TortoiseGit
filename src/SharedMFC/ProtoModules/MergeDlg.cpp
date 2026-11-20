@@ -129,7 +129,7 @@ BOOL CMergeDlg::OnInitDialog()
 	m_cLogMessage.RegisterContextMenuHandler(this);
 
 	m_cLogMessage.SetText(m_pDefaultText);
-	m_cLogMessage.Call(SCI_EMPTYUNDOBUFFER);
+	m_cLogMessage.Call(Scintilla::Message::EmptyUndoBuffer);
 	m_cLogMessage.EnableWindow(!m_bSquash);
 
 	m_History.SetMaxHistoryItems(CRegDWORD(L"Software\\TortoiseGit\\MaxHistoryItems", 25));
@@ -196,7 +196,7 @@ void CMergeDlg::OnBnClickedOk()
 	if (!m_strLogMesage.IsEmpty() && !m_bNoCommit)
 	{
 		ReloadHistoryEntries();
-		m_History.AddEntry(tgit::str::StringView(m_strLogMesage));
+		m_History.AddEntry(m_strLogMesage);
 		std::ignore = m_History.Save();
 	}
 
@@ -215,7 +215,7 @@ void CMergeDlg::OnCancel()
 	if (m_strLogMesage != CString(this->m_pDefaultText) && !m_strLogMesage.IsEmpty() && !m_bNoCommit)
 	{
 		ReloadHistoryEntries();
-		m_History.AddEntry(tgit::str::StringView(m_strLogMesage));
+		m_History.AddEntry(m_strLogMesage);
 		std::ignore = m_History.Save();
 	}
 	CResizableStandAloneDialog::OnCancel();
