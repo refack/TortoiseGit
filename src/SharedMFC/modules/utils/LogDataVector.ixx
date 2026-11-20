@@ -8,8 +8,6 @@ import GitMailmap;
 import GitRevLoglist;
 import lanes;
 
-export class CLogDlg;
-
 /**
  * \ingroup TortoiseProc
  * Instances of CStoreSelection save the selection of the CLogDlg. When the instance

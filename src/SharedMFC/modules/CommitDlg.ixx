@@ -3,7 +3,6 @@ module;
 #include "ProtoModules/COMError.h"
 #include "Utils/BstrSafeVector.h"
 #include "Utils/FileTextLines.h"	// textual <deque>/<regex>/<optional>: must precede the first import (CommitDlg.h -> SciEdit.h)
-#include "Utils/LogDlg.h"
 
 
 export module CommitDlg;
@@ -21,6 +20,7 @@ import DPIAware;
 import tgit.Hooks;
 import StandAloneDlg;
 import StatusListActions;	// the stock IStatusListActions for the status list
+import LogDlg;				// CLogDlg: pick a commit hash/message for the message box
 
 
 

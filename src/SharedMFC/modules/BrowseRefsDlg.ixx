@@ -2,7 +2,6 @@ module;
 #include "stdafx.h"
 
 #include "../../TortoiseProc/Settings/SettingGitRemote.h"
-#include "Utils/LogDlg.h"
 
 #include "ProtoModules/AddRemoteDlg.h"
 #include "ProtoModules/DeleteRemoteTagDlg.h"

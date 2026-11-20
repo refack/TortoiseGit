@@ -18,8 +18,6 @@ target_sources(SharedMFC
         Utils/ChooseVersion.h
         Utils/EnableStagingTypes.h
         Utils/FileTextLines.cpp
-        Utils/LogDlg.cpp
-        Utils/LogDlg.h
         Utils/SysImageList.cpp
 
         # MFC controls the shared library itself uses (FindDlg, GitLogListBase, GravatarPictureBox,
@@ -112,6 +110,7 @@ target_sources(SharedMFC
         modules/IconExtractor.ixx
         modules/IconMenu.ixx
         modules/ItemIDList.ixx		# TortoiseShell's PIDL helper
+        modules/LogDlg.ixx		# CLogDlg, the class; its bodies are the implementation unit Utils/LogDlg.cpp
         modules/LogDlgFileFilter.ixx
         modules/LogListActions.ixx		# what GitLogList hands up: rebase, commit and which-refs dialogs
         modules/MassiveGitTask.ixx
@@ -145,6 +144,7 @@ target_sources(SharedMFC
     PRIVATE
         modules/GitLogListAction.cpp	# GitLogList: ContextMenuAction, which runs AppUtils.Workflow
         modules/AppUtils.Workflow.cpp	# AppUtils.Workflow: Commit, which opens CCommitDlg
+        Utils/LogDlg.cpp				# LogDlg: CLogDlg's bodies, which wire LogListActions -> CommitDlg -> CLogDlg
 )
 
 

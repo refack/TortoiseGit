@@ -29,6 +29,8 @@ import MenuButton;			// m_cRev1Btn, m_cRev2Btn, m_cDiffOptionsBtn
 import LogDlgFileFilter;	// m_filter
 import GitLogListBase;		// CGitLogListBase::DrawListItemWithMatches
 import GitStatusListCtrl;	// CSorter::A2L, for the numstat columns
+import BrowseRefsDlg;		// CBrowseRefsDlg::PickRef, for the revision buttons
+import LogDlg;				// CLogDlg, the revision picker
 
 // This is just to placate CLion
 using namespace tgit;

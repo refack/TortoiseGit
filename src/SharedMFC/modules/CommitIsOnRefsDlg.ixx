@@ -1,6 +1,5 @@
 module;
 #include "stdafx.h"
-#include "Utils/LogDlg.h"
 #include "ProtoModules/RefLogDlg.h"
 #include "ProtoModules/LoglistUtils.h"
 #include "ACEdir/ACEdit.h"
@@ -13,6 +12,7 @@ import tgit;
 import AppUtils.Launch;
 import BrowseRefsDlg;
 import FileDiffDlg;
+import LogDlg;			// CLogDlg, the revision picker
 import GitRev;
 import HintCtrl;
 import MenuButton;

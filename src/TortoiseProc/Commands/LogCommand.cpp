@@ -21,7 +21,7 @@
 #include "std.h"
 
 #include "LogCommand.h"
-#include "../../SharedMFC/Utils/LogDlg.h"
+import LogDlg;			// CLogDlg
 import TortoiseProc;
 
 bool LogCommand::Execute()

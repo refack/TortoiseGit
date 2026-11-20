@@ -30,7 +30,7 @@ import ThemeAPI;
 import GitLogListBase;
 import LogDataVector;
 #include "BisectStartDlg.h"
-#include "Utils/LogDlg.h"
+import LogDlg;			// CLogDlg, the revision picker
 
 
 IMPLEMENT_DYNAMIC(CBisectStartDlg, CHorizontalResizableStandAloneDialog)

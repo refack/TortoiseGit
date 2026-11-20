@@ -4,8 +4,7 @@
 #include "stdafx.h"
 #include "ChooseVersion.h"
 import BrowseRefsDlg;	// CBrowseRefsDlg::PickRef, gPickRef_All
-// CLogDlg: no importable declaration yet - its class body lives in LogDlg.cpp since
-// 5f2c436c1. Until it has one (a LogDlg module or LogDlg.h), this unit stays red.
+import LogDlg;			// CLogDlg, the revision picker
 
 void CChooseVersion::OnBnClickedChooseVersion() {
 	// use the git log to allow selection of a version

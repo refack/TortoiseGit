@@ -32,7 +32,7 @@ import AppUtils.Workflow;
 import TGitMessageBox;
 import BrowseRefsDlg;
 import MassiveGitTask;
-#include "Utils/LogDlg.h"
+import LogDlg;			// CLogDlg, the revision picker
 #include "ThemeMFCVisualManager.h"
 
 import tgit.Hooks;

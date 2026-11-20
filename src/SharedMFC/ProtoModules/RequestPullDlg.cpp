@@ -27,7 +27,7 @@ import TGitMessageBox;
 import AppUtils.Window;
 import LogDataVector;
 #include "RequestPullDlg.h"
-#include "../../SharedMFC/Utils/LogDlg.h"
+import LogDlg;			// CLogDlg, the revision picker
 
 IMPLEMENT_DYNAMIC(CRequestPullDlg, CHorizontalResizableStandAloneDialog)
 

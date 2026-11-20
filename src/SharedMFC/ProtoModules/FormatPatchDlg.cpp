@@ -25,7 +25,7 @@ import tgit;
 import TortoiseProc;
 #include "FormatPatchDlg.h"
 import BrowseFolder;
-#include "../../SharedMFC/Utils/LogDlg.h"
+import LogDlg;			// CLogDlg, the revision picker
 import BrowseRefsDlg;
 import AppUtils.Launch;
 import AppUtils.Window;

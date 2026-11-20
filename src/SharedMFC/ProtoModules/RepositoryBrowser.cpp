@@ -36,7 +36,7 @@ import TempFiles;	// TempFiles::GetTempFilePath
 import LogDataVector;
 
 #include "RepositoryBrowser.h"
-#include "../../SharedMFC/Utils/LogDlg.h"
+import LogDlg;			// CLogDlg
 #include "Utils/SysImageList.h"
 #include "GitDiff.h"
 

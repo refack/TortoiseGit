@@ -27,7 +27,7 @@ import TortoiseProc;
 #include "PushDlg.h"
 import AppUtils.Window;
 import AppUtils.Workflow;
-#include "../../SharedMFC/Utils/LogDlg.h"
+import LogDlg;			// CLogDlg, the revision picker
 import BrowseRefsDlg;
 #include "RefLogDlg.h"
 import TGitMessageBox;
