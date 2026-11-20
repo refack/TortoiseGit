@@ -22,11 +22,7 @@ public:
 		CRebaseDlg dlg;
 		dlg.m_IsCherryPick = TRUE;
 		dlg.m_Upstream = upstream;
-		for (const auto& rev : revs) {
-			dlg.m_CommitList.m_logEntries.push_back(rev.m_CommitHash);
-			dlg.m_CommitList.m_LogCache.m_HashMap[rev.m_CommitHash] = rev;
-			dlg.m_CommitList.m_logEntries.GetGitRevAt(dlg.m_CommitList.m_logEntries.size() - 1).GetRebaseAction() |= CGitLogList::LOGACTIONS_REBASE_PICK;
-		}
+		dlg.m_CommitList.AppendCherryPicks(revs);
 		return dlg.DoModal() == IDOK;
 	}
 

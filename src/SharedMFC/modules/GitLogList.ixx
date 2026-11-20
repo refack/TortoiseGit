@@ -53,6 +53,16 @@ public:
 	void SetSelectedRebaseAction(int action);
 	void SetUnselectedRebaseAction(int action);
 
+	/// Appends revs as entries marked for cherry-pick, their data seeded into this list's
+	/// cache: how ILogListActions::CherryPick fills the rebase dialog's list.
+	void AppendCherryPicks(const std::span<const GitRevLoglist> revs) {
+		for (const auto& rev : revs) {
+			m_logEntries.push_back(rev.m_CommitHash);
+			m_LogCache.m_HashMap[rev.m_CommitHash] = rev;
+			m_logEntries.GetGitRevAt(m_logEntries.size() - 1).GetRebaseAction() |= LOGACTIONS_REBASE_PICK;
+		}
+	}
+
 	/// The owner's handler for the commands that open a dialog (see ILogListActions).
 	/// Not owned: it must outlive the control.
 	void SetActions(ILogListActions* actions) { m_pActions = actions; }
