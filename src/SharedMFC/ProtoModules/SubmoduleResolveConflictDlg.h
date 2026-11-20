@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2012, 2014, 2017, 2019, 2023, 2025 - TortoiseGit
 
@@ -17,9 +17,9 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 #pragma once
-#include "HorizontalResizableStandAloneDialog.h"
 #include "../SharedMFC/Resources/resource.h"
 #include "GitDiff.h"
+import StandAloneDlg;	// CHorizontalResizableStandAloneDialog, the base class
 
 class CSubmoduleResolveConflictDlg : public CHorizontalResizableStandAloneDialog
 {

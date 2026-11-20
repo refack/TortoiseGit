@@ -221,8 +221,6 @@ target_sources(SharedMFC
         ProtoModules/GitSwitchDlg.h
         ProtoModules/GravatarPictureBox.cpp
         ProtoModules/GravatarPictureBox.h
-        ProtoModules/HorizontalResizableStandAloneDialog.cpp
-        ProtoModules/HorizontalResizableStandAloneDialog.h
         ProtoModules/HyperLink.cpp
         ProtoModules/HyperLink.h
         ProtoModules/IgnoreDlg.cpp

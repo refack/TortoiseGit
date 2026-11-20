@@ -18,8 +18,8 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 #pragma once
-#include "HorizontalResizableStandAloneDialog.h"
 #include "Utils/ChooseVersion.h"
+import StandAloneDlg;	// CHorizontalResizableStandAloneDialog, the base class
 
 /**
  * \ingroup TortoiseProc

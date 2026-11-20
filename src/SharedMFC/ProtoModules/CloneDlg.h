@@ -18,8 +18,8 @@
 //
 #pragma once
 
-#include "HorizontalResizableStandAloneDialog.h"
 #include "Utils/HistoryCombo.h"
+import StandAloneDlg;	// CHorizontalResizableStandAloneDialog, the base class
 import MenuButton;
 import Registry;
 

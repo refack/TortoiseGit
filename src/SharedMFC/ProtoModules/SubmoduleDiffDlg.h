@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2012, 2014, 2017, 2019-2020, 2023, 2025-2026 - TortoiseGit
 
@@ -18,9 +18,9 @@
 //
 
 #pragma once
-#include "HorizontalResizableStandAloneDialog.h"
 import MenuButton;
 #include "GitDiff.h"
+import StandAloneDlg;	// CHorizontalResizableStandAloneDialog, the base class
 
 class CSubmoduleDiffDlg : public CHorizontalResizableStandAloneDialog
 {

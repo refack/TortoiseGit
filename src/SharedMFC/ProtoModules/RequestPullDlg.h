@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2011-2013, 2023 - TortoiseGit
 // Copyright (C) 2011,2013 Sven Strickroth, <email@cs-ware.de>
@@ -20,8 +20,8 @@
 
 #pragma once
 
-#include "HorizontalResizableStandAloneDialog.h"
 #include "Utils/HistoryCombo.h"
+import StandAloneDlg;	// CHorizontalResizableStandAloneDialog, the base class
 import Registry;
 
 class CRequestPullDlg : public CHorizontalResizableStandAloneDialog

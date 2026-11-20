@@ -19,7 +19,6 @@
 
 #pragma once
 
-#include "HorizontalResizableStandAloneDialog.h"
 import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 

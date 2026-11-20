@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2017, 2023 - TortoiseGit
 // Copyright (C) 2003-2006, 2009-2010, 2013, 2016 - TortoiseSVN
@@ -18,8 +18,8 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 #pragma once
-#include "HorizontalResizableStandAloneDialog.h"
 #include "Utils/IInputValidator.h"
+import StandAloneDlg;	// CHorizontalResizableStandAloneDialog, the base class
 
 /**
  * \ingroup TortoiseProc

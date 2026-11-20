@@ -517,6 +517,38 @@ LRESULT CResizableStandAloneDialog::OnNcHitTest(CPoint point) {
 }
 
 
+/// A resizable dialog that may only grow sideways. (Was ProtoModules/HorizontalResizableStandAloneDialog.)
+export class CHorizontalResizableStandAloneDialog : public CResizableStandAloneDialog
+{
+public:
+	CHorizontalResizableStandAloneDialog(UINT nIDTemplate, CWnd* pParentWnd = nullptr);
+
+private:
+	DECLARE_DYNAMIC(CHorizontalResizableStandAloneDialog)
+
+protected:
+	BOOL OnInitDialog() override;
+
+	DECLARE_MESSAGE_MAP()
+};
+
+IMPLEMENT_DYNAMIC(CHorizontalResizableStandAloneDialog, CResizableStandAloneDialog)
+CHorizontalResizableStandAloneDialog::CHorizontalResizableStandAloneDialog(UINT nIDTemplate, CWnd* pParentWnd /*= nullptr*/)
+	: CResizableStandAloneDialog(nIDTemplate, pParentWnd)
+{
+}
+
+BEGIN_MESSAGE_MAP(CHorizontalResizableStandAloneDialog, CResizableStandAloneDialog)
+END_MESSAGE_MAP()
+
+BOOL CHorizontalResizableStandAloneDialog::OnInitDialog()
+{
+	CResizableStandAloneDialog::OnInitDialog();
+	BlockResize(DIALOG_BLOCKVERTICAL);
+	return FALSE;
+}
+
+
 
 export namespace StandAloneDlg {
 

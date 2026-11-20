@@ -19,11 +19,11 @@
 
 #pragma once
 
-#include "HorizontalResizableStandAloneDialog.h"
 
 #include "Resources/resource.h"
 
 #include "Utils/HistoryCombo.h"
+import StandAloneDlg;	// CHorizontalResizableStandAloneDialog, the base class
 
 class CBisectStartDlg : public CHorizontalResizableStandAloneDialog
 {

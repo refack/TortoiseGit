@@ -21,8 +21,8 @@
 //
 
 #pragma once
+import StandAloneDlg;	// CHorizontalResizableStandAloneDialog, the base class
 
-#include "HorizontalResizableStandAloneDialog.h"
 
 class CStashSaveDlg : public CHorizontalResizableStandAloneDialog
 {
