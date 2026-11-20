@@ -19,16 +19,10 @@
 //
 
 #include "stdafx.h"
-#include <Resources/LoglistCommonResource.h>
 #include <version.h>
-#include "CheckForUpdatesDlg.h"
-#include "UpdateCrypto.h"
-#include <MsiDefs.h>
-#include <MsiQuery.h>
-
-#pragma comment(lib, "msi.lib")
 
 import tgit;
+import wil.MFC;
 import TortoiseProc;
 import TGitMessageBox;
 import AppUtils.Window;
@@ -37,6 +31,15 @@ import PathUtils;
 import Registry;
 import TempFiles;
 import LangDll;
+import Scintilla;
+
+#include "CheckForUpdatesDlg.h"
+#include "UpdateCrypto.h"
+#include <MsiDefs.h>
+#include <MsiQuery.h>
+import ProjectProperties;
+
+#pragma comment(lib, "msi.lib")
 
 #define SIGNATURE_FILE_ENDING L".rsa.asc"
 
@@ -119,7 +122,7 @@ BOOL CCheckForUpdatesDlg::OnInitDialog()
 
 	m_cLogMessage.Init(-1);
 	m_cLogMessage.SetFont(wil::MFC::GetLogFontName().c_str(), gsl::narrow<int>(wil::MFC::GetLogFontSize()));
-	m_cLogMessage.Call(SCI_SETUNDOCOLLECTION, 0);
+	m_cLogMessage.Call(Scintilla::Message::SetUndoCollection, 0);
 	m_cLogMessage.SetReadOnly(true);
 
 	m_updateDownloader = new CUpdateDownloader(GetSafeHwnd(), m_myVersion.version, m_bForce == TRUE, WM_USER_DISPLAYSTATUS, &m_eventStop);
@@ -738,8 +741,8 @@ LRESULT CCheckForUpdatesDlg::OnFillChangelog(WPARAM wParam, LPARAM lParam)
 
 	LPCWSTR changelog = reinterpret_cast<LPCWSTR>(lParam);
 	m_cLogMessage.SetText(changelog);
-	m_cLogMessage.Call(SCI_GOTOPOS, 0);
-	m_cLogMessage.Call(SCI_SETWRAPSTARTINDENT, 3);
+	m_cLogMessage.Call(Scintilla::Message::GotoPos, 0);
+	m_cLogMessage.Call(Scintilla::Message::SetWrapStartIndent, 3);
 
 	return 0;
 }

@@ -12,7 +12,6 @@ import TGitPath;	// GitAdminDir lives in the TGitPath module
 import TGitMessageBox;
 import AppUtils.Launch;
 import Registry;
-using namespace libgit2;
 
 
 namespace SimpleCredentialType

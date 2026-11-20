@@ -60,9 +60,9 @@ bool FetchProgressCommand::Run(CGitProgressList* list, CString& sWindowTitle, in
 		}
 	}
 
-	git_fetch_options fetchopts = GIT_FETCH_OPTIONS_INIT;
+	git_fetch_options fetchopts = GIT_FETCH_OPTIONS_INIT_V;
 	fetchopts.prune = m_Prune;
-	fetchopts.update_fetchhead = GIT_REMOTE_UPDATE_FETCHHEAD | GIT_REMOTE_UPDATE_REPORT_UNCHANGED;
+	fetchopts.update_fetchhead = git_remote_update_flags::GIT_REMOTE_UPDATE_FETCHHEAD | git_remote_update_flags::GIT_REMOTE_UPDATE_REPORT_UNCHANGED;
 	fetchopts.download_tags = m_AutoTag;
 	git_remote_callbacks& callbacks = fetchopts.callbacks;
 	callbacks.reserved_update_tips = RemoteUpdatetipsCallback;

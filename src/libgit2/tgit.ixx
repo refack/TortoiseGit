@@ -21,7 +21,6 @@ export import TGitDataObject;
 export import TGitPath;
 export import TempFiles;
 export import ThemeAPI;
-export import grist;
 export import invarients;
 export import libgit2;
 
@@ -49,7 +48,7 @@ export namespace tgit {
 	using namespace DirFileEnum;
 	using namespace TGitDataObject;
 	using namespace TGitCache;
-	using namespace grist;
+	using namespace libgit2;
 	using ::CDPIAware;
 }
 

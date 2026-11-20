@@ -8,6 +8,7 @@ module;
 
 export module GitProgressList;
 import tgit;
+import wil.MFC;
 import TortoiseProc;
 import DPIAware;
 import AppUtils.Launch;
@@ -944,7 +945,7 @@ void CGitProgressList::OnContextMenu(CWnd* pWnd, CPoint point)
 		}
 		sLines.TrimRight();
 		if (!sLines.IsEmpty())
-			wil::SetClipboardText(tgit::str::StringView{ sLines }, GetSafeHwnd());
+			wil::SetClipboardText(sLines, GetSafeHwnd());
 	});
 	popup.AppendMenuIcon(actions.size(), IDS_LOG_POPUP_COPYTOCLIPBOARD, IDI_COPYCLIP);
 
@@ -1062,7 +1063,7 @@ BOOL CGitProgressList::PreTranslateMessage(MSG* pMsg)
 							CString sMime = GetItemText(nItem, 2);
 							sClipdata.AppendFormat(L"%s: %s  %s\r\n", sAction, sPath, sMime);
 						}
-						wil::SetClipboardText(tgit::str::StringView{ sClipdata });
+						wil::SetClipboardText(sClipdata);
 					}
 				}
 			}

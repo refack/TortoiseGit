@@ -104,7 +104,7 @@ protected:
 
 			if (nVirtKey == 'A' && (GetKeyState(VK_CONTROL) & 0x8000)) {
 				auto buffer = std::array<wchar_t, 129>{};
-				::GetClassName(pMsg->hwnd, buffer.data(), buffer.size() - 1);
+				::GetClassName(pMsg->hwnd, buffer.data(), win32_cast(buffer.size()) - 1);
 				if (_wcsnicmp(buffer.data(), L"EDIT", buffer.size() - 1) == 0) {
 					::PostMessage(pMsg->hwnd,EM_SETSEL, 0, -1);
 					return TRUE;

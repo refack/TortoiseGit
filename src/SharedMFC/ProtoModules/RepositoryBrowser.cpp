@@ -24,19 +24,21 @@
 import tgit;
 
 import TortoiseProc;
-#include "RepositoryBrowser.h"
-#include "../../SharedMFC/Utils/LogDlg.h"
 import AppUtils.Launch;
 import AppUtils.Window;
 import IconMenu;
-#include "Utils/SysImageList.h"
-#include "GitDiff.h"
 import DPIAware;
 import TGitMessageBox;
 import ConfigureGitExe;
 import DragDrop;
 import TGitDataObject;
 import TempFiles;	// TempFiles::GetTempFilePath
+import LogDataVector;
+
+#include "RepositoryBrowser.h"
+#include "../../SharedMFC/Utils/LogDlg.h"
+#include "Utils/SysImageList.h"
+#include "GitDiff.h"
 
 #define OVERLAY_EXTERNAL	1
 #define OVERLAY_EXECUTABLE	2
@@ -883,7 +885,7 @@ void CRepositoryBrowser::ShowContextMenu(CPoint point, TShadowFilesTreeList &sel
 			{
 				sClipboard += (*itShadowTree)->m_sName + L"\r\n";
 			}
-			wil::SetClipboardText(tgit::str::StringView{ sClipboard });
+			wil::SetClipboardText(sClipboard);
 		}
 		break;
 	case eCmd_CopyHash:
@@ -1342,7 +1344,7 @@ void CRepositoryBrowser::CopyHashToClipboard(TShadowFilesTreeList &selectedLeafs
 			sClipdata += selectedLeafs[i]->m_hash.ToString().c_str();
 			first = false;
 		}
-		wil::SetClipboardText(tgit::str::StringView{ sClipdata }, GetSafeHwnd());
+		wil::SetClipboardText(sClipdata, GetSafeHwnd());
 	}
 }
 

@@ -18,8 +18,8 @@
 //
 #pragma once
 
-#include "Utils/ChooseVersion.h"
 import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
+#include "Utils/ChooseVersion.h"
 
 // CCreateBranchTagDlg dialog
 

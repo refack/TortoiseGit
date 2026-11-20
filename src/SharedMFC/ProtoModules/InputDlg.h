@@ -20,6 +20,8 @@
 #pragma once
 import tgit;
 import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
+import SciEdit;
+import ProjectProperties;
 
 /**
  * \ingroup TortoiseProc

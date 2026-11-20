@@ -329,7 +329,7 @@ void CPropertiesWnd::OnContextMenu(CWnd* /*pWnd*/, CPoint point)
 		case 0:
 			break;	// no command selected
 		case WM_COPY:
-			wil::SetClipboardText(tgit::str::StringView{ CString(pProperty->GetValue()) }, GetSafeHwnd());
+			wil::SetClipboardText(CString(pProperty->GetValue()), GetSafeHwnd());
 			break;
 		}
 	}

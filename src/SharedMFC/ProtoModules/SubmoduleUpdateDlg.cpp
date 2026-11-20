@@ -24,7 +24,6 @@ import tgit;
 import TortoiseProc;
 import AppUtils.Window;
 
-using namespace libgit2;
 
 IMPLEMENT_DYNAMIC(CSubmoduleUpdateDlg, CResizableStandAloneDialog)
 

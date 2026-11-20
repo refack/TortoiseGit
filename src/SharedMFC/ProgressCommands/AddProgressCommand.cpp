@@ -19,12 +19,13 @@
 #include "stdafx.h"
 import tgit;				// was the exe's std.h: tgit, and the names it made global
 using namespace tgit;
+
 import CShellUpdater;		// AddPathsForUpdate
 
 import TortoiseProc;
-#include "AddProgressCommand.h"
-import TortoiseProc.MassiveGitTask;
+import MassiveGitTask;
 import AppUtils.Launch;
+#include "AddProgressCommand.h"
 
 using Git_WC_Notify_Action = CGitProgressList::WC_File_NotificationData::Git_WC_Notify_Action;
 

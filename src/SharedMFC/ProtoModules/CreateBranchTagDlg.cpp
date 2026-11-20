@@ -22,9 +22,10 @@
 import tgit;
 
 import TortoiseProc;
-#include "CreateBranchTagDlg.h"
 import AppUtils.Window;
 import TGitMessageBox;
+import GitLogListBase;
+#include "CreateBranchTagDlg.h"
 
 // CCreateBranchTagDlg dialog
 

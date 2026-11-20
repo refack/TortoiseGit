@@ -203,6 +203,6 @@ void CRefLogList::CopySelectionToClipBoard(int toCopy)
 
 			first = false;
 		}
-		wil::SetClipboardText(tgit::str::StringView{ sClipdata }, GetSafeHwnd());
+		wil::SetClipboardText(sClipdata, GetSafeHwnd());
 	}
 }

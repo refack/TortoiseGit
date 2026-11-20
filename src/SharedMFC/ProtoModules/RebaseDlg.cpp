@@ -31,7 +31,7 @@ import AppUtils.Workflow;
 #include "ProtoModules/LoglistUtils.h"
 import TGitMessageBox;
 import BrowseRefsDlg;
-import TortoiseProc.MassiveGitTask;
+import MassiveGitTask;
 #include "Utils/LogDlg.h"
 #include "ThemeMFCVisualManager.h"
 
@@ -42,7 +42,6 @@ import StandAloneDlg;
 import StatusListActions;	// the stock IStatusListActions for the status list
 import LogListActions;		// the stock ILogListActions for the commit list
 
-using namespace libgit2;
 using namespace MassiveGitTask;
 
 

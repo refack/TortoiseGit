@@ -652,5 +652,5 @@ void CCommitIsOnRefsDlg::CopySelectionToClipboard()
 		sTextForClipboard += m_cRefList.GetItemText(index, 0);
 		sTextForClipboard += L"\r\n";
 	}
-	wil::SetClipboardText(tgit::str::StringView{ sTextForClipboard });
+	wil::SetClipboardText(sTextForClipboard);
 }

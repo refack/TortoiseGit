@@ -18,8 +18,9 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 #pragma once
-#include "MiscUI/RegexEdit.h"
 import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
+import SciEdit;
+#include "MiscUI/RegexEdit.h"
 
 // CBugtraqRegexTestDlg dialog
 
@@ -28,8 +29,12 @@ class CBugtraqRegexTestDlg : public CResizableStandAloneDialog
 	DECLARE_DYNAMIC(CBugtraqRegexTestDlg)
 
 public:
-	CBugtraqRegexTestDlg(CWnd* pParent = nullptr); // standard constructor
-	virtual ~CBugtraqRegexTestDlg();
+	CBugtraqRegexTestDlg(CWnd* pParent = nullptr)
+	: CResizableStandAloneDialog(CBugtraqRegexTestDlg::IDD, pParent)
+	{}
+
+
+	~CBugtraqRegexTestDlg() override = default;
 
 	// Dialog Data
 	enum { IDD = IDD_BUGTRAQREGEXTESTER };

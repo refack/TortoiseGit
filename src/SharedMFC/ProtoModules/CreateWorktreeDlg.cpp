@@ -22,9 +22,10 @@
 #include "stdafx.h"
 import tgit;
 
-#include "CreateWorktreeDlg.h"
 import AppUtils.Window;
 import BrowseFolder;
+import GitLogListBase;
+#include "CreateWorktreeDlg.h"
 
 // CCreateWorktreeDlg dialog
 

@@ -1,7 +1,10 @@
 #include "stdafx.h"
 
 #include "MiscUI/FilterEdit.h"
+#include "MiscUI/SplitterControl.h"
 
+#include "ProtoModules/GravatarPictureBox.h"
+#include "ProtoModules/HyperLink.h"
 #include "ProtoModules/PatchViewDlg.h"
 
 import ProjectProperties;
@@ -29,6 +32,8 @@ import GitStatusListCtrl;
 import StatusListActions;	// the stock IStatusListActions for the status list
 import LogListActions;		// the stock ILogListActions for the log list
 import LogDlgFileFilter;
+import MenuButton;
+import FilterHelper;
 
 using namespace tgit;
 
@@ -1585,7 +1590,7 @@ void CLogDlg::CopyChangedSelectionToClipBoard()
 	}
 #endif
 	sPaths.Trim();
-	wil::SetClipboardText(tgit::str::StringView{ sPaths }, GetSafeHwnd());
+	wil::SetClipboardText(sPaths, GetSafeHwnd());
 }
 
 void CLogDlg::OnContextMenu(CWnd* pWnd, CPoint point)
@@ -1797,7 +1802,7 @@ void CLogDlg::OnContextMenu(CWnd* pWnd, CPoint point)
 				const int oldLine = pEdit->GetFirstVisibleLine();
 					pEdit->SetSel(0, -1);
 					// manually copy text, to detach it from process (cf. issue #3909)
-					wil::SetClipboardText(tgit::str::StringView{ pEdit->GetSelText() }, m_hWnd);
+					wil::SetClipboardText(pEdit->GetSelText(), m_hWnd);
 					pEdit->SetSel(start, end);
 					const int newLine = pEdit->GetFirstVisibleLine();
 					pEdit->LineScroll(oldLine - newLine);
@@ -1806,7 +1811,7 @@ void CLogDlg::OnContextMenu(CWnd* pWnd, CPoint point)
 				}
 				break;
 			case WM_COPY:
-				wil::SetClipboardText(tgit::str::StringView{ pEdit->GetSelText() }, m_hWnd); // manually copy text, to detach it from process (cf. issue #3909)
+				wil::SetClipboardText(pEdit->GetSelText(), m_hWnd); // manually copy text, to detach it from process (cf. issue #3909)
 				break;
 			case CGitLogList::ID_EDITNOTE:
 				CAppUtils::EditNote(GetSafeHwnd(), pRev, &m_LogList.m_ProjectProperties);
@@ -2055,7 +2060,7 @@ BOOL CLogDlg::PreTranslateMessage(MSG* pMsg)
 	{
 		// manually copy text, to detach it from process (cf. issue #3909)
 		auto pEdit = reinterpret_cast<CRichEditCtrl*>(GetDlgItem(IDC_MSGVIEW));
-		wil::SetClipboardText(tgit::str::StringView{ pEdit->GetSelText() }, m_hWnd);
+		wil::SetClipboardText(pEdit->GetSelText(), m_hWnd);
 		return TRUE;
 	}
 	if (m_hAccel && !bSkipAccelerator)

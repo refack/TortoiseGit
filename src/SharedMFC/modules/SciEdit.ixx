@@ -22,7 +22,9 @@ import tgit;
 import DarkModeHelper;
 import ProjectProperties;
 import PersonalDictionary;
+import grist;
 
+export import Scintilla;
 
 _COM_SMARTPTR_TYPEDEF(ISpellCheckerFactory, __uuidof(ISpellCheckerFactory));
 _COM_SMARTPTR_TYPEDEF(ISpellChecker, __uuidof(ISpellChecker));
@@ -105,9 +107,11 @@ public:
 	void		Init(LONG lLanguage = 0);
 	void		SetIcon(const std::map<int, UINT> &icons) const;
 	/**
-	 * Execute a scintilla command, e.g. SCI_GETLINE.
+	 * Execute a scintilla command, e.g. Scintilla::Message::GetLine.
 	 */
-	LRESULT		Call(UINT message, WPARAM wParam = 0, LPARAM lParam = 0) const;
+	LRESULT		Call(Scintilla::Message message, WPARAM wParam = 0, LPARAM lParam = 0) const;
+	LRESULT		Call(UINT message, WPARAM wParam = 0, LPARAM lParam = 0) const
+	{return Call(static_cast<Scintilla::Message>(message), wParam, lParam);}
 	/**
 	 * The specified text is written to the scintilla control.
 	 */
@@ -183,7 +187,7 @@ protected:
 	void		SetColors(bool recolorize) const;
 	BOOL		IsMisspelled(const CString& sWord);
 	BOOL		CheckWordSpelling(const CString& sWord) const;
-	int			GetStyleAt(const Sci_Position pos) const { return static_cast<int>(Call(SCI_GETSTYLEAT, pos)) & 0x1f; } // NOLINT(*-signed-bitwise)
+	int			GetStyleAt(const Sci_Position pos) const { return static_cast<int>(Call(Scintilla::Message::GetStyleAt, pos)) & 0x1f; } // NOLINT(*-signed-bitwise)
 
 	static void SetWindowStylesForAutocompletionPopup();
 	static BOOL CALLBACK AdjustThemeProc(HWND hwnd, LPARAM lParam);
@@ -355,8 +359,8 @@ void CSciEdit::SetColors(const bool recolorize) const {
 
 void CSciEdit::Init(const LONG lLanguage) {
 	//Setup the direct access data
-	m_DirectFunction = SendMessage(SCI_GETDIRECTFUNCTION, 0, 0);
-	m_DirectPointer = SendMessage(SCI_GETDIRECTPOINTER, 0, 0);
+	m_DirectFunction = SendMessage(static_cast<UINT>(Scintilla::Message::GetDirectFunction), 0, 0);
+	m_DirectPointer = SendMessage(static_cast<UINT>(Scintilla::Message::GetDirectPointer), 0, 0);
 	Call(SCI_SETMARGINWIDTHN, 1, 0);
 	Call(SCI_SETUSETABS, 0); //pressing TAB inserts spaces
 	Call(SCI_SETWRAPVISUALFLAGS, SC_WRAPVISUALFLAG_END);
@@ -479,16 +483,16 @@ void CSciEdit::SetIcon(const std::map<int, UINT>& icons) const {
 }
 
 
-LRESULT CSciEdit::Call(const UINT message, const WPARAM wParam, const LPARAM lParam) const {
+LRESULT CSciEdit::Call(const Scintilla::Message message, const WPARAM wParam, const LPARAM lParam) const {
 	ASSERT(::IsWindow(m_hWnd)); //Window must be valid
 	ASSERT(m_DirectFunction); //Direct function must be valid
-	return reinterpret_cast<SciFnDirect>(m_DirectFunction)(m_DirectPointer, message, wParam, lParam);
+	return reinterpret_cast<SciFnDirect>(m_DirectFunction)(m_DirectPointer, static_cast<unsigned int>(message), wParam, lParam);
 }
 
 
 CString CSciEdit::StringFromControl(const CStringA& text) const {
 	CString sText;
-	const int codepage = static_cast<int>(Call(SCI_GETCODEPAGE));
+	const int codepage = static_cast<int>(Call(Scintilla::Message::GetCodePage));
 	const int reslen = MultiByteToWideChar(codepage, 0, text, text.GetLength(), nullptr, 0);
 	MultiByteToWideChar(codepage, 0, text, text.GetLength(), sText.GetBuffer(reslen + 1), reslen + 1);
 	sText.ReleaseBuffer(reslen);
@@ -498,7 +502,7 @@ CString CSciEdit::StringFromControl(const CStringA& text) const {
 
 CStringA CSciEdit::StringForControl(const CString& text) const {
 	CStringA sTextA;
-	const int codepage = static_cast<int>(SendMessage(SCI_GETCODEPAGE));
+	const int codepage = static_cast<int>(SendMessage(static_cast<UINT>(Scintilla::Message::GetCodePage)));
 	const int reslen = WideCharToMultiByte(codepage, 0, text, text.GetLength(), nullptr, 0, nullptr, nullptr);
 	WideCharToMultiByte(codepage, 0, text, text.GetLength(), sTextA.GetBuffer(reslen), reslen, nullptr, nullptr);
 	sTextA.ReleaseBuffer(reslen);
@@ -515,7 +519,7 @@ void CSciEdit::SetText(const CString& sText) {
 	const CStringA sTextA = StringForControl(sText);
 	Call(SCI_SETTEXT, 0, reinterpret_cast<LPARAM>(static_cast<LPCSTR>(sTextA)));
 
-	if (Call(SCI_GETSCROLLWIDTHTRACKING) != 0)
+	if (Call(Scintilla::Message::GetScrollWidthTracking) != 0)
 		Call(SCI_SETSCROLLWIDTH, 1);
 
 	// Scintilla seems to have problems with strings that
@@ -541,16 +545,16 @@ void CSciEdit::InsertText(const CString& sText, const bool bNewLine) {
 
 
 CString CSciEdit::GetText() const {
-	const auto len = static_cast<int>(Call(SCI_GETTEXT, 0, 0));
+	const auto len = static_cast<int>(Call(Scintilla::Message::GetText, 0, 0));
 	CStringA sTextA;
-	Call(SCI_GETTEXT, len + 1, reinterpret_cast<LPARAM>(static_cast<LPCSTR>(CStrBufA(sTextA, len, 0))));
+	Call(Scintilla::Message::GetText, len + 1, reinterpret_cast<LPARAM>(static_cast<LPCSTR>(CStrBufA(sTextA, len, 0))));
 	return StringFromControl(sTextA);
 }
 
 
 CString CSciEdit::GetWordUnderCursor(const bool bSelectWord, const bool allchars) const {
 	Sci_TextRange textrange;
-	const auto pos = Call(SCI_GETCURRENTPOS);
+	const auto pos = Call(Scintilla::Message::GetCurrentPos);
 	textrange.chrg.cpMin = static_cast<int>(Call(SCI_WORDSTARTPOSITION, pos, TRUE));
 	if ((pos == textrange.chrg.cpMin) || (textrange.chrg.cpMin < 0))
 		return CString();
@@ -558,7 +562,7 @@ CString CSciEdit::GetWordUnderCursor(const bool bSelectWord, const bool allchars
 
 	CStringA textbuffer;
 	textrange.lpstrText = textbuffer.GetBuffer(textrange.chrg.cpMax - textrange.chrg.cpMin);
-	Call(SCI_GETTEXTRANGE, 0, reinterpret_cast<LPARAM>(&textrange));
+	Call(Scintilla::Message::GetTextRange, 0, reinterpret_cast<LPARAM>(&textrange));
 	textbuffer.ReleaseBufferSetLength(textrange.chrg.cpMax - textrange.chrg.cpMin);
 	CString sRet = StringFromControl(textbuffer);
 	if (m_bDoStyle && !allchars) {
@@ -707,7 +711,7 @@ void CSciEdit::CheckSpelling(const Sci_Position startpos, const Sci_Position end
 	textrange.chrg.cpMin = static_cast<Sci_PositionCR>(startpos);
 	textrange.chrg.cpMax = textrange.chrg.cpMin;
 	auto lastpos = endpos;
-	const auto docLength = Call(SCI_GETLENGTH);
+	const auto docLength = Call(Scintilla::Message::GetLength);
 	if (lastpos < 0)
 		lastpos = docLength;
 	Call(SCI_SETINDICATORCURRENT, INDIC_MISSPELLED);
@@ -729,8 +733,8 @@ void CSciEdit::CheckSpelling(const Sci_Position startpos, const Sci_Position end
 		textrange.lpstrText = textbuffer.get();
 		if (textrange.chrg.cpMax > docLength)
 			textrange.chrg.cpMax = static_cast<Sci_PositionCR>(docLength);
-		Call(SCI_GETTEXTRANGE, 0, reinterpret_cast<LPARAM>(&textrange));
-		if (textrange.chrg.cpMax < docLength && Call(SCI_GETCHARAT, textrange.chrg.cpMax) == '.') {
+		Call(Scintilla::Message::GetTextRange, 0, reinterpret_cast<LPARAM>(&textrange));
+		if (textrange.chrg.cpMax < docLength && Call(Scintilla::Message::GetCharAt, textrange.chrg.cpMax) == '.') {
 			// Try to ignore file names from the auto list.
 			// Do do this, for each word ending with '.' we extract next word and check
 			// whether the combined string is present in auto list.
@@ -739,7 +743,7 @@ void CSciEdit::CheckSpelling(const Sci_Position startpos, const Sci_Position end
 			twoWords.chrg.cpMax = static_cast<int>(Call(SCI_WORDENDPOSITION, textrange.chrg.cpMax + 1, TRUE));
 			CStringA twoWordsBuffer;
 			twoWords.lpstrText = twoWordsBuffer.GetBuffer(twoWords.chrg.cpMax - twoWords.chrg.cpMin);
-			Call(SCI_GETTEXTRANGE, 0, reinterpret_cast<LPARAM>(&twoWords));
+			Call(Scintilla::Message::GetTextRange, 0, reinterpret_cast<LPARAM>(&twoWords));
 			twoWordsBuffer.ReleaseBufferSetLength(twoWords.chrg.cpMax - twoWords.chrg.cpMin);
 			CString sWord = StringFromControl(twoWords.lpstrText);
 			if (m_autolist.contains(sWord)) {
@@ -768,7 +772,7 @@ void CSciEdit::SuggestSpellingAlternatives() const {
 	if (!m_SpellChecker)
 		return;
 	const CString word = GetWordUnderCursor(true);
-	Call(SCI_SETCURRENTPOS, Call(SCI_WORDSTARTPOSITION, Call(SCI_GETCURRENTPOS), TRUE));
+	Call(SCI_SETCURRENTPOS, Call(SCI_WORDSTARTPOSITION, Call(Scintilla::Message::GetCurrentPos), TRUE));
 	if (word.IsEmpty())
 		return;
 
@@ -798,7 +802,7 @@ void CSciEdit::SuggestSpellingAlternatives() const {
 void CSciEdit::DoAutoCompletion(const Sci_Position nMinPrefixLength) {
 	if (m_autolist.empty())
 		return;
-	auto pos = static_cast<int>(Call(SCI_GETCURRENTPOS));
+	auto pos = static_cast<int>(Call(Scintilla::Message::GetCurrentPos));
 	if (pos != static_cast<int>(Call(SCI_WORDENDPOSITION, pos, TRUE)))
 		return; // don't auto complete if we're not at the end of a word
 	CString word = GetWordUnderCursor();
@@ -914,7 +918,7 @@ BOOL CSciEdit::OnChildNotify(const UINT message, const WPARAM wParam, const LPAR
 		}
 
 		case SCN_STYLENEEDED: {
-			const auto startpos = Call(SCI_GETENDSTYLED);
+			const auto startpos = Call(Scintilla::Message::GetEndStyled);
 			const auto endpos = reinterpret_cast<SCNotification*>(lpnmhdr)->position;
 
 			const auto startwordpos = static_cast<int>(Call(SCI_WORDSTARTPOSITION, startpos, true));
@@ -935,10 +939,10 @@ BOOL CSciEdit::OnChildNotify(const UINT message, const WPARAM wParam, const LPAR
 
 		case SCN_MODIFIED: {
 			if (!m_blockModifiedHandler && (lpSCN->modificationType & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))) {
-				const auto firstline = static_cast<int>(Call(SCI_GETFIRSTVISIBLELINE));
+				const auto firstline = static_cast<int>(Call(Scintilla::Message::GetFirstVisibleLine));
 				const auto lastline = firstline + static_cast<int>(Call(SCI_LINESONSCREEN));
 				auto firstpos = Call(SCI_POSITIONFROMLINE, firstline);
-				auto lastpos = Call(SCI_GETLINEENDPOSITION, lastline);
+				auto lastpos = Call(Scintilla::Message::GetLineEndPosition, lastline);
 				const auto pos1 = lpSCN->position;
 				const auto pos2 = pos1 + lpSCN->length;
 				// always use the bigger range
@@ -965,7 +969,7 @@ BOOL CSciEdit::OnChildNotify(const UINT message, const WPARAM wParam, const LPAR
 			++textrange.chrg.cpMax;
 			CStringA textbuffer;
 			textrange.lpstrText = textbuffer.GetBuffer(textrange.chrg.cpMax - textrange.chrg.cpMin);
-			Call(SCI_GETTEXTRANGE, 0, reinterpret_cast<LPARAM>(&textrange));
+			Call(Scintilla::Message::GetTextRange, 0, reinterpret_cast<LPARAM>(&textrange));
 			textbuffer.ReleaseBufferSetLength(textrange.chrg.cpMax - textrange.chrg.cpMin);
 			CString url;
 			if (style == STYLE_URL) {
@@ -1056,17 +1060,17 @@ BOOL CSciEdit::PreTranslateMessage(MSG* pMsg) {
 
 
 void CSciEdit::OnContextMenu(CWnd* /*pWnd*/, CPoint point) {
-	const auto anchor = Call(SCI_GETANCHOR);
-	const auto currentpos = Call(SCI_GETCURRENTPOS);
-	const auto selstart = static_cast<int>(Call(SCI_GETSELECTIONSTART));
-	const auto selend = static_cast<int>(Call(SCI_GETSELECTIONEND));
+	const auto anchor = Call(Scintilla::Message::GetAnchor);
+	const auto currentpos = Call(Scintilla::Message::GetCurrentPos);
+	const auto selstart = static_cast<int>(Call(Scintilla::Message::GetSelectionStart));
+	const auto selend = static_cast<int>(Call(Scintilla::Message::GetSelectionEnd));
 	const auto pointpos = [&] -> Sci_Position {
 		if ((point.x == -1) && (point.y == -1)) {
 			CRect rect;
 			GetClientRect(&rect);
 			ClientToScreen(&rect);
 			point = rect.CenterPoint();
-			return Call(SCI_GETCURRENTPOS);
+			return Call(Scintilla::Message::GetCurrentPos);
 		} else {
 			// change the cursor position to the point where the user
 			// right-clicked.
@@ -1083,7 +1087,7 @@ void CSciEdit::OnContextMenu(CWnd* /*pWnd*/, CPoint point) {
 		const bool bCanRedo = !!Call(SCI_CANREDO);
 		const bool bHasSelection = (selend - selstart > 0);
 		const bool bCanPaste = !!Call(SCI_CANPASTE);
-		const bool bIsReadOnly = !!Call(SCI_GETREADONLY);
+		const bool bIsReadOnly = !!Call(Scintilla::Message::GetReadOnly);
 		constexpr UINT uEnabledMenu = MF_STRING | MF_ENABLED;
 		constexpr UINT uDisabledMenu = MF_STRING | MF_GRAYED;
 
@@ -1145,7 +1149,7 @@ void CSciEdit::OnContextMenu(CWnd* /*pWnd*/, CPoint point) {
 		sMenuItemText.LoadString(IDS_SCIEDIT_SELECTALL);
 		popup.AppendMenu(uEnabledMenu, SCI_SELECTALL, sMenuItemText);
 
-		if (!bIsReadOnly && Call(SCI_GETEDGECOLUMN)) {
+		if (!bIsReadOnly && Call(Scintilla::Message::GetEdgeColumn)) {
 			popup.AppendMenu(MF_SEPARATOR);
 
 			sMenuItemText.LoadString(IDS_SCIEDIT_SPLITLINES);
@@ -1178,12 +1182,12 @@ void CSciEdit::OnContextMenu(CWnd* /*pWnd*/, CPoint point) {
 			break;
 		case SCI_ADDWORD:
 			m_personalDict.AddWord(tgit::str::StringView(sWord));
-			CheckSpelling(Call(SCI_POSITIONFROMLINE, static_cast<int>(Call(SCI_GETFIRSTVISIBLELINE))),
+			CheckSpelling(Call(SCI_POSITIONFROMLINE, static_cast<int>(Call(Scintilla::Message::GetFirstVisibleLine))),
 			              Call(SCI_POSITIONFROMLINE,
-			                   static_cast<int>(Call(SCI_GETFIRSTVISIBLELINE)) + static_cast<int>(Call(SCI_LINESONSCREEN))));
+			                   static_cast<int>(Call(Scintilla::Message::GetFirstVisibleLine)) + static_cast<int>(Call(SCI_LINESONSCREEN))));
 			break;
 		case SCI_LINESSPLIT: {
-			const auto marker = static_cast<int>(Call(SCI_GETEDGECOLUMN) * static_cast<int>(Call(SCI_TEXTWIDTH, 0, reinterpret_cast<LPARAM>(" "))));
+			const auto marker = static_cast<int>(Call(Scintilla::Message::GetEdgeColumn) * static_cast<int>(Call(SCI_TEXTWIDTH, 0, reinterpret_cast<LPARAM>(" "))));
 			if (marker) {
 				m_blockModifiedHandler = true;
 				SCOPE_EXIT { m_blockModifiedHandler = false; };
@@ -1230,7 +1234,7 @@ bool CSciEdit::StyleEnteredText(const Sci_Position startstylepos, const Sci_Posi
 		const auto line_len = size_t_cast(Call(SCI_LINELENGTH, line_number));
 
 		auto line = std::string(line_len, '\0');
-		auto&& ret = Call(SCI_GETLINE, line_number, reinterpret_cast<LPARAM>(line.data()));
+		auto&& ret = Call(Scintilla::Message::GetLine, line_number, reinterpret_cast<LPARAM>(line.data()));
 		Expects(ret == line_len);
 
 		for (auto [marker_char, style] : char2style_map) {
@@ -1249,7 +1253,7 @@ bool CSciEdit::StyleEnteredText(const Sci_Position startstylepos, const Sci_Posi
 
 
 bool CSciEdit::WrapLines(const Sci_Position startpos, const Sci_Position endpos) const {
-	const auto markerX = Call(SCI_GETEDGECOLUMN) * static_cast<int>(Call(SCI_TEXTWIDTH, 0, reinterpret_cast<LPARAM>(" ")));
+	const auto markerX = Call(Scintilla::Message::GetEdgeColumn) * static_cast<int>(Call(SCI_TEXTWIDTH, 0, reinterpret_cast<LPARAM>(" ")));
 	if (markerX) {
 		Call(SCI_SETTARGETSTART, startpos);
 		Call(SCI_SETTARGETEND, endpos);
@@ -1283,7 +1287,7 @@ BOOL CSciEdit::MarkEnteredBugID(Sci_Position startstylepos, Sci_Position endstyl
 	textrange.lpstrText = msg.GetBuffer(len);
 	textrange.chrg.cpMin = static_cast<Sci_PositionCR>(start_pos);
 	textrange.chrg.cpMax = static_cast<Sci_PositionCR>(end_pos);
-	Call(SCI_GETTEXTRANGE, 0, reinterpret_cast<LPARAM>(&textrange));
+	Call(Scintilla::Message::GetTextRange, 0, reinterpret_cast<LPARAM>(&textrange));
 	msg.ReleaseBufferSetLength(len);
 
 	Call(SCI_STARTSTYLING, start_pos, STYLE_MASK);
@@ -1371,7 +1375,7 @@ void CSciEdit::StyleURLs(Sci_Position startstylepos, Sci_Position endstylepos) c
 	textrange.lpstrText = msg.GetBuffer(len);
 	textrange.chrg.cpMin = static_cast<Sci_PositionCR>(startstylepos);
 	textrange.chrg.cpMax = static_cast<Sci_PositionCR>(endstylepos);
-	Call(SCI_GETTEXTRANGE, 0, reinterpret_cast<LPARAM>(&textrange));
+	Call(Scintilla::Message::GetTextRange, 0, reinterpret_cast<LPARAM>(&textrange));
 	// we're dealing with utf8 encoded text here, which means one glyph is
 	// not necessarily one byte/wchar_t
 	// that's why we use CStringA to still get a correct char index
@@ -1528,7 +1532,7 @@ void CSciEdit::SetUDiffStyle() {
 		Call(SCI_STYLESETBACK, STYLE_LINENUMBER, UDiffBackColorDark);
 	}
 
-	const auto curlexer = Call(SCI_GETLEXER);
+	const auto curlexer = Call(Scintilla::Message::GetLexer);
 	if (CTheme::Instance().IsHighContrastMode() && curlexer != SCLEX_NULL) {
 		Call(SCI_CLEARDOCUMENTSTYLE, 0, 0);
 		Call(SCI_SETILEXER, reinterpret_cast<sptr_t>(nullptr));
@@ -1574,7 +1578,7 @@ int CSciEdit::LoadFromFile(const CString& filename, const UINT errorMsgId) {
 	SCOPE_EXIT { SetReadOnly(readonly); };
 	SetReadOnly(false);
 
-	const int wasUndoCollection = static_cast<int>(Call(SCI_GETUNDOCOLLECTION));
+	const int wasUndoCollection = static_cast<int>(Call(Scintilla::Message::GetUndoCollection));
 	SCOPE_EXIT { Call(SCI_SETUNDOCOLLECTION, wasUndoCollection); };
 	Call(SCI_SETUNDOCOLLECTION, 0);
 	ClearUndoBuffer();
@@ -1583,7 +1587,7 @@ int CSciEdit::LoadFromFile(const CString& filename, const UINT errorMsgId) {
 
 	while (size > 0) {
 		Call(SCI_ADDTEXT, size, reinterpret_cast<LPARAM>(data.data()));
-		if (const auto sciStatus = static_cast<int>(Call(SCI_GETSTATUS)); sciStatus > SC_STATUS_OK && sciStatus < SC_STATUS_WARN_START) {
+		if (const auto sciStatus = static_cast<int>(Call(Scintilla::Message::GetStatus)); sciStatus > SC_STATUS_OK && sciStatus < SC_STATUS_WARN_START) {
 			if (sciStatus == SC_STATUS_BADALLOC)
 				MessageBox((wil::CFormatMessageWrapper(static_cast<DWORD>(E_OUTOFMEMORY))).c_str(), L"TortoiseGit", MB_ICONEXCLAMATION);
 			else
@@ -1606,7 +1610,7 @@ int CSciEdit::LoadFromFile(const CString& filename, const UINT errorMsgId) {
 
 
 void CSciEdit::RestyleBugIDs() const {
-	const auto endstylepos = static_cast<int>(Call(SCI_GETLENGTH));
+	const auto endstylepos = static_cast<int>(Call(Scintilla::Message::GetLength));
 	// clear all styles
 	Call(SCI_STARTSTYLING, 0, STYLE_MASK);
 	Call(SCI_SETSTYLING, endstylepos, STYLE_DEFAULT);

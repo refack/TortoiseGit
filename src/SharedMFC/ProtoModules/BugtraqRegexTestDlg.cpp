@@ -19,24 +19,17 @@
 //
 #include "stdafx.h"
 import tgit;
-
+import wil.MFC;
 import TortoiseProc;
-#include "BugtraqRegexTestDlg.h"
 import AppUtils.Window;
 import ProjectProperties;
+import SciEdit;
+#include "BugtraqRegexTestDlg.h"
 
 // CBugtraqRegexTestDlg dialog
 
 IMPLEMENT_DYNAMIC(CBugtraqRegexTestDlg, CResizableStandAloneDialog)
 
-CBugtraqRegexTestDlg::CBugtraqRegexTestDlg(CWnd* pParent /*=nullptr*/)
-	: CResizableStandAloneDialog(CBugtraqRegexTestDlg::IDD, pParent)
-{
-}
-
-CBugtraqRegexTestDlg::~CBugtraqRegexTestDlg()
-{
-}
 
 void CBugtraqRegexTestDlg::DoDataExchange(CDataExchange* pDX)
 {
@@ -77,9 +70,9 @@ BOOL CBugtraqRegexTestDlg::OnInitDialog()
 	m_cLogMessage.SetFont(wil::MFC::GetLogFontName().c_str(), wil::MFC::GetLogFontSize());
 
 	m_cLogMessage.SetText(CString(MAKEINTRESOURCE(IDS_SAMPLEBUGTRAQTESTMSG)));
-	m_cLogMessage.Call(SCI_EMPTYUNDOBUFFER);
-	m_cLogMessage.Call(SCI_SETCURRENTPOS, 0);
-	m_cLogMessage.Call(SCI_SETSEL, 0, 0);
+	std::ignore = m_cLogMessage.Call(Scintilla::Message::EmptyUndoBuffer);
+	std::ignore = m_cLogMessage.Call(Scintilla::Message::SetCurrentPos, 0);
+	std::ignore = m_cLogMessage.Call(Scintilla::Message::SetSel, 0, 0);
 
 	AddAnchor(IDC_SAMPLELABEL, TOP_LEFT, TOP_RIGHT);
 	AddAnchor(IDC_LOGMESSAGE, TOP_LEFT, BOTTOM_RIGHT);

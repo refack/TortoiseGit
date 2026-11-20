@@ -20,12 +20,15 @@
 
 #include "stdafx.h"
 import tgit;
-
+import wil.MFC;
 import TortoiseProc;
-#include "InputDlg.h"
 import AppUtils.Window;
 
+#include "InputDlg.h"
+
 IMPLEMENT_DYNAMIC(CInputDlg, CResizableStandAloneDialog)
+
+
 CInputDlg::CInputDlg(CWnd* pParent /*=nullptr*/)
 	: CResizableStandAloneDialog(CInputDlg::IDD, pParent)
 {
@@ -61,7 +64,7 @@ BOOL CInputDlg::OnInitDialog()
 	if (!m_sInputText.IsEmpty())
 	{
 		m_cInput.SetText(m_sInputText);
-		m_cInput.Call(SCI_EMPTYUNDOBUFFER);
+		m_cInput.Call(Scintilla::Message::EmptyUndoBuffer);
 	}
 	if (!m_sHintText.IsEmpty())
 	{
@@ -95,7 +98,7 @@ BOOL CInputDlg::OnInitDialog()
 		CenterWindow(CWnd::FromHandle(GetExplorerHWND()));
 	GetDlgItem(IDC_INPUTTEXT)->SetFocus();
 	// clear the selection
-	m_cInput.Call(SCI_SETSEL, WPARAM(-1), -1);
+	m_cInput.Call(Scintilla::Message::SetSel, WPARAM(-1), -1);
 	return FALSE;
 }
 

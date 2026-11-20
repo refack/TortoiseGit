@@ -22,10 +22,11 @@
 import tgit;
 
 import TortoiseProc;
-#include "ExportDlg.h"
 import TGitMessageBox;
 import AppUtils.Window;
 import ConfigureGitExe;
+import GitLogListBase;
+#include "ExportDlg.h"
 
 IMPLEMENT_DYNAMIC(CExportDlg, CHorizontalResizableStandAloneDialog)
 CExportDlg::CExportDlg(CWnd* pParent /*=nullptr*/)

@@ -26,7 +26,7 @@ import TortoiseProc;
 import TGitMessageBox;
 import AppUtils.Launch;
 import AppUtils.Workflow;
-import TortoiseProc.MassiveGitTask;
+import MassiveGitTask;
 using MassiveGitTask::CMassiveGitTask;
 
 using Git_WC_Notify_Action = CGitProgressList::WC_File_NotificationData::Git_WC_Notify_Action;

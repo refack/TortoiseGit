@@ -30,7 +30,6 @@ import tgit.Hooks;
 using namespace tgit;
 using namespace GitLogList;
 using namespace GitStatusListCtrl;
-using namespace libgit2;
 
 // CSyncDlg dialog
 #define IDC_SYNC_TAB 0x1000000

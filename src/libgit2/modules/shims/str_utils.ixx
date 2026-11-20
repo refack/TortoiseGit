@@ -314,6 +314,8 @@ static_assert(IsTCompString<wil::zwstring_view>);
 static_assert(IsTCompString<wil::zstring_view>);
 static_assert(IsTCompString<std::string>);
 static_assert(IsTCompString<std::wstring>);
+static_assert(IsTCompString<std::wstring_view>);
+static_assert(IsTCompString<std::string_view>);
 
 
 
@@ -340,8 +342,8 @@ struct StringViewTraits<TStr> {
 	static constexpr auto npos = TStr::npos;
 
 	static constexpr const_pointer data(const TStr& s) noexcept { return s.data(); }
-	static constexpr auto size(const TStr& s) noexcept { return s.size(); }
-	static constexpr int int_size(const TStr& s) noexcept { return win32_cast(s.size()); }
+	static constexpr size_t size(const TStr& s) noexcept { return s.size(); }
+	static constexpr ptrdiff_t ssize(const TStr& s) noexcept { return gsl::narrow_cast<ptrdiff_t>(s.size()); }
 
 };
 
@@ -356,7 +358,7 @@ struct StringViewTraits<TStr> {
 	static constexpr auto npos = -1;
 	using size_type = std::invoke_result_t<decltype(&TStr::GetLength), TStr>;
 	static constexpr size_t size(const TStr& s) noexcept { return size_t_cast(s.GetLength()); }
-	static constexpr int int_size(const TStr& s) noexcept { return s.GetLength(); }
+	static constexpr ptrdiff_t ssize(const TStr& s) noexcept { return gsl::narrow_cast<ptrdiff_t>(s.GetLength()); }
 
 	template <IsATLCStringDuck ATLStr>
 	static constexpr auto to_atl(const TStr& s) noexcept {
@@ -377,7 +379,7 @@ struct StringViewTraits<TStr> {
 	static constexpr const_pointer data(const TStr& s) noexcept { return s; }
 
 	static constexpr size_t size(const TStr& _) noexcept { return arr_extent::value; }
-	static constexpr int int_size(const TStr& s) noexcept { return win32_cast(size(s)); }
+	static constexpr ptrdiff_t ssize(const TStr& s) noexcept { return gsl::narrow_cast<ptrdiff_t>(size(s)); }
 
 	template <IsATLCStringDuck ATLStr>
 	static constexpr auto to_atl(const TStr& s) noexcept {
@@ -423,7 +425,7 @@ struct StringTraits<TStr> : StringViewTraits<TStr> {
 	using char_type = view_traits::char_type;
 
 	template <IsTCompString TIn>
-	static constexpr TStr out(const TIn& in) { return { StringViewTraits<TIn>::data(in), StringViewTraits<TIn>::int_size(in) }; }
+	static constexpr auto out(const TIn& in) { return TStr{ StringViewTraits<TIn>::data(in), win32_cast(StringViewTraits<TIn>::size(in)) }; }
 
 	static constexpr void resize(TStr& s, size_t l) { s.Truncate(gsl::narrow_cast<int>(l)); }
 
@@ -538,20 +540,18 @@ struct str_view_cast {
 	operator out_view_t() noexcept { return {traits::data(thing), traits::size(thing) }; }		  // NOLINT(*-explicit-constructor)
 };
 
-template <IsTCompString TStr>
+template <IsTCompString TStr, typename traits = StringViewTraits<TStr>>
 constexpr auto to_std(const TStr& s) noexcept {
-	return std::basic_string<typename StringViewTraits<TStr>::char_type>(
-		StringViewTraits<TStr>::data(s), StringViewTraits<TStr>::int_size(s)
-	);
+	return std::basic_string<typename traits::char_type>{traits::data(s), traits::size(s)};
 }
 
 
 template <IsTCompString TStr>
 constexpr auto to_atl(const TStr& s) noexcept {
 	if constexpr (std::is_same_v<typename StringViewTraits<TStr>::char_type, char>) {
-		return CStringW{StringViewTraits<TStr>::data(s), StringViewTraits<TStr>::int_size(s)};
+		return CStringA{ StringViewTraits<TStr>::data(s), win32_cast(StringViewTraits<TStr>::size(s)) };
 	} else {
-		return CStringW{StringViewTraits<TStr>::data(s), StringViewTraits<TStr>::int_size(s)};
+		return CStringW{ StringViewTraits<TStr>::data(s), win32_cast(StringViewTraits<TStr>::size(s)) };
 	}
 }
 
@@ -1200,7 +1200,7 @@ public:
 	using view_t   = std::basic_string_view<CharT>;
 	using iterator = std::regex_iterator<typename view_t::const_iterator, CharT>;
 
-	explicit regex_match(view_t pattern, std::regex_constants::syntax_option_type f = std::regex_constants::ECMAScript)
+	explicit regex_match(view_t pattern, std::regex_constants::syntax_option_type f = std::regex_constants::ECMAScript) // NOLINT(*-pro-type-member-init)
 		: re_(pattern.begin(), pattern.end(), f) {}
 
 	auto operator()(view_t text) const {
@@ -2030,7 +2030,7 @@ EmailAddress ParseEmailAddress(const std::wstring_view input) {
 	if (rest.empty())
 		return result;
 
-	std::wstring quoted;
+	std::wstring quoted; // NOLINT(*-unused-local-non-trivial-variable)
 	if (std::wsmatch m; std::regex_match(rest, m, quotedName)) {
 		quoted = std::regex_replace(m[1].str(), escapedQuote, L"\"");
 		rest = m[2].str();

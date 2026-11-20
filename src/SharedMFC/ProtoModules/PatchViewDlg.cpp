@@ -20,10 +20,6 @@
 //
 
 #include "stdafx.h"
-#include "PatchViewDlg.h"
-#include "StagingOperations.h"
-#include "Utils/EnableStagingTypes.h"
-#include "../../TortoiseShell/resource.h"
 
 import tgit;
 import TortoiseProc;
@@ -33,6 +29,13 @@ import AppUtils.Window;
 import Registry;
 import TGitPath;
 import ConfigureGitExe;
+import SciEdit;
+
+using namespace Scintilla;
+
+#include "PatchViewDlg.h"
+#include "StagingOperations.h"
+#include "Utils/EnableStagingTypes.h"
 
 #pragma comment(lib, "Dwmapi.lib")
 
@@ -92,8 +95,8 @@ BOOL CPatchViewDlg::OnInitDialog()
 
 	m_ctrlPatchView.SetUDiffStyle();
 
-	m_ctrlPatchView.Call(SCI_SETSCROLLWIDTH, 1);
-	m_ctrlPatchView.Call(SCI_SETSCROLLWIDTHTRACKING, TRUE);
+	m_ctrlPatchView.Call(Message::SetScrollWidth, 1);
+	m_ctrlPatchView.Call(Message::SetScrollWidthTracking, TRUE);
 
 	m_ctrlPatchView.RegisterContextMenuHandler(this);
 
@@ -139,7 +142,7 @@ void CPatchViewDlg::SetText(const CString& text)
 	m_ctrlPatchView.SetText(text);
 	if (!text.IsEmpty())
 	{
-		m_ctrlPatchView.Call(SCI_GOTOPOS, 0);
+		m_ctrlPatchView.Call(Message::GotoPos, 0);
 		CRect rect;
 		m_ctrlPatchView.GetClientRect(rect);
 	}
@@ -150,7 +153,7 @@ void CPatchViewDlg::ClearView()
 	SetText(CString());
 }
 
-static int GetBorderAjustment(const HWND parentHWND, const RECT& parentRect)
+static int GetBorderAjustment(const HWND& parentHWND, const RECT& parentRect)
 {
 	CRect recta{ 0, 0, 0, 0 };
 	if (SUCCEEDED(::DwmGetWindowAttribute(parentHWND, DWMWA_EXTENDED_FRAME_BOUNDS, &recta, sizeof(recta))))
@@ -308,11 +311,11 @@ void CPatchViewDlg::OnShowFindBar()
 	GetClientRect(&rect);
 	::SetWindowPos(m_ctrlPatchView.GetSafeHwnd(), HWND_TOP, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top - CDPIAware::Instance().ScaleX(GetSafeHwnd(), SEARCHBARHEIGHT), SWP_SHOWWINDOW);
 	::SetWindowPos(m_FindBar, HWND_TOP, rect.left, rect.bottom - CDPIAware::Instance().ScaleX(GetSafeHwnd(), SEARCHBARHEIGHT + 2), rect.right - rect.left, CDPIAware::Instance().ScaleX(GetSafeHwnd(), SEARCHBARHEIGHT), SWP_SHOWWINDOW);
-	if (auto selstart = m_ctrlPatchView.Call(SCI_GETSELECTIONSTART), selend = m_ctrlPatchView.Call(SCI_GETSELECTIONEND); selstart != selend && selend - selstart < INT_MAX)
+	if (auto selstart = m_ctrlPatchView.Call(Message::GetSelectionStart), selend = m_ctrlPatchView.Call(Message::GetSelectionEnd); selstart != selend && selend - selstart < INT_MAX)
 	{
 		CStringA selText;
-		Sci_TextRangeFull range = { selstart, selend, selText.GetBuffer(win32_cast(selend - selstart)) };
-		selText.ReleaseBufferSetLength(win32_cast(m_ctrlPatchView.Call(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<LPARAM>(&range))));
+		TextRangeFull range = { selstart, selend, selText.GetBuffer(win32_cast(selend - selstart)) };
+		selText.ReleaseBufferSetLength(win32_cast(m_ctrlPatchView.Call(Message::GetTextRangeFull, 0, reinterpret_cast<LPARAM>(&range))));
 		if (!selText.IsEmpty())
 			m_FindBar.SetFindText(m_ctrlPatchView.StringFromControl(selText));
 	}
@@ -331,25 +334,26 @@ void CPatchViewDlg::OnFindNext()
 
 void CPatchViewDlg::DoSearch(const bool reverse)
 {
-	Sci_Position lastcursor = m_ctrlPatchView.Call(SCI_GETSELECTIONEND);
+	Position lastcursor = m_ctrlPatchView.Call(Message::GetSelectionEnd);
 	if (!reverse)
-		m_ctrlPatchView.Call(SCI_SETTARGETRANGE, lastcursor, m_ctrlPatchView.Call(SCI_GETLENGTH));
+		m_ctrlPatchView.Call(Message::SetTargetRange, lastcursor, m_ctrlPatchView.Call(Message::GetLength));
 	else
 	{
-		lastcursor = m_ctrlPatchView.Call(SCI_GETSELECTIONSTART);
-		m_ctrlPatchView.Call(SCI_SETTARGETRANGE, lastcursor, 0);
+		lastcursor = m_ctrlPatchView.Call(Message::GetSelectionStart);
+		m_ctrlPatchView.Call(Message::SetTargetRange, lastcursor, 0);
 	}
 
 	const auto searchText = CUnicodeUtils::GetUTF8<CStringA>(m_FindBar.GetFindText());
-	m_ctrlPatchView.Call(SCI_SETSEARCHFLAGS, m_FindBar.IsMatchCase() ? SCFIND_MATCHCASE : SCFIND_NONE);
-	if (const auto pos = m_ctrlPatchView.Call(SCI_SEARCHINTARGET, searchText.GetLength(), reinterpret_cast<LPARAM>(static_cast<LPCSTR>(searchText))); pos >= 0)
+	auto w_param = static_cast<WPARAM>(m_FindBar.IsMatchCase() ? FindOption::MatchCase : FindOption::None);
+	m_ctrlPatchView.Call(Message::SetSearchFlags, w_param);
+	if (const auto pos = m_ctrlPatchView.Call(Message::SearchInTarget, searchText.GetLength(), reinterpret_cast<LPARAM>(static_cast<LPCSTR>(searchText))); pos >= 0)
 	{
-		m_ctrlPatchView.Call(SCI_SETSELECTION, pos, pos + searchText.GetLength());
-		m_ctrlPatchView.Call(SCI_SCROLLCARET);
+		m_ctrlPatchView.Call(Message::SetSelection, pos, pos + searchText.GetLength());
+		m_ctrlPatchView.Call(Message::ScrollCaret);
 	}
 	else
 	{
-		m_ctrlPatchView.Call(SCI_SETSELECTION, lastcursor, lastcursor);
+		m_ctrlPatchView.Call(Message::SetSelection, lastcursor, lastcursor);
 		FlashWindowEx(FLASHW_ALL, 3, 100);
 	}
 }
@@ -379,8 +383,8 @@ void CPatchViewDlg::OnFindExit()
 
 void CPatchViewDlg::OnFindReset()
 {
-	m_ctrlPatchView.Call(SCI_SETSELECTIONSTART, 0);
-	m_ctrlPatchView.Call(SCI_SETSELECTIONEND, 0);
+	m_ctrlPatchView.Call(Message::SetSelectionStart, 0);
+	m_ctrlPatchView.Call(Message::SetSelectionEnd, 0);
 }
 
 LRESULT CPatchViewDlg::OnFindNextMessage(WPARAM, LPARAM)
@@ -429,23 +433,23 @@ void CPatchViewDlg::OnUnstageLines()
 
 int CPatchViewDlg::GetFirstLineNumberSelected()
 {
-	const auto selstart = m_ctrlPatchView.Call(SCI_GETSELECTIONSTART);
-	return static_cast<int>(m_ctrlPatchView.Call(SCI_LINEFROMPOSITION, selstart));
+	const auto selstart = m_ctrlPatchView.Call(Message::GetSelectionStart);
+	return static_cast<int>(m_ctrlPatchView.Call(Message::LineFromPosition, selstart));
 }
 
 int CPatchViewDlg::GetLastLineNumberSelected()
 {
-	const auto selend = m_ctrlPatchView.Call(SCI_GETSELECTIONEND);
-	return static_cast<int>(m_ctrlPatchView.Call(SCI_LINEFROMPOSITION, selend));
+	const auto selend = m_ctrlPatchView.Call(Message::GetSelectionEnd);
+	return static_cast<int>(m_ctrlPatchView.Call(Message::LineFromPosition, selend));
 }
 
 void CPatchViewDlg::StageOrUnstageSelectedLinesOrHunks(const StagingType stagingType)
 {
-	const auto documentLength = m_ctrlPatchView.Call(SCI_GETLENGTH);
+	const auto documentLength = m_ctrlPatchView.Call(Message::GetLength);
 	const auto wholePatchBuf = std::make_unique<char[]>(documentLength + 1);
-	m_ctrlPatchView.Call(SCI_GETTEXT, documentLength + 1, reinterpret_cast<LPARAM>(wholePatchBuf.get()));
+	m_ctrlPatchView.Call(Message::GetText, documentLength + 1, reinterpret_cast<LPARAM>(wholePatchBuf.get()));
 
-	const int lineCount = static_cast<int>(m_ctrlPatchView.Call(SCI_GETLINECOUNT));
+	const int lineCount = static_cast<int>(m_ctrlPatchView.Call(Message::GetLineCount));
 
 	CDiffLinesForStaging lines(wholePatchBuf.get(), lineCount, GetFirstLineNumberSelected(), GetLastLineNumberSelected());
 	const auto op = StagingOperations(&lines);
@@ -544,7 +548,7 @@ bool CPatchViewDlg::HandleMenuItemClick(const int cmd, CSciEdit*)
 	{
 		CString filename;
 		if (ConfigureGitExe::FileOpenSave(filename, nullptr, 0, IDS_PATCHFILEFILTER, false, GetSafeHwnd(), L"diff"))
-			StringUtils::WriteStringToTextFile(filename, m_ctrlPatchView.GetText());
+			til::WriteStringToTextFile(filename, m_ctrlPatchView.GetText());
 		return true;
 	}
 	else if (cmd == m_nStageHunks)

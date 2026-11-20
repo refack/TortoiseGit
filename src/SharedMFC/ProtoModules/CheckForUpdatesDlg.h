@@ -26,7 +26,7 @@
 import MenuButton;
 import UpdateDownloader;
 import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
-
+import SciEdit;
 /**
  * \ingroup TortoiseProc
  * Helper dialog class, which checks if there are updated version of TortoiseSVN

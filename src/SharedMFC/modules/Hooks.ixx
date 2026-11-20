@@ -22,7 +22,6 @@ namespace fs = std::filesystem;
 export namespace tgit::Hooks {
 
 using namespace tgit;
-using namespace libgit2;
 
 
 

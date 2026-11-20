@@ -1113,7 +1113,7 @@ void CRevisionGraphWnd::DoCopyRefs() const
 			text.Append(L"\r\n");
 		text.Append(list[i].c_str());
 	}
-	wil::SetClipboardText(tgit::str::StringView{ text }, m_hWnd);
+	wil::SetClipboardText(text, m_hWnd);
 }
 
 void CRevisionGraphWnd::OnContextMenu(CWnd* /*pWnd*/, CPoint point)

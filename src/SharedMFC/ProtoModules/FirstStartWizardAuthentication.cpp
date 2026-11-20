@@ -27,7 +27,6 @@ import AppUtils.Launch;
 import AppUtils.Window;
 import SettingGitCredential;
 
-using namespace libgit2;
 
 #define WM_SETPAGEFOCUS WM_APP + 2
 

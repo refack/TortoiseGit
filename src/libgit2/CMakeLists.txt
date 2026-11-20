@@ -99,6 +99,7 @@ target_sources(tgitlib
         modules/shims/gsl.ixx
         modules/shims/json.ixx
         modules/shims/libgit2.ixx
+        modules/shims/Scintilla.ixx
         modules/shims/str_utils.ixx
         modules/shims/til.ixx
         modules/shims/wil.ixx

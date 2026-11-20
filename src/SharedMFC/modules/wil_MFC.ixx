@@ -14,6 +14,7 @@ module;
 
 export module wil.MFC;
 import tgit;
+import grist;
 
 namespace fs = std::filesystem;
 using namespace tgit;
@@ -154,8 +155,8 @@ void SetCharFormat(const CWnd* window, const DWORD mask, const DWORD effects, co
 struct MarkerStyle { wchar_t marker; DWORD mask; DWORD effect; };
 constexpr auto char2style_map = std::array{
 	MarkerStyle{ .marker = L'*', .mask = CFM_BOLD, .effect = CFE_BOLD },
-	MarkerStyle{ L'^', CFM_ITALIC,    CFE_ITALIC    },
-	MarkerStyle{ L'_', CFM_UNDERLINE, CFE_UNDERLINE },
+	MarkerStyle{ .marker=L'^', .mask=CFM_ITALIC,    .effect=CFE_ITALIC    },
+	MarkerStyle{ .marker=L'_', .mask=CFM_UNDERLINE, .effect=CFE_UNDERLINE },
 };
 bool FormatTextInRichEditControl(const CWnd& wnd) {
 	CString sBuf;

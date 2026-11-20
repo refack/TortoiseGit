@@ -12,7 +12,8 @@ import tgit;
 import GitLogListBase;
 import LogDataVector;
 export import GitRevLoglist;	// GitRevLoglist: part of ILogListActions
-
+import SysProgressDlg;
+import TGitMessageBox;
 
 /**
  * What the log list asks its owner for when a context-menu command opens a dialog

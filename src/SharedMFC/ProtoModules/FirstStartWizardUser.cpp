@@ -24,7 +24,6 @@ import TortoiseProc;
 import ThemeAPI;
 import TGitMessageBox;
 import TGitPath;
-using namespace libgit2;
 
 
 IMPLEMENT_DYNAMIC(CFirstStartWizardUser, CFirstStartWizardBasePage)

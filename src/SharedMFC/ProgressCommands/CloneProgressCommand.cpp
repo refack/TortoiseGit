@@ -22,8 +22,9 @@ using namespace tgit;
 
 import TortoiseProc;
 import Git2Prompts;
-#include "CloneProgressCommand.h"
 import ShellEnvironment;
+#include "CloneProgressCommand.h"
+
 
 bool CloneProgressCommand::Run(CGitProgressList* list, CString& sWindowTitle, int& /*m_itemCountTotal*/, int& /*m_itemCount*/)
 {
@@ -40,12 +41,12 @@ bool CloneProgressCommand::Run(CGitProgressList* list, CString& sWindowTitle, in
 	if (m_url.IsEmpty() || m_targetPathList.IsEmpty())
 		return false;
 
-	git_checkout_options checkout_opts = GIT_CHECKOUT_OPTIONS_INIT;
-	checkout_opts.checkout_strategy = m_bNoCheckout ? GIT_CHECKOUT_NONE : GIT_CHECKOUT_SAFE;
+	git_checkout_options checkout_opts = GIT_CHECKOUT_OPTIONS_INIT_V;
+	checkout_opts.checkout_strategy = m_bNoCheckout ? git_checkout_strategy_t::GIT_CHECKOUT_NONE : git_checkout_strategy_t::GIT_CHECKOUT_SAFE;
 	checkout_opts.progress_cb = CheckoutCallback;
 	checkout_opts.progress_payload = list;
 
-	git_clone_options cloneOpts = GIT_CLONE_OPTIONS_INIT;
+	git_clone_options cloneOpts = GIT_CLONE_OPTIONS_INIT_V;
 	git_remote_callbacks& callbacks = cloneOpts.fetch_opts.callbacks;
 	callbacks.reserved_update_tips = RemoteUpdatetipsCallback;
 	callbacks.sideband_progress = RemoteProgressCallback;
@@ -63,9 +64,9 @@ bool CloneProgressCommand::Run(CGitProgressList* list, CString& sWindowTitle, in
 		cloneOpts.repository_cb_payload = const_cast<char*>(static_cast<LPCSTR>(envTemplateDir));
 	cloneOpts.repository_cb = [](git_repository** out, const char* path, int bare, void* payload) -> int
 	{
-		git_repository_init_options init_options = GIT_REPOSITORY_INIT_OPTIONS_INIT;
-		init_options.flags = GIT_REPOSITORY_INIT_MKPATH | GIT_REPOSITORY_INIT_EXTERNAL_TEMPLATE;
-		init_options.flags |= bare ? GIT_REPOSITORY_INIT_BARE : 0;
+		git_repository_init_options init_options = GIT_REPOSITORY_INIT_OPTIONS_INIT_V;
+		init_options.flags = git_repository_init_flag_t::GIT_REPOSITORY_INIT_MKPATH | git_repository_init_flag_t::GIT_REPOSITORY_INIT_EXTERNAL_TEMPLATE;
+		init_options.flags |= bare ? git_repository_init_flag_t::GIT_REPOSITORY_INIT_BARE : 0;
 		init_options.template_path = static_cast<const char*>(payload);
 
 		return git_repository_init_ext(out, path, &init_options);

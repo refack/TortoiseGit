@@ -84,7 +84,7 @@ static_assert(requires(str::CStringW& text) { std::ranges::end(text); });
 
 
 
-constexpr void AdvanceUTF8(const wil::zstring_view str, size_t& pos) noexcept {
+constexpr void AdvanceUTF8(const wil::zstring_view str, ptrdiff_t& pos) noexcept {
 	if ((str[pos] & 0xE0) == 0xC0) {
 		// utf8 2-byte sequence
 		pos += 2;
@@ -98,7 +98,7 @@ constexpr void AdvanceUTF8(const wil::zstring_view str, size_t& pos) noexcept {
 		pos++;
 	}
 }
-static_assert([] { size_t p = 0; AdvanceUTF8("\xC3\xA9x", p); return p; }() == 2);
+static_assert([] { ptrdiff_t p = 0; AdvanceUTF8("\xC3\xA9x", p); return p; }() == 2);
 
 
 
@@ -124,8 +124,8 @@ bool is_URL_char(const character auto ch) {
 }
 
 
-bool is_URL(const TStrOfWide auto& sText) { return ::PathIsURLW(sText); }
-bool is_URL(const TStrOfChar auto& sText) { return ::PathIsURLA(sText); }
+bool is_URL(const TStrOfWide auto& sText) { return ::PathIsURLW(str::to_atl(sText)); }
+bool is_URL(const TStrOfChar auto& sText) { return ::PathIsURLA(str::to_atl(sText)); }
 
 
 constexpr auto ASCII_URL_PREFIXES = std::array{ "http://"sv, "https://"sv, "git://"sv, "ftp://"sv, "file://"sv, "mailto:"sv };
@@ -138,8 +138,10 @@ constexpr bool has_url_prefix(const std::basic_string_view<CharT> text)
 	});
 }
 
-bool IsUrlOrEmail(const IsTCompString auto& sText) {
-	using char_type = StringViewTraits<decltype(sText)>::char_type;
+template <IsTCompString StrT>
+bool IsUrlOrEmail(const StrT& sText) {
+	using traits = StringViewTraits<StrT>;
+	using char_type = traits::char_type;
 
 	const auto text_sv = str::as_view(sText);
 
@@ -177,16 +179,17 @@ constexpr bool is_strippable(std::integral auto chr) noexcept {
 
 template <
 	IsTCompString StrT,
-	std::invocable<const StrT&, size_t&> AdvanceCharacterFunc,
+	std::invocable<const StrT&, ptrdiff_t&> AdvanceCharacterFunc,
 	std::invocable<const ptrdiff_t, const ptrdiff_t> FoundRangeCallback
 >
 void FindURLMatches(const StrT& msg, AdvanceCharacterFunc advanceCharacter, FoundRangeCallback callback) {
-	const auto len = str::StringViewTraits<StrT>::size(msg);
+	const auto msg_sv = str::as_view(msg);
+	const auto len = msg_sv.size();
 	ptrdiff_t starturl = -1;
-	for (size_t i = 0; i <= len; advanceCharacter(msg, i)) {
-		if ((i < len) && is_URL_char(msg[win32_cast(i)])) {
+	for (auto i = 0LL; i <= len; advanceCharacter(msg, i)) {
+		if ((i < len) && is_URL_char(msg_sv.at(i))) {
 			if (starturl < 0)
-				starturl = win32_cast(i);
+				starturl = i;
 			continue;
 		}
 
@@ -194,21 +197,21 @@ void FindURLMatches(const StrT& msg, AdvanceCharacterFunc advanceCharacter, Foun
 			continue;
 
 		bool strip = true;
-		if (msg[starturl] == '<' && i < len) // try to detect and do not strip URLs put within <>
+		if (msg_sv.at(starturl) == '<' && i < len) // try to detect and do not strip URLs put within <>
 		{
-			while (starturl <= i && msg[starturl] == '<') // strip leading '<'
+			while (starturl <= i && msg_sv.at(starturl) == '<') // strip leading '<'
 				++starturl;
 			strip = false;
 			i = starturl;
-			while (i < len && msg[i] != '\r' && msg[i] != '\n' && msg[i] != '>') // find first '>' or new line after resetting i to start position
+			while (i < len && msg_sv.at(i) != '\r' && msg_sv.at(i) != '\n' && msg_sv.at(i) != '>') // find first '>' or new line after resetting i to start position
 				advanceCharacter(msg, i);
 		}
 
 		auto end = i;
-		while (strip && end - 1 > starturl && is_strippable(msg[end - 1]))
+		while (strip && end - 1 > starturl && is_strippable(msg_sv.at(end - 1)))
 			--end;
 
-		if (!IsUrlOrEmail(as_view(msg).substr(starturl, end - starturl))) {
+		if (!IsUrlOrEmail(msg_sv.substr(starturl, end - starturl))) {
 			starturl = -1;
 			continue;
 		}

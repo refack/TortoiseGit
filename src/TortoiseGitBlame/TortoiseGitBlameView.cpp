@@ -763,7 +763,7 @@ void CTortoiseGitBlameView::CopyToClipboard()
 		{
 			auto grid = static_cast<CMFCPropertyGridCtrl*>(wnd);
 			if (grid->GetCurSel() && !grid->GetCurSel()->IsGroup())
-				wil::SetClipboardText(tgit::str::StringView{ CString(grid->GetCurSel()->GetValue()) }, GetSafeHwnd());
+				wil::SetClipboardText(CString(grid->GetCurSel()->GetValue()), GetSafeHwnd());
 		}
 		else
 			m_TextView.Call(SCI_COPY);

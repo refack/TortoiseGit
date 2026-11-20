@@ -3007,7 +3007,7 @@ void CGitLogListBase::CopySelectionToClipBoard(const int toCopy) {
 			} else {
 				if (!first)
 					sClipdata += L"\r\n";
-				sClipdata += pLogEntry->m_CommitHash.ToString();
+				sClipdata += pLogEntry->m_CommitHash.c_str();
 			}
 
 			first = false;

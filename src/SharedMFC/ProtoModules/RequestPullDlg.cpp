@@ -21,12 +21,13 @@
 
 #include "stdafx.h"
 import tgit;
-
+import wil.MFC;
 import TortoiseProc;
-#include "RequestPullDlg.h"
-#include "../../SharedMFC/Utils/LogDlg.h"
 import TGitMessageBox;
 import AppUtils.Window;
+import LogDataVector;
+#include "RequestPullDlg.h"
+#include "../../SharedMFC/Utils/LogDlg.h"
 
 IMPLEMENT_DYNAMIC(CRequestPullDlg, CHorizontalResizableStandAloneDialog)
 

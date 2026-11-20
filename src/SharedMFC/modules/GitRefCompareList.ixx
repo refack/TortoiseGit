@@ -101,7 +101,7 @@ export class CGitRefCompareList : public CHintCtrl<CListCtrl> {
 
 	CGitRefCompareList() :
 		CHintCtrl<CListCtrl>() {
-		constexpr auto explorer_policy = L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer"sv;
+		constexpr auto explorer_policy = L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer"_zv;
 		auto no_logic_sort = wil::reg::try_get_both_bool(explorer_policy, L"NoStrCmpLogical");
 		if (!no_logic_sort.has_value())
 			no_logic_sort = wil::reg::try_get_dword(HKEY_LOCAL_MACHINE, explorer_policy, L"NoStrCmpLogical");
@@ -126,7 +126,7 @@ export class CGitRefCompareList : public CHintCtrl<CListCtrl> {
 			SetColumnWidth(i, LVSCW_AUTOSIZE_USEHEADER);
 		SetColumnWidth(colRef, CDPIAware::Instance().ScaleX(GetSafeHwnd(), 130));
 
-		auto imagelist = new CImageList();
+		auto* imagelist = new CImageList();
 		imagelist->Create(IDB_BITMAP_REFTYPE, 16, 3, RGB(255, 255, 255));
 		SetImageList(imagelist, LVSIL_SMALL);
 	}

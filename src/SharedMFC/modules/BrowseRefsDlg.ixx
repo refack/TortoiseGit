@@ -1375,7 +1375,7 @@ void CBrowseRefsDlg::ShowContextMenu(CPoint point, HTREEITEM hTreePos, VectorPSh
 			sClipdata += TGitH::StripRefName(leaf->GetRefName());
 			first = false;
 		}
-		wil::SetClipboardText(tgit::str::StringView{ sClipdata }, GetSafeHwnd());
+		wil::SetClipboardText(sClipdata, GetSafeHwnd());
 	}
 	break;
 	}

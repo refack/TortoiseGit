@@ -26,7 +26,7 @@
 
 import TortoiseProc;
 import AppUtils.Launch;
-import TortoiseProc.MassiveGitTask;
+import MassiveGitTask;
 import TGitMessageBox;
 import ProgressDlg;
 

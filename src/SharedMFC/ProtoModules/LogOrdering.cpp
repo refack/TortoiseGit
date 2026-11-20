@@ -24,10 +24,6 @@ import StandAloneDlg;
 #include "LogOrdering.h"
 
 IMPLEMENT_DYNAMIC(CLogOrdering, CStandAloneDialog)
-CLogOrdering::CLogOrdering(CWnd* pParent /*=nullptr*/)
-
-{
-}
 
 void CLogOrdering::DoDataExchange(CDataExchange* pDX)
 {

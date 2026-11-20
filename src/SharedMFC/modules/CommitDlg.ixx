@@ -16,7 +16,7 @@ import AppUtils.Launch;
 import AppUtils.Window;
 import AppUtils.Workflow;
 import ProgressDlg;
-import TortoiseProc.MassiveGitTask;
+import MassiveGitTask;
 import DPIAware;
 import tgit.Hooks;
 import StandAloneDlg;

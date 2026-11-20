@@ -23,9 +23,10 @@
 import tgit;
 
 import TortoiseProc;
-#include "ResetDlg.h"
 import FileDiffDlg;
 import AppUtils.Window;
+import GitLogListBase;
+#include "ResetDlg.h"
 
 // CResetDlg dialog
 

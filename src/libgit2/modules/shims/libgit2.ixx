@@ -81,6 +81,7 @@ using ::git_buf;
 using ::git_cert;
 using ::git_cert_t;
 using ::git_cert_x509;
+using ::git_checkout_options;
 using ::git_commit;
 using ::git_commit_committer;
 using ::git_commit_lookup;
@@ -164,6 +165,8 @@ using ::git_repository_is_shallow;
 using ::git_repository_is_worktree;
 using ::git_repository_workdir;
 using ::git_revparse_single;
+using ::git_reset;
+using ::git_reset_t;
 using ::git_signature;
 using ::git_signature_default;
 using ::git_strarray;
@@ -195,10 +198,40 @@ using ::git_worktree_path;
 using ::git_worktree_prune_options;
 using ::git_worktree_prune_t;
 using ::git_worktree_unlock;
+using ::git_checkout_notify_t;
+using ::git_diff_file;
+using ::git_error_code;
+using ::git_checkout_notify_t;
+using ::git_remote_update_flags;
+using ::git_remote_lookup;
+using ::git_remote_create_anonymous;
+using ::git_fetch_options;
+using ::git_remote_callbacks;
+using ::git_remote_add_fetch;
+using ::git_remote_name;
+using ::git_remote_fetch;
+using ::git_checkout_strategy_t;
+using ::git_clone_options;
+using ::git_index_read;
+using ::git_repository_init_options;
+using ::git_remote;
+using ::git_remote_create;
+using ::git_repository_init_flag_t;
+using ::git_repository_init_ext;
+using ::git_clone;
+using ::git_oid_is_zero;
+using ::git_oid_equal;
 
-// GIT_WORKTREE_PRUNE_OPTIONS_INIT is a macro and cannot cross the module
+
+// Reigning in MACROS
+	constexpr auto GIT_CHECKOUT_OPTIONS_INIT_V = git_checkout_options GIT_CHECKOUT_OPTIONS_INIT;
+	constexpr auto GIT_FETCH_OPTIONS_INIT_V = git_fetch_options GIT_FETCH_OPTIONS_INIT;
+	constexpr auto GIT_WORKTREE_PRUNE_OPTIONS_INIT_V = git_worktree_prune_options GIT_WORKTREE_PRUNE_OPTIONS_INIT;
+	constexpr auto GIT_CLONE_OPTIONS_INIT_V = git_clone_options GIT_CLONE_OPTIONS_INIT;
+	constexpr auto GIT_REPOSITORY_INIT_OPTIONS_INIT_V = git_repository_init_options GIT_REPOSITORY_INIT_OPTIONS_INIT;
+
+
 // boundary; this is its value, visible unqualified like the C names above.
-constexpr git_worktree_prune_options TGIT_WORKTREE_PRUNE_OPTIONS_INIT = GIT_WORKTREE_PRUNE_OPTIONS_INIT;
 }	// inline namespace c_api
 
 // Overload

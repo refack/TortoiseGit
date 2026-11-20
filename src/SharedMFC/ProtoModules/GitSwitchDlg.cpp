@@ -21,11 +21,12 @@
 
 #include "stdafx.h"
 import tgit;
-
+import wil.MFC;
 import TortoiseProc;
-#include "GitSwitchDlg.h"
 import AppUtils.Window;
 import TGitMessageBox;
+import GitLogListBase;
+#include "GitSwitchDlg.h"
 
 // CGitSwitchDlg dialog
 

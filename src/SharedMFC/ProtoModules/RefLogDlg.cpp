@@ -20,10 +20,6 @@
 //
 
 #include "stdafx.h"
-#include "Resources/resource.h"
-#include "RefLogDlg.h"
-
-#include "Resources/LoglistCommonResource.h"
 
 import tgit;
 import AppUtils.Window;
@@ -31,6 +27,8 @@ import TGitMessageBox;
 import GitRev;
 import GitRevLoglist;
 import LogListActions;	// the stock ILogListActions for the reflog list
+
+#include "RefLogDlg.h"
 
 // CRefLogDlg dialog
 

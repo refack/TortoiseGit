@@ -20,23 +20,23 @@
 import tgit;				// was the exe's std.h: tgit, and the names it made global
 using namespace tgit;
 
-import GitProgressList;	// ProgressCommand, CGitProgressList: the base types, before the header that derives from them
-#include "RemoteProgressCommand.h"
-#include <../TortoiseShell/resource.h>
-#include "git2/sys/errors.h"
-
 import AppUtils.Launch;
 import TortoiseProc;
+import GitProgressList;	// ProgressCommand, CGitProgressList: the base types, before the header that derives from them
+import IconMenu;
+
+#include "RemoteProgressCommand.h"
+
 
 
 int RemoteProgressCommand::RemoteProgressCallback(const char* str, int len, void* data)
 {
-	auto payload = static_cast<CGitProgressList::Payload*>(data);
+	auto *payload = static_cast<CGitProgressList::Payload*>(data);
 	payload->list->SetProgressLabelText(CUnicodeUtils::GetUnicode<CString>(std::string_view(str, static_cast<size_t>(len))));
 	if (payload->list->m_bCancelled)
 	{
-		git_error_set_str(GIT_ERROR_NONE, "User cancelled.");
-		return GIT_EUSER;
+		git_error_set_str(git_error_t::GIT_ERROR_NONE, "User cancelled.");
+		return git_error_code::GIT_EUSER;
 	}
 	return 0;
 }
@@ -50,7 +50,7 @@ int RemoteProgressCommand::RemoteCompletionCallback(git_remote_completion_t /*ty
 
 int RemoteProgressCommand::RemoteUpdatetipsCallback(const char* refname, const git_oid* oldOid, const git_oid* newOid, void* data)
 {
-	auto ptr = static_cast<CGitProgressList::Payload*>(data);
+	auto *ptr = static_cast<CGitProgressList::Payload*>(data);
 	/*bool nonff = false;
 	if (!git_oid_iszero(oldOid) && !git_oid_iszero(newOid))
 	{
@@ -63,10 +63,9 @@ int RemoteProgressCommand::RemoteUpdatetipsCallback(const char* refname, const g
 	CString change;
 	if (!git_oid_is_zero(oldOid) && !git_oid_is_zero(newOid))
 	{
-		if (git_oid_equal(oldOid, newOid))
+		if (git_oid_equal(oldOid, newOid)) {
 			change.LoadString(IDS_SAME);
-		else
-		{
+		} else {
 			size_t ahead = 0, behind = 0;
 			if (!git_graph_ahead_behind(&ahead, &behind, ptr->repo, newOid, oldOid))
 			{
@@ -113,10 +112,10 @@ RemoteProgressCommand::RefUpdateNotificationData::RefUpdateNotificationData(cons
 
 void RemoteProgressCommand::RefUpdateNotificationData::GetContextMenu(CIconMenu& popup, CGitProgressList::ContextMenuActionList& actions)
 {
-	actions.push_back([&]()
+	actions.push_back([&]
 	{
-		CString cmd = L"/command:log";
-		cmd += L" /path:\"" + GitCall::m_CurrentDirStorage + L'"';
+		auto cmd = L"/command:log"s;
+		cmd += L" /path:\"" + GitCall::m_CurrentDirStorage.wstring() + L'"';
 		if (!m_OldHash.IsEmpty())
 			cmd += L" /startrev:" + m_OldHash.ToString();
 		if (!m_NewHash.IsEmpty())

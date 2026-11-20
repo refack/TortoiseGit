@@ -1,4 +1,4 @@
-﻿export module TortoiseProc.MassiveGitTask;
+﻿export module MassiveGitTask;
 import tgit;
 import ProgressDlg;
 import GitProgressList;

@@ -19,6 +19,7 @@
 #include "stdafx.h"
 import tgit;				// was the exe's std.h: tgit, and the names it made global
 using namespace tgit;
+using namespace libgit2::c_api;
 
 #include "ResetProgressCommand.h"
 
@@ -46,8 +47,8 @@ bool ResetProgressCommand::Run(CGitProgressList* list, CString& sWindowTitle, in
 		return false;
 	}
 
-	CGitProgressList::Payload cbpayload = { list, repo.get() };
-	git_checkout_options checkout_options = GIT_CHECKOUT_OPTIONS_INIT;
+	CGitProgressList::Payload cbpayload = { .list = list, .repo = repo.get() };
+	git_checkout_options checkout_options = GIT_CHECKOUT_OPTIONS_INIT_V;
 
 	[[maybe_unused]] CBlockCacheForPath block(GitCall::m_CurrentDirStorage.c_str());
 	wil::unique_git_object target;
@@ -69,13 +70,13 @@ bool ResetProgressCommand::Run(CGitProgressList* list, CString& sWindowTitle, in
 			if (!CTGitPath(g_Git.CombinePath(path)).Delete(true, true))
 			{
 				list->ReportError(L"Could move \"" + path + L"\" to recycle bin");
-				return GIT_EUSER;
+				return git_error_code::GIT_EUSER;
 			}
 		}
 		list->AddNotify(new CGitProgressList::WC_File_NotificationData(CTGitPath(path.GetString()), Git_WC_Notify_Action::Checkout));
 		return 0;
 	};
-	checkout_options.notify_flags = GIT_CHECKOUT_NOTIFY_UPDATED;
+	checkout_options.notify_flags = git_checkout_notify_t::GIT_CHECKOUT_NOTIFY_UPDATED;
 	checkout_options.notify_payload = list;
 	if (git_reset(repo.get(), target.get(), static_cast<git_reset_t>(m_resetType + 1), &checkout_options))
 		goto error;

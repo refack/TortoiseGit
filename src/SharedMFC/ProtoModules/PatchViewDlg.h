@@ -17,10 +17,11 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 #pragma once
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
+import SciEdit;
 #include "FindBar.h"
 #include "StagingOperations.h"
 #include "Utils/EnableStagingTypes.h"
-import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 class IHasPatchView
 {

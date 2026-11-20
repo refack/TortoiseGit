@@ -22,12 +22,16 @@
 #include "stdafx.h"
 #include <memory>
 
-#include "BisectStartDlg.h"
-#include "Utils/LogDlg.h"
 import tgit;
+import wil.MFC;
 import AppUtils.Window;
 import TGitMessageBox;
 import ThemeAPI;
+import GitLogListBase;
+import LogDataVector;
+#include "BisectStartDlg.h"
+#include "Utils/LogDlg.h"
+
 
 IMPLEMENT_DYNAMIC(CBisectStartDlg, CHorizontalResizableStandAloneDialog)
 

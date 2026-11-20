@@ -29,7 +29,6 @@ import AppUtils.Window;
 import TGitMessageBox;
 import TempFiles;
 import ConfigureGitExe;
-using namespace libgit2;
 
 
 int CGitDiff::SubmoduleDiffNull(HWND hWnd, const CTGitPath* pPath, const CGitHash& hash)

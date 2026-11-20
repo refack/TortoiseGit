@@ -23,7 +23,7 @@ import CShellUpdater;		// AddPathsForUpdate
 
 import TortoiseProc;
 #include "RevertProgressCommand.h"
-import TortoiseProc.MassiveGitTask;
+import MassiveGitTask;
 using MassiveGitTask::CMassiveGitTask;
 import AppUtils.Launch;
 
