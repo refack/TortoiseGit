@@ -57,6 +57,9 @@ enum eCol {
 
 
 
+// The GITSLC_COL*, GITSLC_SHOW* and GITSLC_POP* masks are what a host dialog passes to
+// Init()/SetShow(): exported, or no dialog outside this module can configure its list.
+export {
 // these defines must be in the order the columns are inserted!
 constexpr auto GITSLC_COLFILENAME = (1 << eCol_Filename);
 constexpr auto GITSLC_COLEXT = (1 << eCol_Extension);
@@ -67,11 +70,13 @@ constexpr auto GITSLC_COLMODIFICATIONDATE = (1 << eCol_LastModificationDate);
 constexpr auto GITSLC_COLSIZE = (1 << eCol_FileSize);
 constexpr auto GITSLC_COLLFSLOCK = (1 << eCol_LFSLock);
 constexpr auto GITSLC_NUMCOLUMNS = 9;
+}
 static_assert(eCol_LFSLock + 1 == GITSLC_NUMCOLUMNS && eCol_LFSLock < 32);
 
 //constexprt auto SVNSLC_COLURL = 0x000000200;
 //constexprt auto SVNSLC_COLCOPYFROM = 0x000020000;
 
+export {
 constexpr auto GITSLC_SHOWUNVERSIONED = CTGitPath::LOGACTIONS_UNVER;
 constexpr auto GITSLC_SHOWNORMAL = 0x00000000;
 constexpr auto GITSLC_SHOWMODIFIED = (CTGitPath::LOGACTIONS_MODIFIED);
@@ -129,6 +134,7 @@ constexpr auto GITSLC_SHOWALL = (GITSLC_SHOWVERSIONED|GITSLC_SHOWUNVERSIONED);
 
 constexpr unsigned __int64 GITSLC_POPALL = 0xFFFFFFFFFFFFFFFF;
 // the other GITSLC_POPxxx constants follow the CGitStatusListCtrl class: they need its IDGITLC_xxx ids.
+}
 
 constexpr auto GITSLC_IGNORECHANGELIST		=	L"ignore-on-commit"sv;
 
@@ -139,8 +145,9 @@ using GENERICCOMPAREFN = int (__cdecl*)(const void* elem1, const void* elem2);
 /**
 * \ingroup TortoiseProc
 * Simple utility class that defines the sort column order.
+* Exported for A2L, which FileDiffDlg's numstat columns sort by too.
 */
-class CSorter {
+export class CSorter {
 public:
 	CSorter(ColumnManager* columnManager, int sortedColumn, bool ascending);
 
@@ -858,7 +865,8 @@ public:
 	void UpdateSelectedFileStagingStatus(CTGitPath::StagingStatus newStatus);
 };
 
-constexpr unsigned __int64 GITSLC_POPCOMPAREWITHBASE			= CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_COMPARE);
+export {
+constexpr unsigned __int64 GITSLC_POPCOMPAREWITHBASE			=CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_COMPARE);
 constexpr unsigned __int64 GITSLC_POPCOMPARE					= CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_COMPAREWC);
 constexpr unsigned __int64 GITSLC_POPGNUDIFF					= CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_GNUDIFF1);
 constexpr unsigned __int64 GITSLC_POPREVERT					= CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_REVERT);
@@ -885,6 +893,7 @@ constexpr unsigned __int64 GITSLC_POPUNSETIGNORELOCALCHANGES	= CGitStatusListCtr
 constexpr unsigned __int64 GITSLC_POPPREPAREDIFF				= CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_PREPAREDIFF);
 constexpr unsigned __int64 GITSLC_POPLFSLOCK					= CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_LFSLOCK);
 constexpr unsigned __int64 GITSLC_POPLFSUNLOCK					= CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_LFSUNLOCK);
+}
 
 /// The menu items whose command goes through IStatusListActions: not offered without one.
 /// (Create-changelist does too; it sits inside GITSLC_POPCHANGELISTS and is gated on its own.)
@@ -3693,7 +3702,7 @@ void CGitStatusListCtrl::StartDiff(int fileindex) {
 		else if (file1.m_Action & CTGitPath::LOGACTIONS_ADDED)
 			CGitDiff::DiffNull(GetParentHWND(),
 			                   GetListEntry(fileindex),
-			                   m_CurrentVersion.ToString() + fromwhere,
+			                   CString((m_CurrentVersion.ToString() + fromwhere.GetString()).c_str()),
 			                   true,
 			                   0,
 			                   !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
@@ -4619,7 +4628,7 @@ bool CGitStatusListCtrl::PrepareGroups(bool bForce /* = false */) {
 					rev.Format(L"%s^%d", (m_CurrentVersion.ToString()).c_str(), groupindex + 1);
 					CGitHash hash;
 					if (!CGit::GetHash(repository.get(), hash, rev))
-						str += L": " + hash.ToString(g_Git.GetShortHASHLength());
+						str += (L": " + hash.ToString(g_Git.GetShortHASHLength())).c_str();
 				}
 				grp.pszHeader = str.GetBuffer();
 				str.ReleaseBuffer();

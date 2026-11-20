@@ -19,6 +19,7 @@
 //
 #pragma once
 import GitStatusListCtrl;
+import TGitPath;		// CTGitPathList m_pathList
 import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 
