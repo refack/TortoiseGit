@@ -1956,14 +1956,17 @@ void CRebaseDlg::UpdateCurrentStatus()
 		GetDlgItem(IDC_REBASE_CONTINUE)->SetFocus();
 }
 
+// SendMessage, not CSciEdit::Call: RebaseThread (a worker) reaches this through StartRebase/
+// DoRebase, and SendMessage marshals each edit onto the UI thread that owns the control,
+// where Call's direct function would touch Scintilla's document from the worker.
 void CRebaseDlg::AddLogString(const CString& str)
 {
-	this->m_wndOutputRebase.Call(Scintilla::Message::SetReadOnly, FALSE);
+	this->m_wndOutputRebase.SendMessage(static_cast<UINT>(Scintilla::Message::SetReadOnly), FALSE);
 	CStringA sTextA = m_wndOutputRebase.StringForControl(str);//CUnicodeUtils::GetUTF8<CStringA>(str);
-	this->m_wndOutputRebase.Call(Scintilla::Message::DocumentEnd);
-	this->m_wndOutputRebase.Call(Scintilla::Message::ReplaceSel, 0, reinterpret_cast<LPARAM>(static_cast<LPCSTR>(sTextA)));
-	this->m_wndOutputRebase.Call(Scintilla::Message::ReplaceSel, 0, reinterpret_cast<LPARAM>("\n"));
-	this->m_wndOutputRebase.Call(Scintilla::Message::SetReadOnly, TRUE);
+	this->m_wndOutputRebase.SendMessage(static_cast<UINT>(Scintilla::Message::DocumentEnd));
+	this->m_wndOutputRebase.SendMessage(static_cast<UINT>(Scintilla::Message::ReplaceSel), 0, reinterpret_cast<LPARAM>(static_cast<LPCSTR>(sTextA)));
+	this->m_wndOutputRebase.SendMessage(static_cast<UINT>(Scintilla::Message::ReplaceSel), 0, reinterpret_cast<LPARAM>("\n"));
+	this->m_wndOutputRebase.SendMessage(static_cast<UINT>(Scintilla::Message::SetReadOnly), TRUE);
 }
 
 int CRebaseDlg::GetCurrentCommitID()
