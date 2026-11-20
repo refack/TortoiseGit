@@ -19,7 +19,8 @@
 //
 #pragma once
 import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
-import GitProgressList;	// CGitProgressList m_ProgList, ProgressCommand
+import GitProgressList;	// CGitProgressList m_ProgList, ProgressCommand, WM_PROG_CMD_*
+import MenuButton;		// m_cMenuButton
 /**
  * \ingroup TortoiseProc
  * Handles different git commands and shows the notify messages

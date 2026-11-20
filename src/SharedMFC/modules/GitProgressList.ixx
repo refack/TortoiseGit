@@ -35,9 +35,12 @@ enum ProgressOptions: std::uint8_t
 
 // CGitProgressList
 //struct git_indexer_progress;
-#define WM_SHOWCONFLICTRESOLVER (WM_APP + 100)
-#define WM_PROG_CMD_FINISH		(WM_APP + 200)
-#define WM_PROG_CMD_START		(WM_APP + 201)
+#define WM_SHOWCONFLICTRESOLVER (WM_APP + 100)	// posted to itself only
+/// Posted to the list's post-window (SetPostWnd) when a command starts and finishes; owners
+/// (GitProgressDlg, SyncDlg) route them in their message maps. Constants, not #defines: a
+/// macro in a module purview never reaches an importer.
+export constexpr UINT WM_PROG_CMD_FINISH = WM_APP + 200;
+export constexpr UINT WM_PROG_CMD_START = WM_APP + 201;
 
 export class ProgressCommand;
 
