@@ -18,8 +18,10 @@
 //
 
 #pragma once
-import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 #include "Utils/HistoryCombo.h"
+import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
+import tgit;			// CGitHash
+import RefLogList;		// CRefLogList m_RefList
 
 
 

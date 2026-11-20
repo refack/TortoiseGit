@@ -1,9 +1,11 @@
 module;
 #include "stdafx.h"
 #include "ACEdir/ACEdit.h"
+#include "MiscUI/FilterEdit.h"			// m_cFilter
 #include "Utils/SysImageList.h"
 #include "ProtoModules/GitDiff.h"
 #include "ProtoModules/LoglistUtils.h"
+#include "ProtoModules/PatchViewDlg.h"	// IHasPatchView, m_patchViewdlg
 #include "ProtoModules/RefLogDlg.h"
 
 
@@ -23,6 +25,10 @@ import TGitDataObject;
 import DragDrop;
 import ThemeControls;
 import HintCtrl;
+import MenuButton;			// m_cRev1Btn, m_cRev2Btn, m_cDiffOptionsBtn
+import LogDlgFileFilter;	// m_filter
+import GitLogListBase;		// CGitLogListBase::DrawListItemWithMatches
+import GitStatusListCtrl;	// CSorter::A2L, for the numstat columns
 
 // This is just to placate CLion
 using namespace tgit;
@@ -1630,10 +1636,10 @@ void CFileDiffDlg::FillPatchView(const bool onlySetTimer)
 	if (!::IsWindow(this->m_patchViewdlg.m_hWnd))
 		return;
 
-	KillTimer(LOG_FILLPATCHVTIMER);
+	KillTimer(IDT_FILLPATCHVTIMER);	// was LogDlg's LOG_FILLPATCHVTIMER, the same 103; OnTimer checks this one
 	if (onlySetTimer)
 	{
-		SetTimer(LOG_FILLPATCHVTIMER, 100, nullptr);
+		SetTimer(IDT_FILLPATCHVTIMER, 100, nullptr);
 		return;
 	}
 

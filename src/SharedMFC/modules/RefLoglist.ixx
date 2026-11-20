@@ -9,6 +9,7 @@ import AppUtils.Launch;
 import TortoiseProc;	// RunTortoiseGitProc
 import DPIAware;
 import GitLogListBase;
+import GitLogList;		// CGitLogList, the base; GitRevLoglist (export-imported)
 import ColumnManager;
 
 
