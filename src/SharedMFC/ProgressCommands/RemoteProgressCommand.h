@@ -17,6 +17,9 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 #pragma once
+import tgit;			// CGitHash, CTGitPath
+import GitProgressList;	// ProgressCommand, CGitProgressList
+import IconMenu;		// CIconMenu
 
 class RemoteProgressCommand : public ProgressCommand
 {

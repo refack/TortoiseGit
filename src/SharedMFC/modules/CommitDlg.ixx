@@ -28,7 +28,8 @@ import StatusListActions;	// the stock IStatusListActions for the status list
 #define REFRESHTIMER	101
 #define FILLPATCHVTIMER	102
 
-enum class Git_PostCommit_Cmd
+/// The button the user left the dialog with (m_PostCmd); CAppUtils::Commit runs it.
+export enum class Git_PostCommit_Cmd
 {
 	Nothing,
 	ReCommit,

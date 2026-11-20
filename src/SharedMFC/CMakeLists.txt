@@ -144,6 +144,7 @@ target_sources(SharedMFC
 target_sources(SharedMFC
     PRIVATE
         modules/GitLogListAction.cpp	# GitLogList: ContextMenuAction, which runs AppUtils.Workflow
+        modules/AppUtils.Workflow.cpp	# AppUtils.Workflow: Commit, which opens CCommitDlg
 )
 
 
