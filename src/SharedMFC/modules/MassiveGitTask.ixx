@@ -229,7 +229,7 @@ inline void CMassiveGitTaskBase::ConvertToCmdList(const std::vector<std::wstring
 
 
 
-class CMassiveGitTask : public CMassiveGitTaskBase
+export class CMassiveGitTask : public CMassiveGitTaskBase
 {
 public:
 	CMassiveGitTask(const CString& params, BOOL isPath = TRUE, bool ignoreErrors = false)
@@ -294,4 +294,13 @@ bool CMassiveGitTask::ExecuteWithNotify(CTGitPathList* pathList, volatile BOOL& 
 	m_NotifyCallbackInstance = instance;
 	m_NotifyCallbackAction = action;
 	return ExecuteCommands(cancel);
+}
+
+
+// Importers spell these both ways: bare (CommitDlg, RebaseDlg) and MassiveGitTask::X (the
+// ProgressCommands, SubmoduleCommand). A using-declaration keeps ::X and MassiveGitTask::X
+// one entity, so neither spelling is ambiguous (the StandAloneDlg pattern).
+export namespace MassiveGitTask {
+using ::CMassiveGitTaskBase;
+using ::CMassiveGitTask;
 }
