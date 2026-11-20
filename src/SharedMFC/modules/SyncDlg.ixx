@@ -5,6 +5,8 @@ module;
 #include "Utils/BranchCombox.h"
 #include "Utils/HistoryCombo.h"
 #include "ProtoModules/ThemeMFCVisualManager.h"
+#include "ProtoModules/SyncTabCtrl.h"	// CSyncTabCtrl m_ctrlTabCtrl; the friend declaration below names this global class
+#include "ProtoModules/GitCliOutputParser.h"	// m_cliOutputParser
 
 
 export module SyncDlg;
@@ -26,23 +28,27 @@ import SysProgressDlg;
 import TGitMessageBox;
 import TortoiseProc;
 import tgit.Hooks;
+import GitLogList;			// m_OutLogList, m_InLogList
+import GitStatusListCtrl;	// m_OutChangeFileList, m_InChangeFileList, m_ConflictFileList
+import GitProgressList;		// m_GitProgressList, ProgressCommand
 
 using namespace tgit;
-using namespace GitLogList;
-using namespace GitStatusListCtrl;
 
 // CSyncDlg dialog
-#define IDC_SYNC_TAB 0x1000000
+constexpr UINT IDC_SYNC_TAB = 0x1000000;
 
-#define IDC_CMD_LOG			0x1
-#define IDC_IN_LOGLIST		0x2
-#define IDC_IN_CHANGELIST	0x3
-#define IDC_IN_CONFLICT		0x4
-#define IDC_OUT_LOGLIST		0x5
-#define IDC_OUT_CHANGELIST	0x6
-#define IDC_CMD_GIT_PROG	0x7
-#define IDC_REFLIST			0x8
-#define IDC_TAGCOMPARELIST	0x9
+// The tab pages' control ids. Constants, not #defines: IDC_CMD_LOG is exported because
+// CSyncTabCtrl's message map (SyncTabCtrl.cpp) routes the command-output page's
+// notifications by it, and a macro in this purview never reaches an importer.
+export constexpr UINT IDC_CMD_LOG = 0x1;
+constexpr UINT IDC_IN_LOGLIST		= 0x2;
+constexpr UINT IDC_IN_CHANGELIST	= 0x3;
+constexpr UINT IDC_IN_CONFLICT		= 0x4;
+constexpr UINT IDC_OUT_LOGLIST		= 0x5;
+constexpr UINT IDC_OUT_CHANGELIST	= 0x6;
+constexpr UINT IDC_CMD_GIT_PROG		= 0x7;
+constexpr UINT IDC_REFLIST			= 0x8;
+constexpr UINT IDC_TAGCOMPARELIST	= 0x9;
 
 #define IDT_INPUT		108
 
@@ -90,7 +96,7 @@ protected:
 	CRegDWORD			m_regPushButton;
 	CRegDWORD			m_regSubmoduleButton;
 
-	CSyncDlg::CSyncTabCtrl		m_ctrlTabCtrl;
+	CSyncTabCtrl		m_ctrlTabCtrl;
 
 	bool				m_bInited = false;
 

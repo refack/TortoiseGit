@@ -13,6 +13,8 @@ module;
 #include "ProtoModules/GravatarPictureBox.h"
 #include "ProtoModules/HyperLink.h"
 #include "ProtoModules/PatchViewDlg.h"
+#include "ProtoModules/StatGraphDlg.h"	// CStatGraphDlg (the statistics button)
+#include "ProtoModules/LogOrdering.h"	// CLogOrdering (the ordering menu)
 
 module LogDlg;
 import ProjectProperties;
@@ -37,6 +39,7 @@ import StatusListActions;	// the stock IStatusListActions for the status list
 import LogListActions;		// the stock ILogListActions for the log list
 import LogDlgFileFilter;
 import FilterHelper;
+import BrowseRefsDlg;		// CBrowseRefsDlg::PickRef, gPickRef_All
 
 using namespace tgit;
 
@@ -951,7 +954,7 @@ void CLogDlg::FillLogMessageCtrl(bool bShow /* = true*/)
 			m_LogList.m_ProjectProperties.FindBugID(msg, pMsgView);
 			wil::MFC::StyleURLs(msg, pMsgView);
 			if (static_cast<DWORD>(CRegStdDWORD(L"Software\\TortoiseGit\\StyleCommitMessages", TRUE)) == TRUE)
-				wil::MFC::FormatTextInRichEditControl(pMsgView);
+				wil::MFC::FormatTextInRichEditControl(*pMsgView);
 
 			auto files = pLogEntry->GetFiles(&m_LogList); // either load the diff from disk cache and sets m_IsDiffFiles (then we safe a reload) or it enqueues it in the AsyncDiffThread
 			if (!pLogEntry->m_IsDiffFiles || pLogEntry->m_IsDiffFiles == 2)

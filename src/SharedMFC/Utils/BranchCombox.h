@@ -20,6 +20,8 @@
 #pragma once
 #include "Utils/HistoryCombo.h"
 #include "ProtoModules/LoglistUtils.h"
+import Tooltip;			// CToolTips
+import BrowseRefsDlg;	// CBrowseRefsDlg::PickRef/PickRefForCombo, gPickRef_*
 
 
 

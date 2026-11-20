@@ -97,7 +97,7 @@ bool LogCommand::Execute()
 		CString sText;
 		if (!dlg.GetSelectedHash().empty())
 			sText = (dlg.GetSelectedHash().at(0).ToString()).c_str();
-		StringUtils::WriteStringToTextFile(parser.GetValPtr(L"outfile"), sText, true);
+		til::WriteStringToTextFile(parser.GetValPtr(L"outfile"), sText, true);
 	}
 	return true;
 }

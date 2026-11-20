@@ -33,6 +33,7 @@ import TGitMessageBox;
 import BrowseRefsDlg;
 import MassiveGitTask;
 import LogDlg;			// CLogDlg, the revision picker
+import CommitDlg;		// CCommitDlg: edit/squash steps commit through it
 #include "ThemeMFCVisualManager.h"
 
 import tgit.Hooks;
@@ -224,7 +225,7 @@ BOOL CRebaseDlg::OnInitDialog()
 	m_wndOutputRebase.Init(-1);
 	m_wndOutputRebase.SetFont(wil::MFC::GetLogFontName().c_str(),wil::MFC::GetLogFontSize());
 	m_wndOutputRebase.SetReadOnly(true);
-	m_wndOutputRebase.Call(SCI_SETUNDOCOLLECTION, 0);
+	m_wndOutputRebase.Call(Scintilla::Message::SetUndoCollection, 0);
 
 	m_tooltips.AddTool(IDC_REBASE_CHECK_FORCE,IDS_REBASE_FORCE_TT);
 	m_tooltips.AddTool(IDC_REBASE_ABORT, IDS_REBASE_ABORT_TT);
@@ -1957,12 +1958,12 @@ void CRebaseDlg::UpdateCurrentStatus()
 
 void CRebaseDlg::AddLogString(const CString& str)
 {
-	this->m_wndOutputRebase.SendMessage(SCI_SETREADONLY, FALSE);
+	this->m_wndOutputRebase.Call(Scintilla::Message::SetReadOnly, FALSE);
 	CStringA sTextA = m_wndOutputRebase.StringForControl(str);//CUnicodeUtils::GetUTF8<CStringA>(str);
-	this->m_wndOutputRebase.SendMessage(SCI_DOCUMENTEND);
-	this->m_wndOutputRebase.SendMessage(SCI_REPLACESEL, 0, reinterpret_cast<LPARAM>(static_cast<LPCSTR>(sTextA)));
-	this->m_wndOutputRebase.SendMessage(SCI_REPLACESEL, 0, reinterpret_cast<LPARAM>("\n"));
-	this->m_wndOutputRebase.SendMessage(SCI_SETREADONLY, TRUE);
+	this->m_wndOutputRebase.Call(Scintilla::Message::DocumentEnd);
+	this->m_wndOutputRebase.Call(Scintilla::Message::ReplaceSel, 0, reinterpret_cast<LPARAM>(static_cast<LPCSTR>(sTextA)));
+	this->m_wndOutputRebase.Call(Scintilla::Message::ReplaceSel, 0, reinterpret_cast<LPARAM>("\n"));
+	this->m_wndOutputRebase.Call(Scintilla::Message::SetReadOnly, TRUE);
 }
 
 int CRebaseDlg::GetCurrentCommitID()
@@ -2449,8 +2450,8 @@ void CRebaseDlg::ListConflictFile(bool noStoreScrollPosition)
 		{
 			CString dir(adminDir + L"tgitrebase.active");
 			::CreateDirectory(dir, nullptr);
-			StringUtils::WriteStringToTextFile(dir + L"\\head-name", m_BranchCtrl.GetString());
-			StringUtils::WriteStringToTextFile(dir + L"\\onto", m_Onto.IsEmpty() ? m_UpstreamCtrl.GetString() : m_Onto);
+			til::WriteStringToTextFile(dir + L"\\head-name", m_BranchCtrl.GetString());
+			til::WriteStringToTextFile(dir + L"\\onto", m_Onto.IsEmpty() ? m_UpstreamCtrl.GetString() : m_Onto);
 		}
 	}
 
