@@ -14,6 +14,9 @@ import LogDataVector;
 export import GitRevLoglist;	// GitRevLoglist: part of ILogListActions
 import SysProgressDlg;
 import TGitMessageBox;
+import TortoiseProc;		// RunTortoiseGitProc
+import AppUtils.Launch;		// StartExtDiff, StartShowUnifiedDiff, StartUnifiedDiffViewer, DiffFlags
+import IconMenu;			// CIconMenu: the branch/tag submenu items carry their ref name
 
 /**
  * What the log list asks its owner for when a context-menu command opens a dialog
