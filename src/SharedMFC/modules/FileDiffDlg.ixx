@@ -5,6 +5,7 @@ module;
 #include "Utils/SysImageList.h"
 #include "ProtoModules/GitDiff.h"
 #include "ProtoModules/LoglistUtils.h"
+#include "ProtoModules/HyperLink.h"		// m_ctrlShowPatch
 #include "ProtoModules/PatchViewDlg.h"	// IHasPatchView, m_patchViewdlg
 #include "ProtoModules/RefLogDlg.h"
 
@@ -29,8 +30,8 @@ import MenuButton;			// m_cRev1Btn, m_cRev2Btn, m_cDiffOptionsBtn
 import LogDlgFileFilter;	// m_filter
 import GitLogListBase;		// CGitLogListBase::DrawListItemWithMatches
 import GitStatusListCtrl;	// CSorter::A2L, for the numstat columns
-import BrowseRefsDlg;		// CBrowseRefsDlg::PickRef, for the revision buttons
-import LogDlg;				// CLogDlg, the revision picker
+// The revision buttons' pickers (BrowseRefsDlg, LogDlg) are imported by the implementation
+// unit FileDiffDlg.cpp: BrowseRefsDlg constructs a CFileDiffDlg.
 
 // This is just to placate CLion
 using namespace tgit;
@@ -48,8 +49,10 @@ using namespace DragDrop;
 #define ID_REVERT2 10
 #define ID_LOGSUBMODULE 11
 
-#define IDT_FILTER		101
-#define IDT_INPUT		102
+// Constants, not #defines: the implementation unit FileDiffDlg.cpp uses IDT_INPUT, and a
+// macro in this purview never reaches it.
+constexpr auto IDT_FILTER = 101;
+constexpr auto IDT_INPUT = 102;
 #define IDT_FILLPATCHVTIMER 103
 
 /**
@@ -129,7 +132,7 @@ private:
 	static UINT			WM_DISABLEBUTTONS;
 	static UINT			WM_DIFFFINISHED;
 
-	static UINT			CFileDiffDlg::DiffThreadEntry(LPVOID pVoid) { return static_cast<CFileDiffDlg*>(pVoid)->DiffThread(); }
+	static UINT			DiffThreadEntry(LPVOID pVoid) { return static_cast<CFileDiffDlg*>(pVoid)->DiffThread(); }
 
 	UINT				DiffThread();
 
@@ -1175,78 +1178,7 @@ void CFileDiffDlg::OnBnClickedRev1btn()
 	ClickRevButton(&this->m_cRev1Btn,&this->m_rev1, &this->m_ctrRev1Edit);
 }
 
-void CFileDiffDlg::ClickRevButton(CMenuButton *button, GitRev *rev, CACEdit *edit)
-{
-	INT_PTR entry=button->GetCurrentEntry();
-	if(entry == 0) /* Browse Refence*/
-	{
-		{
-			CString str = CBrowseRefsDlg::PickRef();
-			if(str.IsEmpty())
-				return;
-
-			if(FillRevFromString(rev,str))
-				return;
-
-			edit->SetWindowText(str);
-		}
-	}
-
-	if(entry == 1) /*Log*/
-	{
-		CLogDlg dlg;
-		if (dlg.IsThreadRunning())
-		{
-			CMessageBox::Show(GetSafeHwnd(), IDS_PROC_LOG_ONLYONCE, IDS_APPNAME, MB_ICONEXCLAMATION);
-			return;
-		}
-		CString revision;
-		edit->GetWindowText(revision);
-		dlg.SetParams(CTGitPath(), CTGitPath(), revision, revision, 0);
-		dlg.SetSelect(true);
-		if(dlg.DoModal() == IDOK)
-		{
-			BringWindowToTop(); /* cf. issue #3493 */
-			if (dlg.GetSelectedHash().empty())
-				return;
-
-			if (FillRevFromString(rev, CString((dlg.GetSelectedHash().at(0).ToString()).c_str())))
-				return;
-
-			edit->SetWindowText((dlg.GetSelectedHash().at(0).ToString()).c_str());
-		}
-		else
-		{
-			BringWindowToTop(); /* cf. issue #3493 */
-			return;
-		}
-	}
-
-	if(entry == 2) /*RefLog*/
-	{
-		CRefLogDlg dlg;
-		if(dlg.DoModal() == IDOK)
-		{
-			if (FillRevFromString(rev, CString((dlg.m_SelectedHash.ToString()).c_str())))
-				return;
-
-			edit->SetWindowText((dlg.m_SelectedHash.ToString()).c_str());
-		}
-		else
-			return;
-	}
-
-	SetURLLabels();
-
-	if (InterlockedExchange(&m_bThreadRunning, TRUE))
-		return;
-	if (!AfxBeginThread(DiffThreadEntry, this))
-	{
-		InterlockedExchange(&m_bThreadRunning, FALSE);
-		CMessageBox::Show(GetSafeHwnd(), IDS_ERR_THREADSTARTFAILED, IDS_APPNAME, MB_OK | MB_ICONERROR);
-	}
-	KillTimer(IDT_INPUT);
-}
+// CFileDiffDlg::ClickRevButton: FileDiffDlg.cpp (implementation unit) - it opens BrowseRefsDlg.
 
 void CFileDiffDlg::OnBnClickedRev2btn()
 {

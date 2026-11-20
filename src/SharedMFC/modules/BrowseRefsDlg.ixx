@@ -26,6 +26,7 @@ import AppUtils.Window;
 import AppUtils.Workflow;
 import ColumnManager;
 import BrowseRefsDlgFilter;	// CShadowTree, CBrowseRefsDlgFilter
+import FileDiffDlg;			// CFileDiffDlg: compare two refs
 
 using namespace tgit;
 
@@ -44,6 +45,8 @@ constexpr auto gPickRef_All = gPickRef_Head | gPickRef_Tag | gPickRef_Remote;
 constexpr auto gPickRef_NoTag = gPickRef_All & ~gPickRef_Tag;
 }
 
+constexpr auto IDT_FILTER = 101;	// the filter box's typing delay (was borrowed textually from LogDlg.h)
+
 
 
 
@@ -51,7 +54,7 @@ using VectorPShadowTree = std::vector<const CShadowTree*>;
 
 
 
-class CBrowseRefsDlg : public StandAloneDlg::CResizableStandAloneDialog {
+export class CBrowseRefsDlg : public StandAloneDlg::CResizableStandAloneDialog {
 	DECLARE_DYNAMIC(CBrowseRefsDlg)
 
 	explicit CBrowseRefsDlg(CString cmdPath, CWnd* pParent = nullptr);
@@ -1694,7 +1697,7 @@ LRESULT CBrowseRefsDlg::OnClickedInfoIcon(WPARAM /*wParam*/, LPARAM lParam) {
 
 
 LRESULT CBrowseRefsDlg::OnClickedCancelFilter(WPARAM /*wParam*/, LPARAM /*lParam*/) {
-	KillTimer(LOGFILTER_TIMER);
+	KillTimer(IDT_FILTER);	// was LogDlg's LOGFILTER_TIMER, the same 101; OnTimer checks this one
 	m_ctrlFilter.SetWindowText(L"");
 	FillListCtrlForTreeNode(m_RefTreeCtrl.GetSelectedItem());
 	return 0L;

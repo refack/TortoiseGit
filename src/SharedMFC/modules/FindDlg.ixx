@@ -16,9 +16,9 @@ using ThemeAPI::CTheme;
 
 // CFindDlg dialog
 
-export namespace FindDlg {
+constexpr auto IDT_FILTER = 101;	// the filter box's typing delay: module-private, not exported
 
-constexpr auto IDT_FILTER = 101;
+export namespace FindDlg {
 
 //! Anchor to the top-left corner
 using ::TOP_LEFT;

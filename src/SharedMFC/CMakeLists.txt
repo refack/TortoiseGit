@@ -145,6 +145,7 @@ target_sources(SharedMFC
         modules/GitLogListAction.cpp	# GitLogList: ContextMenuAction, which runs AppUtils.Workflow
         modules/AppUtils.Workflow.cpp	# AppUtils.Workflow: Commit, which opens CCommitDlg
         Utils/LogDlg.cpp				# LogDlg: CLogDlg's bodies, which wire LogListActions -> CommitDlg -> CLogDlg
+        modules/FileDiffDlg.cpp		# FileDiffDlg: ClickRevButton, which opens BrowseRefsDlg (it constructs a CFileDiffDlg)
 )
 
 
