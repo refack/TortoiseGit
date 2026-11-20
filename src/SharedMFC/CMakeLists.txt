@@ -137,6 +137,15 @@ target_sources(SharedMFC
         modules/utils/LogDataVector.ixx
 )
 
+# Module implementation units: a .cpp whose first declaration is `module X;` (after an
+# optional GMF). Plain PRIVATE sources, never in the CXX_MODULES file set - nothing imports
+# them. They hold the bodies that must import modules sitting above X's interface, which
+# the interface itself cannot import without a cycle.
+target_sources(SharedMFC
+    PRIVATE
+        modules/GitLogListAction.cpp	# GitLogList: ContextMenuAction, which runs AppUtils.Workflow
+)
+
 
 # Moved from TortoiseProc
 # PRIVATE: PUBLIC plain sources would make every consumer (TortoiseShell,
