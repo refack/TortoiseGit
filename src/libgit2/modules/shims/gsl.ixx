@@ -1,10 +1,9 @@
 module;
 #include <gsl/gsl>
-
 export module gsl;
 
-export namespace gsl {
 
+export namespace gsl {
 
 using ::gsl::at;
 using ::gsl::copy;
@@ -20,11 +19,13 @@ using ::gsl::basic_zstring;
 using ::gsl::zstring;
 using ::gsl::wzstring;
 
-
 constexpr auto win32_cast(auto u) noexcept { return ::gsl::narrow_cast<int>(u); }
 constexpr auto size_t_cast(auto u) noexcept { return ::gsl::narrow_cast<size_t>(u); }
+constexpr auto ssize_t_cast(auto u) noexcept { return ::gsl::narrow_cast<ptrdiff_t>(u); }
 
 }
 
+
 export using gsl::win32_cast;
 export using gsl::size_t_cast;
+export using gsl::ssize_t_cast;

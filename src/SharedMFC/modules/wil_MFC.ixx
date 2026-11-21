@@ -89,42 +89,29 @@ void MarkWindowAsUnpinnable(const HWND& hWnd) {
 }
 
 
-bool FindWarningsErrors(const CString& text, std::vector<CHARRANGE>& rangeErrors, std::vector<CHARRANGE>& rangeWarnings) {
-	if (text.IsEmpty())
-		return FALSE;
-	const auto fnFindMatchAtLineStart = [&](const wchar_t* const needle, const int idxStart, std::vector<CHARRANGE>& vRange) -> void {
+bool FindWarningsErrors(const wil::zwstring_view text, char_range_vector& rangeErrors, char_range_vector& rangeWarnings) {
+	if (text.empty())
+		return false;
+	const auto fnFindMatchAtLineStart = [&](const wchar_t* const needle, const int idxStart, char_range_vector& vRange) -> void {
 		const int idxEnd{ idxStart + static_cast<int>(wcslen(needle)) };
-		if (idxEnd > text.GetLength())
+		if (idxEnd > std::ssize(text))
 			return;
 
-		if (StringUtils::StartsWith(static_cast<LPCWSTR>(text) + idxStart, needle)) {
+		if (text.substr(idxStart).starts_with(needle)) {
 			const CHARRANGE range{ .cpMin = idxStart, .cpMax = idxEnd };
 			vRange.push_back(range);
 		}
 	};
 
-	int idxStart = 0;
-	do {
+	for (auto idxStart = 0; idxStart != text.npos; idxStart = win32_cast(text.find('\n', idxStart))) {
 		fnFindMatchAtLineStart(L"fatal: ", idxStart, rangeErrors);
 		fnFindMatchAtLineStart(L"error: ", idxStart, rangeErrors);
 		fnFindMatchAtLineStart(L"warning: ", idxStart, rangeWarnings);
 	}
-	while ((idxStart = text.Find('\n', idxStart) + 1) > 0 && idxStart < text.GetLength());
 
 	return !rangeErrors.empty() || !rangeWarnings.empty();
 }
 
-
-void SetCharFormat(const CWnd* window, const DWORD mask, const DWORD effects) {
-	CHARFORMAT2 format = {};
-	format.cbSize = sizeof(CHARFORMAT2);
-	format.dwMask = mask;
-	format.dwEffects = effects;
-	window->SendMessage(EM_SETCHARFORMAT, SCF_SELECTION, reinterpret_cast<LPARAM>(&format));
-}
-void SetCharFormat(const CWnd& window, const DWORD mask, const DWORD effects) {
-	SetCharFormat(&window, mask, effects);
-}
 
 
 /**
@@ -132,7 +119,7 @@ void SetCharFormat(const CWnd& window, const DWORD mask, const DWORD effects) {
  * for all char ranges given in @a positions to the
  * @a window text.
  */
-void SetCharFormat(const CWnd* window, const DWORD mask, const DWORD effects, const std::vector<CHARRANGE>& positions) {
+void SetCharFormat(const CWnd* window, const DWORD mask, const DWORD effects, const char_range_vector& positions = {}) {
 	CHARFORMAT2 format = {};
 	format.cbSize = sizeof(CHARFORMAT2);
 	format.dwMask = mask;
@@ -144,6 +131,9 @@ void SetCharFormat(const CWnd* window, const DWORD mask, const DWORD effects, co
 		window->SendMessage(EM_SETCHARFORMAT, SCF_SELECTION, reinterpret_cast<LPARAM>(&format));
 	}
 }
+void SetCharFormat(const CWnd& window, const DWORD mask, const DWORD effects, const char_range_vector& positions = {}) {
+	SetCharFormat(&window, mask, effects, positions);
+}
 
 
 /**
@@ -153,11 +143,16 @@ void SetCharFormat(const CWnd* window, const DWORD mask, const DWORD effects, co
  * text in between _ chars is underlined
  */
 struct MarkerStyle { wchar_t marker; DWORD mask; DWORD effect; };
-constexpr auto char2style_map = std::array{
-	MarkerStyle{ .marker = L'*', .mask = CFM_BOLD, .effect = CFE_BOLD },
-	MarkerStyle{ .marker=L'^', .mask=CFM_ITALIC,    .effect=CFE_ITALIC    },
-	MarkerStyle{ .marker=L'_', .mask=CFM_UNDERLINE, .effect=CFE_UNDERLINE },
+constexpr auto char2style_map = std::array<MarkerStyle, 3>{
+	MarkerStyle{
+		.marker = L'*',
+		.mask = CFM_BOLD,
+		.effect = CFE_BOLD
+	},
+	{ .marker = L'^', .mask = CFM_ITALIC,    .effect = CFE_ITALIC },
+	{ .marker = L'_', .mask = CFM_UNDERLINE, .effect = CFE_UNDERLINE },
 };
+
 bool FormatTextInRichEditControl(const CWnd& wnd) {
 	CString sBuf;
 	wnd.GetWindowText(sBuf);
@@ -187,11 +182,17 @@ bool FormatTextInRichEditControl(const CWnd& wnd) {
 /**
 * implements URL searching with the same logic as CSciEdit::StyleURLs
 */
-BOOL StyleURLs(const str::IsTCompString auto& msg, const CWnd* pWnd) {
-	const std::vector<CHARRANGE> positions = grist::FindURLMatches(str::as_view(msg));
+bool StyleURLs(const str::IsTCompString auto& msg, const CWnd* pWnd) {
+	const char_range_vector positions = grist::FindURLMatches(msg);
 	SetCharFormat(pWnd, CFM_LINK, CFE_LINK, positions);
 
-	return positions.empty() ? FALSE : TRUE;
+	return !positions.empty();
+}
+bool StyleURLs(const CWnd& Wnd) {
+	CString text;
+	Wnd.GetWindowText(text);
+	text.Remove('\r');
+	return StyleURLs(text, &Wnd);
 }
 
 
@@ -226,7 +227,7 @@ void SetWindowTitle(const CWnd& dialog, const CString& urlorpath) {
 }
 
 
-CString GetClipboardLink(const CString& skipGitPrefix = L"", int paramsCount = 0) {
+CString GetClipboardLink(const CString& skipGitPrefix = {}, int paramsCount = 0) {
 	const auto clipboard = wil::open_clipboard_retrying(nullptr); // was CClipboardHelper: retries while busy, closes on scope exit
 	if (!clipboard)
 		return {};
@@ -254,16 +255,8 @@ CString GetClipboardLink(const CString& skipGitPrefix = L"", int paramsCount = 0
 		if (sClipboardText.IsEmpty())
 			return {};
 
-		for (const CString& prefix : { L"http://", L"https://", L"git://", L"ssh://", L"git@" }) {
-			if (StringUtils::StartsWith(sClipboardText, prefix) && sClipboardText.GetLength() != prefix.GetLength())
-				return sClipboardText;
-		}
-
-		if (sClipboardText.GetLength() >= 2)
-			if (sClipboardText[1] == L':')
-				if ((sClipboardText[0] >= 'A' && sClipboardText[0] <= 'Z')
-					|| (sClipboardText[0] >= 'a' && sClipboardText[0] <= 'z'))
-					return sClipboardText;
+		if (grist::has_pathuri_prefix(sClipboardText))
+			return sClipboardText;
 
 		// trim prefixes like "git clone "
 		if (!skipGitPrefix.IsEmpty() && StringUtils::StartsWith(sClipboardText, skipGitPrefix)) {
@@ -303,20 +296,23 @@ std::string_view GetResourceData(const std::wstring& resName, const int id) {
 /**
 * highlight warnings and errors returned by git command in rich edit control colored in bold
 */
-BOOL StyleWarningsErrors(const CString& text, const CRichEditCtrl* edit) {
-	ASSERT(edit);
+BOOL StyleWarningsErrors(const CRichEditCtrl& control) {
+	CString text_raw;
+	control.GetWindowText(text_raw);
+	text_raw.Remove('\r');
+	const auto scanable_txt = std::wstring(text_raw);
 
-	std::vector<CHARRANGE> rangeErrors;
-	std::vector<CHARRANGE> rangeWarnings;
-	if (!wil::MFC::FindWarningsErrors(text, rangeErrors, rangeWarnings))
+	char_range_vector rangeErrors;
+	char_range_vector rangeWarnings;
+	if (!wil::MFC::FindWarningsErrors(scanable_txt, rangeErrors, rangeWarnings))
 		return FALSE;
 
 	const auto colorError = COLORREF{ CTheme::Instance().IsDarkTheme() ? RGB(207, 47, 47) : RGB(255, 0, 0) };
-	SetCharFormat(edit, CFM_BOLD, CFE_BOLD, rangeErrors);
-	SetCharFormat(edit, CFM_COLOR, colorError, rangeErrors);
+	SetCharFormat(control, CFM_BOLD, CFE_BOLD, rangeErrors);
+	SetCharFormat(control, CFM_COLOR, colorError, rangeErrors);
 	const auto colorWarning = COLORREF{ CTheme::Instance().IsDarkTheme() ? RGB(185, 185, 0) : RGB(160, 160, 0) };
-	SetCharFormat(edit, CFM_BOLD, CFE_BOLD, rangeWarnings);
-	SetCharFormat(edit, CFM_COLOR, colorWarning, rangeWarnings);
+	SetCharFormat(control, CFM_BOLD, CFE_BOLD, rangeWarnings);
+	SetCharFormat(control, CFM_COLOR, colorWarning, rangeWarnings);
 
 	return TRUE;
 }

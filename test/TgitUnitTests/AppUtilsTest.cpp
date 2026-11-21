@@ -24,14 +24,14 @@ import AppUtils.Window;
 TEST(CAppUtils, FindWarningsErrors)
 {
 	{
-		std::vector<CHARRANGE> rangeErrors;
-		std::vector<CHARRANGE> rangeWarnings;
+		char_range_vector rangeErrors;
+		char_range_vector rangeWarnings;
 		EXPECT_FALSE(CAppUtils::FindWarningsErrors(L"", rangeErrors, rangeWarnings));
 	}
 
 	{
-		std::vector<CHARRANGE> rangeErrors;
-		std::vector<CHARRANGE> rangeWarnings;
+		char_range_vector rangeErrors;
+		char_range_vector rangeWarnings;
 		EXPECT_TRUE(CAppUtils::FindWarningsErrors(L"warning: something", rangeErrors, rangeWarnings));
 		ASSERT_EQ(0u, rangeErrors.size());
 		ASSERT_EQ(1u, rangeWarnings.size());
@@ -41,8 +41,8 @@ TEST(CAppUtils, FindWarningsErrors)
 	}
 
 	{
-		std::vector<CHARRANGE> rangeErrors;
-		std::vector<CHARRANGE> rangeWarnings;
+		char_range_vector rangeErrors;
+		char_range_vector rangeWarnings;
 		EXPECT_TRUE(CAppUtils::FindWarningsErrors(L"\nwarning: something", rangeErrors, rangeWarnings));
 		ASSERT_EQ(0u, rangeErrors.size());
 		ASSERT_EQ(1u, rangeWarnings.size());
@@ -52,8 +52,8 @@ TEST(CAppUtils, FindWarningsErrors)
 	}
 
 	{
-		std::vector<CHARRANGE> rangeErrors;
-		std::vector<CHARRANGE> rangeWarnings;
+		char_range_vector rangeErrors;
+		char_range_vector rangeWarnings;
 		EXPECT_TRUE(CAppUtils::FindWarningsErrors(L"\nwarning: something\n error: fjfjf\nerror: \n", rangeErrors, rangeWarnings));
 		ASSERT_EQ(1u, rangeErrors.size());
 		ASSERT_EQ(1u, rangeWarnings.size());
@@ -66,8 +66,8 @@ TEST(CAppUtils, FindWarningsErrors)
 	}
 
 	{
-		std::vector<CHARRANGE> rangeErrors;
-		std::vector<CHARRANGE> rangeWarnings;
+		char_range_vector rangeErrors;
+		char_range_vector rangeWarnings;
 		EXPECT_TRUE(CAppUtils::FindWarningsErrors(L"\n\nfatal: something\nwarning: ", rangeErrors, rangeWarnings));
 		ASSERT_EQ(1u, rangeErrors.size());
 		ASSERT_EQ(1u, rangeWarnings.size());

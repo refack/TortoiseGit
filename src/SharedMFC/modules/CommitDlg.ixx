@@ -12,6 +12,7 @@ module;
 
 export module CommitDlg;
 import tgit;
+import wil.MFC;
 import TGitCache.CacheInterface;
 import CShellUpdater;
 import TortoiseProc;
@@ -35,6 +36,8 @@ import BugTraqProvider;		// CBugTraqAssociation(s); the module export-uses its n
 import SysProgressDlg;		// CSysProgressDlg
 import HistoryDlg;			// CHistoryDlg: pick a recent message
 
+using namespace tgit;
+using namespace Hooks;
 
 
 #define ENDDIALOGTIMER	100
@@ -1130,7 +1133,7 @@ void CCommitDlg::OnOK()
 		// TODO: make sure notes.amend.rewrite does still work when switching to libgit2
 		cmd.insert(cmd.cend(), { L"-F", std::wstring(tempfile) });
 
-		CProgressDlg progress;
+		ProgressDlg::CProgressDlg progress;
 		progress.m_GitCmd = cmd;
 		progress.m_bShowCommand = FALSE;	// don't show the commit command
 		progress.m_PreText = out;			// show any output already generated in log window

@@ -1,39 +1,36 @@
 module;
 #include <stdafx.h>
-
 #include <gitdll.h>
 #include "ProtoModules/LoglistUtils.h"
-
-
 export module GitLogListBase;
 
+
+// NOLINTBEGIN(*-convert-member-functions-to-static,*-function-cognitive-complexity)
 import tgit;
+import wil.MFC;
+import grist;
 import GitRevLoglist;
 import FindDlg;
 import FilterHelper;
 import RIAA;
-import misc_constants;
-import wil.MFC;
 import GitMailmap;
 import TGitMessageBox;
-import DPIAware;
 import ProjectProperties;
 import ResizableColumnsListCtrl;
-import Colors;
 import HintCtrl;
 import IconMenu;
 import ColumnManager;
 import LogDataVector;
+import lanes;
 
 
 using namespace tgit;
-using namespace DebugOutput;
-using namespace RIAA;
 
 
 export namespace GitLogList {
 
 using Locker = CComCritSecLock<CComCriticalSection>;
+using hash_hash_multimap_t = std::unordered_map<CGitHash, std::unordered_set<CGitHash>>;
 
 constexpr auto LOGLIST_MESSAGE_MIN_WIDTH = 200;
 
@@ -48,30 +45,34 @@ enum class RollUpState {
 
 class CGitLogListBase;
 
+
+
 /// The log list's live filter: one plain value behind one lock.
 /// Viewers copy the whole filter out and work on their copy, lock released.
 /// A writer builds the new filter outside, then swaps it in whole. A reader sees
 /// the old filter or the new one, never a mix; nobody holds the lock while matching.
 class CLogDlgFilter {
+	mutable std::mutex m_lock{};
+	CFilterHelper m_filter{};
+
 public:
 	CLogDlgFilter() = default;
 	CLogDlgFilter(const CLogDlgFilter&) = delete;
 	CLogDlgFilter& operator=(const CLogDlgFilter&) = delete;
+
 
 	[[nodiscard]] CFilterHelper Snapshot() const {
 		std::scoped_lock _{ m_lock };
 		return m_filter;
 	}
 
+
 	void Replace(CFilterHelper next) {
 		std::scoped_lock _{ m_lock };
-		m_filter = std::move(next);	// noexcept move: the commit cannot fail halfway
+		m_filter = std::move(next); // noexcept move: the commit cannot fail halfway
 	}
-
-private:
-	mutable std::mutex m_lock;
-	CFilterHelper m_filter;
 };
+
 
 
 /// Does pRev pass `filter`? Writes `filter.scratch`, so pass your own snapshot, not a shared one.
@@ -80,8 +81,8 @@ bool FilterAccepts(const CFilterHelper& filter, GitRevLoglist* pRev, CGitLogList
 
 /// Highlight ranges for the subject column: subject matches, plus message matches when the
 /// column shows the full message.
-std::vector<CHARRANGE> SubjectMatchRanges(const CFilterHelper& filter, const CString& msg, const bool fullMessage) {
-	std::vector<CHARRANGE> ranges;
+char_range_vector SubjectMatchRanges(const CFilterHelper& filter, const CString& msg, const bool fullMessage) {
+	char_range_vector ranges;
 	const DWORD columns = LOGFILTER_SUBJECT | (fullMessage ? LOGFILTER_MESSAGES : 0);
 	if ((filter.GetSelectedFilters() & columns) && filter.IsFilterActive())
 		filter.GetMatchRanges(ranges, msg, 0);
@@ -89,92 +90,12 @@ std::vector<CHARRANGE> SubjectMatchRanges(const CFilterHelper& filter, const CSt
 }
 
 
+
 class CGitLogListBase : public CHintCtrl<CResizableColumnsListCtrl<CListCtrl>>, public IAsyncDiffCB {
 public:
-	DECLARE_DYNAMIC(CGitLogListBase)
-
-	CGitLogListBase();
-	~CGitLogListBase() override;
-	ProjectProperties m_ProjectProperties;
-
-
-	void UpdateProjectProperties() {
-		m_ProjectProperties.ReadProps();
-
-		if ((!m_ProjectProperties.sUrl.IsEmpty()) || (!m_ProjectProperties.sCheckRe.IsEmpty()))
-			m_bShowBugtraqColumn = true;
-		else
-			m_bShowBugtraqColumn = false;
-	}
-
-
-	void ResetWcRev(const bool refresh = false) {
-		if (GetSafeHwnd()) {
-			CWnd* pParent = GetParent();
-			if (pParent && pParent->GetSafeHwnd())
-				std::ignore = pParent->SendMessage(LOGLIST_RESET_WCREV);
-		}
-		m_wcRev.Clear();
-		m_wcRev.GetSubject().LoadString(IDS_LOG_WORKINGDIRCHANGES);
-		m_wcRev.m_Mark = L'-';
-		m_wcRev.GetBody().LoadString(IDS_LOG_FETCHINGSTATUS);
-		m_wcRev.GetBody() = L'\n' + m_wcRev.GetBody();
-		m_wcRev.m_CallDiffAsync = DiffAsync;
-		InterlockedExchange(&m_wcRev.m_IsDiffFiles, FALSE);
-		if (refresh && m_bShowWC)
-			m_arShownList[0] = &m_wcRev;
-	}
-
-
-	volatile LONG m_bNoDispUpdates = FALSE;
-	BOOL m_IsIDReplaceAction = FALSE;
-	BOOL m_IsOldFirst = FALSE;
-
-protected:
-	void hideFromContextMenu(unsigned __int64 hideMask, bool exclusivelyShow);
-
-public:
-	BOOL m_IsRebaseReplaceGraph = FALSE;
-	BOOL m_bNoHightlightHead = FALSE;
-
-protected:
-	void MeasureItem(LPMEASUREITEMSTRUCT lpMeasureItemStruct);
-
-public:
-	BOOL m_bShowBugtraqColumn = FALSE;
-
-public:
-	bool m_bIsCherryPick = false;
-	unsigned __int64 m_ContextMenuMask = UINT64_MAX;
-
-protected:
-	/// Whether this list can carry out cmd: the context menu offers an item only if the
-	/// mask allows it and this says yes. CGitLogList says no to the commands it hands up
-	/// (ILogListActions) when it has no actions object; lists that run a command
-	/// themselves - CGitBlameLogList's show-branches - keep this default.
-	virtual bool OffersCommand(int /*cmd*/) const { return true; }
-
-public:
-
-	bool m_hasWC = true;
-	bool m_bShowWC = false;
-
-protected:
-	GitRevLoglist m_wcRev;
-
-public:
-	static volatile LONG s_bThreadRunning;
-
-protected:
-	CLogCache m_LogCache;
-
-public:
-	CString m_sRange;
-
-
-
 	// don't forget to bump columnVersion in CGitLogListBase::InsertGitColumn if you change columns
-	enum : std::uint32_t {
+
+	enum : std::uint32_t { // NOLINT(*-enum-initial-value)
 		LOGLIST_GRAPH = 0,
 		LOGLIST_REBASE,
 		LOGLIST_ID,
@@ -284,11 +205,11 @@ public:
 
 
 
-	enum FilterShow {
+	enum FilterShow { // NOLINT(*-use-enum-class)
 		FILTERSHOW_REFS = 1,
 		FILTERSHOW_MERGEPOINTS = 2,
 		FILTERSHOW_ANYCOMMIT = 4,
-		FILTERSHOW_ALL = FILTERSHOW_ANYCOMMIT | FILTERSHOW_REFS | FILTERSHOW_MERGEPOINTS
+		FILTERSHOW_ALL = FILTERSHOW_ANYCOMMIT | FILTERSHOW_REFS | FILTERSHOW_MERGEPOINTS,
 	};
 
 
@@ -307,53 +228,27 @@ public:
 
 
 
-	static_assert(ID_COMPARETWOCOMMITCHANGES < 64 && ID_COPYCLIPBOARDFULL <= 64, "IDs must be <64 in order to be usable in a bitfield");
-	static constexpr unsigned __int64 GetContextMenuBit(const int i) noexcept { return unsigned __int64(0x1) << i; }
-	static CString GetRebaseActionName(int action);
-	void InsertGitColumn();
-	virtual void CopySelectionToClipBoard(int toCopy = ID_COPYCLIPBOARDFULL);
-	void DiffSelectedRevWithPrevious();
-	bool IsSelectionContinuous();
+	DECLARE_DYNAMIC(CGitLogListBase)
 
-protected:
-	std::expected<bool, CString> BeginFetchLog();
-	HWND GetParentHWND();
-
-public:
-	int FillGitLog(const CTGitPath* path,
-	               const CString* range = nullptr,
-	               int infomask = TGitH::LOG_INFO_STAT | TGitH::LOG_INFO_FILESTATE | TGitH::LOG_INFO_SHOW_MERGEDFILE);
-	int FillGitLog(std::unordered_set<CGitHash>& hashes);
-
-protected:
-	CString MessageDisplayStr(GitRev* pLogEntry);
-	bool ShouldShowFilter(GitRevLoglist* pRev, const std::unordered_map<CGitHash, std::unordered_set<CGitHash>>& commitChildren, const MAP_HASH_NAME& hashMap);
-	bool ShouldShowAnyFilter();
-	bool ShouldShowRefsFilter(GitRevLoglist* pRev, const MAP_HASH_NAME& hashMap);
-	bool ShouldShowMergePointsFilter(GitRevLoglist* pRev, const std::unordered_map<CGitHash, std::unordered_set<CGitHash>>& commitChildren);
-
-public:
-	void ShowGraphColumn(bool bShow);
-	CString GetTagInfo(GitRev* pLogEntry) const;
-	CString GetTagInfo(const std::vector<std::wstring>& refs) const;
-
+	CGitLogListBase();
+	~CGitLogListBase() override;
+	ProjectProperties m_ProjectProperties;
+	volatile LONG m_bNoDispUpdates = FALSE;
+	BOOL m_IsIDReplaceAction = FALSE;
+	BOOL m_IsOldFirst = FALSE;
+	BOOL m_IsRebaseReplaceGraph = FALSE;
+	BOOL m_bNoHightlightHead = FALSE;
+	BOOL m_bShowBugtraqColumn = FALSE;
+	bool m_bIsCherryPick = false;
+	unsigned __int64 m_ContextMenuMask = UINT64_MAX;
+	bool m_hasWC = true;
+	bool m_bShowWC = false;
+	static volatile LONG s_bThreadRunning;
+	CString m_sRange;
+	GitRevLoglist m_wcRev;
+	CLogCache m_LogCache;
 	CFindDlg* m_pFindDialog = nullptr;
-	static const UINT m_FindDialogMessage;
-	void OnFind();
-
-protected:
-	static const UINT m_ScrollToMessage;
-
-public:
-	static const UINT m_ScrollToRef;
-	static const UINT m_RebaseActionMessage;
-	static const UINT LOGLIST_RESET_WCREV;
-
-	void FetchLogAsync(void* data = nullptr);
 	CThreadSafePtrArray m_arShownList;
-	void Refresh(BOOL IsCleanFilter = TRUE);
-	void Clear();
-
 	FilterShow m_ShowFilter = FILTERSHOW_ALL;
 	CLogDataVector m_logEntries;
 
@@ -373,13 +268,137 @@ public:
 	CGitHash m_highlight;
 	int m_ShowRefMask = LOGLIST_SHOWALLREFS;
 
-protected:
-	TGitH::SubmoduleInfo m_submoduleInfo;
 
-public:
+	void UpdateProjectProperties() {
+		m_ProjectProperties.ReadProps();
+
+		if ((!m_ProjectProperties.sUrl.IsEmpty()) || (!m_ProjectProperties.sCheckRe.IsEmpty()))
+			m_bShowBugtraqColumn = true;
+		else
+			m_bShowBugtraqColumn = false;
+	}
+
+
+	void ResetWcRev(const bool refresh = false) {
+		if (GetSafeHwnd()) {
+			const CWnd* pParent = GetParent();
+			if (pParent && pParent->GetSafeHwnd())
+				std::ignore = pParent->SendMessage(LOGLIST_RESET_WCREV);
+		}
+		m_wcRev.Clear();
+		m_wcRev.GetSubject().LoadString(IDS_LOG_WORKINGDIRCHANGES);
+		m_wcRev.m_Mark = L'-';
+		m_wcRev.GetBody().LoadString(IDS_LOG_FETCHINGSTATUS);
+		m_wcRev.GetBody() = L'\n' + m_wcRev.GetBody();
+		m_wcRev.m_CallDiffAsync = DiffAsync;
+		InterlockedExchange(&m_wcRev.m_IsDiffFiles, FALSE);
+		if (refresh && m_bShowWC)
+			m_arShownList[0] = &m_wcRev;
+	}
+
+
 	void GetTimeRange(CTime& oldest, CTime& latest);
 
+	static_assert(ID_COMPARETWOCOMMITCHANGES < 64 && ID_COPYCLIPBOARDFULL <= 64, "IDs must be <64 in order to be usable in a bitfield");
+	static constexpr unsigned __int64 GetContextMenuBit(const int i) noexcept { return unsigned __int64(0x1) << i; }
+	static CString GetRebaseActionName(int action);
+	void InsertGitColumn();
+	virtual void CopySelectionToClipBoard(int toCopy = ID_COPYCLIPBOARDFULL);
+	void DiffSelectedRevWithPrevious();
+	bool IsSelectionContinuous();
+
+	int FillGitLog(const CTGitPath* path,
+	               const CString* range = nullptr,
+	               int infomask = TGitH::LOG_INFO_STAT | TGitH::LOG_INFO_FILESTATE | TGitH::LOG_INFO_SHOW_MERGEDFILE);
+	int FillGitLog(const std::unordered_set<CGitHash>& hashes);
+	void ShowGraphColumn(bool bShow);
+	CString GetTagInfo(const GitRev* pLogEntry) const;
+	CString GetTagInfo(const std::vector<std::wstring>& refs) const;
+
+	static const UINT m_FindDialogMessage;
+	void OnFind();
+	static const UINT m_ScrollToRef;
+	static const UINT m_RebaseActionMessage;
+	static const UINT LOGLIST_RESET_WCREV;
+
+	void FetchLogAsync(void* data = nullptr);
+	void Refresh(BOOL IsCleanFilter = TRUE);
+	void Clear();
+	void SafeTerminateThread() {
+		if (m_LoadingThread && InterlockedExchange(&m_bExitThread, TRUE) == FALSE) {
+			int i = 0;
+			std::uint32_t ret = WAIT_TIMEOUT;
+			while (ret == WAIT_TIMEOUT && s_bThreadRunning) {
+				if (i++ >= 10)
+					TracePrintf(_T(__FUNCTION__) L": waiting for loading thread to exit since %d seconds...\n", i);
+				ret = ::WaitForSingleObject(m_LoadingThread->m_hThread, 1000);
+			}
+			delete m_LoadingThread;
+			m_LoadingThread = nullptr;
+		}
+	};
+
+
+	void SetRange(const CString& range) {
+		Locker _(m_critSec);
+		m_sRange = range;
+	}
+
+
+	CString GetRange() const { return m_sRange; }
+
+	int m_nSearchIndex = 0;
+	std::atomic<std::shared_ptr<MAP_HASH_NAME>> m_HashMap = std::make_shared<MAP_HASH_NAME>();
+	void SetStyle();
+
+	CString m_ColumnRegKey;
+	// needs to be called from LogDlg.cpp and FileDiffDlg.cpp
+	static LRESULT DrawListItemWithMatches(const CFilterHelper& filter, const CListCtrl& listCtrl, NMLVCUSTOMDRAW* pLVCD);
+
+
+	bool IsCached(GitRevLoglist* rev) {
+		const ULONGLONG offset = m_LogCache.GetOffset(rev->m_CommitHash);
+		if (offset && !m_LogCache.LoadOneItem(*rev, offset)) {
+			InterlockedExchange(&rev->m_IsDiffFiles, TRUE);
+			return true;
+		}
+
+		return false;
+	}
+
+
+	void SafeTerminateAsyncDiffThread() {
+		if (m_DiffingThread && InterlockedExchange(&m_AsyncThreadExit, TRUE) == FALSE) {
+			::SetEvent(m_AsyncDiffEvent);
+			while (::WaitForSingleObject(m_DiffingThread->m_hThread, 1000) == WAIT_TIMEOUT)
+				TracePrintf(_T(__FUNCTION__) L": Waiting for async diff thread to exit...\n");
+			delete m_DiffingThread;
+			m_DiffingThread = nullptr;
+			InterlockedExchange(&m_AsyncThreadExit, FALSE);
+		}
+	};
+	std::atomic<int> m_nCacheSelectedItem;
+	void EnableDragnDrop(const bool enable) { m_bDragndropEnabled = enable; }
+
+
 protected:
+	void hideFromContextMenu(unsigned __int64 hideMask, bool exclusivelyShow);
+	void MeasureItem(LPMEASUREITEMSTRUCT lpMeasureItemStruct);
+	/// Whether this list can carry out cmd: the context menu offers an item only if the
+	/// mask allows it and this says yes. CGitLogList says no to the commands it hands up
+	/// (ILogListActions) when it has no actions object; lists that run a command
+	/// themselves - CGitBlameLogList's show-branches - keep this default.
+	virtual bool OffersCommand(int /*cmd*/) const { return true; }
+	std::expected<bool, CString> BeginFetchLog();
+	HWND GetParentHWND();
+	CString MessageDisplayStr(const GitRev* pLogEntry);
+	bool ShouldShowFilter(GitRevLoglist* pRev, const hash_hash_multimap_t& commitChildren, const MAP_HASH_NAME& hashMap);
+	bool ShouldShowAnyFilter();
+	bool ShouldShowRefsFilter(const GitRevLoglist* pRev, const MAP_HASH_NAME& hashMap);
+	bool ShouldShowMergePointsFilter(const GitRevLoglist* pRev, const hash_hash_multimap_t& commitChildren);
+	static const UINT m_ScrollToMessage;
+	TGitH::SubmoduleInfo m_submoduleInfo;
+
 	virtual void GetParentHashes(GitRev* pRev, GIT_REV_LIST& parentHash);
 	virtual void ContextMenuAction(int cmd, int FirstSelect, int LastSelect, CMenu* menu, const MAP_HASH_NAME& hashMap) = 0;
 
@@ -387,7 +406,7 @@ protected:
 	void ReloadHashMap() {
 		m_RefLabelPosMap.clear();
 		m_TrackingMap.clear();
-		auto newHashMap = std::make_shared<MAP_HASH_NAME>();
+		const auto newHashMap = std::make_shared<MAP_HASH_NAME>();
 		if (g_Git.GetMapHashToFriendName(*newHashMap.get()))
 			MessageBox(g_Git.GetGitLastErr(L"Could not get all refs."), L"TortoiseGit", MB_ICONERROR);
 		m_HashMap = newHashMap;
@@ -411,53 +430,13 @@ protected:
 	void StartAsyncDiffThread();
 	void StartLoadingThread();
 
-public:
-	void SafeTerminateThread() {
-		if (m_LoadingThread && InterlockedExchange(&m_bExitThread, TRUE) == FALSE) {
-			int i = 0;
-			std::int32_t ret = WAIT_TIMEOUT;
-			while (ret == WAIT_TIMEOUT && s_bThreadRunning) {
-				if (i++ >= 10)
-					TracePrintf(_T(__FUNCTION__) L": waiting for loading thread to exit since %d seconds...\n", i);
-				ret = ::WaitForSingleObject(m_LoadingThread->m_hThread, 1000);
-			}
-			delete m_LoadingThread;
-			m_LoadingThread = nullptr;
-		}
-	};
-
-protected:
-	bool IsInWorkingThread() {
-		return (AfxGetThread() == m_LoadingThread);
-	}
-
-public:
-	void SetRange(const CString& range) {
-		Locker lock(m_critSec);
-		m_sRange = range;
-	}
-
-
-	CString GetRange() const { return m_sRange; }
-
-	int m_nSearchIndex = 0;
-
-protected:
+	bool IsInWorkingThread() { return (AfxGetThread() == m_LoadingThread); }
 	volatile LONG m_bExitThread = FALSE;
 	CWinThread* m_LoadingThread = nullptr;
-
-public:
-	std::atomic<std::shared_ptr<MAP_HASH_NAME>> m_HashMap = std::make_shared<MAP_HASH_NAME>();
-
-protected:
 	std::map<CString, std::pair<CString, CString>> m_TrackingMap;
 
-public:
-	void SetStyle();
 
-	CString m_ColumnRegKey;
 
-protected:
 	struct REFLABEL {
 		CString name;
 		COLORREF color = 0;
@@ -476,7 +455,7 @@ protected:
 	virtual afx_msg void OnNMCustomdrawLoglist(NMHDR* pNMHDR, LRESULT* pResult);
 	virtual afx_msg void OnLvnGetdispinfoLoglist(NMHDR* pNMHDR, LRESULT* pResult);
 	afx_msg LRESULT OnFindDialogMessage(WPARAM wParam, LPARAM lParam);
-	afx_msg LRESULT OnScrollToMessage(WPARAM wParam, LPARAM lParam);
+	afx_msg LRESULT OnScrollToMessage(WPARAM itemToSelect, LPARAM lParam);
 	afx_msg LRESULT OnScrollToRef(WPARAM wParam, LPARAM lParam);
 	afx_msg int OnCreate(LPCREATESTRUCT lpCreateStruct);
 	afx_msg void OnContextMenu(CWnd* pWnd, CPoint point);
@@ -523,46 +502,43 @@ protected:
 		size_t* pIndex = nullptr
 	);
 
-	void FillBackGround(HDC hdc, DWORD_PTR Index, CRect& rect);
+	void FillBackGround(const HDC& hdc, DWORD_PTR Index, const CRect& rect);
 	void DrawTagBranchMessage(NMLVCUSTOMDRAW* pLVCD, const CRect& rect, INT_PTR index, const std::vector<REFLABEL>& refList);
 	void DrawTagBranch(
-		HDC hdc,
+		const HDC& hdc,
 		CDC& W_Dc,
 		HTHEME hTheme,
 		const CRect& rect,
 		CRect& rt,
 		LVITEM& rItem,
-		GitRevLoglist* data,
+		const GitRevLoglist* data,
 		const std::vector<REFLABEL>& refList
 	);
-	void DrawGraph(HDC, CRect& rect, INT_PTR index);
+	void DrawGraph(const HDC& hdc, CRect& rect, INT_PTR index);
 	bool DrawListItemWithMatchesIfEnabled(std::int32_t selectedFilter, NMLVCUSTOMDRAW* pLVCD, LRESULT* pResult);
 	static void DrawListItemWithMatchesRect(
-		NMLVCUSTOMDRAW* pLVCD,
-		const std::vector<CHARRANGE>& ranges,
+		const NMLVCUSTOMDRAW* pLVCD,
+		const char_range_vector& ranges,
 		CRect rect,
 		const CString& text,
 		HTHEME hTheme = {},
 		int txtState = 0
 	);
 
-public:
-	// needs to be called from LogDlg.cpp and FileDiffDlg.cpp
-	static LRESULT DrawListItemWithMatches(const CFilterHelper& filter, const CListCtrl& listCtrl, NMLVCUSTOMDRAW* pLVCD);
-
-protected:
-	void paintGraphLane(HDC hdc,
-	                    int laneHeight,
-	                    Lanes::LaneType type,
-	                    bool rolledUp,
-	                    int x1,
-	                    int x2,
-	                    const COLORREF& col,
-	                    const COLORREF& activeColor,
-	                    int top);
+	void paintGraphLane(
+		const HDC& hdc,
+		int laneHeight,
+		Lanes::LaneType type,
+		bool rolledUp,
+		int x1,
+		int x2,
+		const COLORREF& col,
+		const COLORREF& activeColor,
+		int top
+	);
 
 
-	void DrawLine(const HDC hdc, const int x1, const int y1, const int x2, const int y2) {
+	void DrawLine(const HDC& hdc, const int x1, const int y1, const int x2, const int y2) {
 		::MoveToEx(hdc, x1, y1, nullptr);
 		::LineTo(hdc, x2, y2);
 	}
@@ -582,26 +558,15 @@ protected:
 	CWinThread* m_DiffingThread = nullptr;
 	volatile LONG m_AsyncThreadRunning = FALSE;
 
-public:
-	bool IsCached(GitRevLoglist* rev) {
-		ULONGLONG offset = m_LogCache.GetOffset(rev->m_CommitHash);
-		if (offset && !m_LogCache.LoadOneItem(*rev, offset)) {
-			InterlockedExchange(&rev->m_IsDiffFiles, TRUE);
-			return true;
-		}
 
-		return false;
-	}
-
-protected:
 	static void DiffAsync(GitRevLoglist* rev, IAsyncDiffCB* pdata) {
-		auto data = static_cast<CGitLogListBase*>(pdata);
+		const auto data = static_cast<CGitLogListBase*>(pdata);
 		if (data->IsCached(rev))
 			return;
 
-		data->m_AsynDiffListLock.Lock();
+		std::ignore = data->m_AsynDiffListLock.Lock();
 		data->m_AsynDiffList.push_back(rev);
-		data->m_AsynDiffListLock.Unlock();
+		std::ignore = data->m_AsynDiffListLock.Unlock();
 		::SetEvent(data->m_AsyncDiffEvent);
 	}
 
@@ -613,19 +578,6 @@ protected:
 
 	int AsyncDiffThread();
 
-public:
-	void SafeTerminateAsyncDiffThread() {
-		if (m_DiffingThread && InterlockedExchange(&m_AsyncThreadExit, TRUE) == FALSE) {
-			::SetEvent(m_AsyncDiffEvent);
-			while (::WaitForSingleObject(m_DiffingThread->m_hThread, 1000) == WAIT_TIMEOUT)
-				TracePrintf(_T(__FUNCTION__) L": Waiting for async diff thread to exit...\n");
-			delete m_DiffingThread;
-			m_DiffingThread = nullptr;
-			InterlockedExchange(&m_AsyncThreadExit, FALSE);
-		}
-	};
-
-protected:
 	CComAutoCriticalSection m_critSec;
 
 	CAutoIcon m_hModifiedIcon;
@@ -675,11 +627,8 @@ protected:
 	std::atomic<int> m_nCacheTopIndex;
 	std::atomic<int> m_nCacheItemsPerPage;
 	afx_msg void OnSize(UINT nType, int cx, int cy);
-
-public:
-	std::atomic<int> m_nCacheSelectedItem;
-	void EnableDragnDrop(const bool enable) { m_bDragndropEnabled = enable; }
 };
+
 
 
 bool FilterAccepts(const CFilterHelper& core, GitRevLoglist* pRev, CGitLogListBase* loglist, const MAP_HASH_NAME& hashMapRefs) {
@@ -721,7 +670,7 @@ bool FilterAccepts(const CFilterHelper& core, GitRevLoglist* pRev, CGitLogListBa
 		core.scratch += L'\n';
 	}
 	if (core.GetSelectedFilters() & (LOGFILTER_REFNAME | LOGFILTER_ANNOTATEDTAG)) {
-		auto refList = hashMapRefs.find(pRev->m_CommitHash);
+		const auto refList = hashMapRefs.find(pRev->m_CommitHash);
 		if (refList != hashMapRefs.cend()) {
 			if (core.GetSelectedFilters() & LOGFILTER_REFNAME) {
 				for (const auto& ref : (*refList).second) {
@@ -741,7 +690,7 @@ bool FilterAccepts(const CFilterHelper& core, GitRevLoglist* pRev, CGitLogListBa
 		   here just need changed filename list. one-way is much quicker.
 		 */
 		if (pRev->m_IsDiffFiles || loglist->IsCached(pRev)) {
-			auto pathList = pRev->GetFiles(loglist);
+			const auto pathList = pRev->GetFiles(loglist);
 			for (int i = 0; i < pathList.GetCount(); ++i) {
 				core.scratch += pathList[i].GetGitPathString().c_str();
 				core.scratch += L'|';
@@ -802,23 +751,23 @@ CGitLogListBase::CGitLogListBase() :
 		CString key;
 		key.Format(L"Software\\TortoiseGit\\History\\LogDlg_Limits\\%s\\FromDate", GitCall::m_CurrentDirStorage.c_str());
 		key.Replace(L':', L'_');
-		CString lastSelFromDate = CRegString(key);
+		const CString lastSelFromDate = CRegString(key);
 		if (lastSelFromDate.GetLength() == 10) {
-			CTime time = CTime(_wtoi(lastSelFromDate.Left(4)), _wtoi(lastSelFromDate.Mid(5, 2)), _wtoi(lastSelFromDate.Mid(8, 2)), 0, 0, 0);
+			const CTime time = CTime(_wtoi(lastSelFromDate.Left(4)), _wtoi(lastSelFromDate.Mid(5, 2)), _wtoi(lastSelFromDate.Mid(8, 2)), 0, 0, 0);
 			m_Filter.m_From = static_cast<std::int32_t>(time.GetTime());
 		}
 	}
 	m_Filter.m_NumberOfLogs = CRegDWORD(L"Software\\TortoiseGit\\LogDialog\\NumberOfLogs", 1);
 
 	// get short/long datetime setting from registry
-	std::int32_t RegUseShortDateFormat = CRegDWORD(L"Software\\TortoiseGit\\LogDateFormat", TRUE);
+	const std::int32_t RegUseShortDateFormat = CRegDWORD(L"Software\\TortoiseGit\\LogDateFormat", TRUE);
 	if (RegUseShortDateFormat) {
 		m_DateFormat = DATE_SHORTDATE;
 	} else {
 		m_DateFormat = DATE_LONGDATE;
 	}
 	// get relative time display setting from registry
-	std::int32_t regRelativeTimes = CRegDWORD(L"Software\\TortoiseGit\\RelativeTimes", FALSE);
+	const std::int32_t regRelativeTimes = CRegDWORD(L"Software\\TortoiseGit\\RelativeTimes", FALSE);
 	m_bRelativeTimes = (regRelativeTimes != 0);
 
 	m_ContextMenuMask &= ~GetContextMenuBit(ID_REBASE_PICK);
@@ -845,7 +794,7 @@ CGitLogListBase::CGitLogListBase() :
 
 
 HWND CGitLogListBase::GetParentHWND() {
-	auto owner = GetSafeOwner();
+	const auto owner = GetSafeOwner();
 	if (!owner)
 		return GetSafeHwnd();
 	return owner->GetSafeHwnd();
@@ -977,7 +926,7 @@ BEGIN_MESSAGE_MAP(CGitLogListBase, CHintCtrl<CResizableColumnsListCtrl<CListCtrl
 END_MESSAGE_MAP()
 
 
-void CGitLogListBase::MeasureItem(const LPMEASUREITEMSTRUCT lpMeasureItemStruct) {
+void CGitLogListBase::MeasureItem(const LPMEASUREITEMSTRUCT lpMeasureItemStruct) { // NOLINT(*-misplaced-const)
 	//if (m_nRowHeight>0)
 	lpMeasureItemStruct->itemHeight = CDPIAware::Instance().ScaleY(GetSafeHwnd(), 50);
 }
@@ -1017,9 +966,8 @@ CString CGitLogListBase::GetRebaseActionName(const int action) {
 
 
 void CGitLogListBase::InsertGitColumn() {
-	CString temp;
-
 	Init();
+
 	if (CRegDWORD(L"Software\\TortoiseGit\\LogFontForLogCtrl", FALSE)) {
 		wil::MFC::CreateFontForLogs(GetSafeHwnd(), m_Font);
 		SetFont(&m_Font);
@@ -1028,7 +976,7 @@ void CGitLogListBase::InsertGitColumn() {
 	// use the default font, create a copy of it and
 	// change the copy to BOLD (leave the rest of the font
 	// the same)
-	LOGFONT lf = { 0 };
+	LOGFONT lf = {};
 	GetFont()->GetLogFont(&lf);
 	lf.lfWeight = FW_BOLD;
 	m_boldFont.CreateFontIndirect(&lf);
@@ -1073,7 +1021,7 @@ void CGitLogListBase::InsertGitColumn() {
 		// to set the minimum item height: we draw icons in the actions column, but on High-DPI the
 		// display's font height may be less than small icon height.
 		ASSERT((GetStyle() & LVS_SHAREIMAGELISTS) == 0);
-		HIMAGELIST hImageList = ImageList_Create(1, GetSystemMetrics(SM_CYSMICON), 0, 1, 0);
+		const HIMAGELIST& hImageList = ImageList_Create(1, GetSystemMetrics(SM_CYSMICON), 0, 1, 0);
 		ListView_SetImageList(GetSafeHwnd(), hImageList, LVSIL_SMALL);
 	}
 
@@ -1081,8 +1029,8 @@ void CGitLogListBase::InsertGitColumn() {
 }
 
 
-void CGitLogListBase::FillBackGround(const HDC hdc, const DWORD_PTR Index, CRect& rect) {
-	LVITEM rItem = { 0 };
+void CGitLogListBase::FillBackGround(const HDC& hdc, const DWORD_PTR Index, const CRect& rect) {
+	LVITEM rItem = {};
 	rItem.mask = LVIF_STATE;
 	rItem.iItem = static_cast<int>(Index);
 	rItem.stateMask = LVIS_SELECTED | LVIS_FOCUSED;
@@ -1115,7 +1063,7 @@ void CGitLogListBase::FillBackGround(const HDC hdc, const DWORD_PTR Index, CRect
 void CGitLogListBase::DrawTagBranchMessage(NMLVCUSTOMDRAW* pLVCD, const CRect& rect, const INT_PTR index, const std::vector<REFLABEL>& refList) {
 	GitRevLoglist* data = m_arShownList.SafeGetAt(index);
 	CRect rt = rect;
-	LVITEM rItem = { 0 };
+	LVITEM rItem = {};
 	rItem.mask = LVIF_STATE;
 	rItem.iItem = static_cast<int>(index);
 	rItem.stateMask = LVIS_SELECTED | LVIS_FOCUSED;
@@ -1129,7 +1077,7 @@ void CGitLogListBase::DrawTagBranchMessage(NMLVCUSTOMDRAW* pLVCD, const CRect& r
 		hTheme = OpenThemeData(m_hWnd, L"Explorer::ListView;ListView");
 
 	if (m_bTagsBranchesOnRightSide) {
-		HFONT oldFont = static_cast<HFONT>(SelectObject(pLVCD->nmcd.hdc, GetStockObject(DEFAULT_GUI_FONT)));
+		const HFONT& oldFont = static_cast<HFONT>(SelectObject(pLVCD->nmcd.hdc, GetStockObject(DEFAULT_GUI_FONT)));
 		SIZE oneSpaceSize;
 		GetTextExtentPoint32(pLVCD->nmcd.hdc, L" ", 1, &oneSpaceSize);
 		int borderWidth = 0;
@@ -1158,7 +1106,7 @@ void CGitLogListBase::DrawTagBranchMessage(NMLVCUSTOMDRAW* pLVCD, const CRect& r
 			txtState = LISS_SELECTED;
 
 		if (ranges.empty()) {
-			DTTOPTS opts = { 0 };
+			DTTOPTS opts = {};
 			opts.dwSize = sizeof(opts);
 			opts.crText = skip ? MidGrey : CTheme::Instance().IsDarkTheme() ? CTheme::darkTextColor : GetSysColor(COLOR_WINDOWTEXT);
 			opts.dwFlags = DTT_TEXTCOLOR;
@@ -1172,11 +1120,12 @@ void CGitLogListBase::DrawTagBranchMessage(NMLVCUSTOMDRAW* pLVCD, const CRect& r
 		else
 			pLVCD->clrText = skip ? MidGrey : CTheme::Instance().IsDarkTheme() ? CTheme::darkTextColor : GetSysColor(COLOR_WINDOWTEXT);
 		if (ranges.empty()) {
-			COLORREF clrOld = ::SetTextColor(pLVCD->nmcd.hdc, pLVCD->clrText);
+			const COLORREF clrOld = ::SetTextColor(pLVCD->nmcd.hdc, pLVCD->clrText);
 			::DrawText(pLVCD->nmcd.hdc, msg, msg.GetLength(), &rt, txt_flgs);
 			::SetTextColor(pLVCD->nmcd.hdc, clrOld);
-		} else
+		} else {
 			DrawListItemWithMatchesRect(pLVCD, ranges, rt, msg);
+		}
 	}
 
 	if (m_bTagsBranchesOnRightSide) {
@@ -1195,13 +1144,13 @@ void CGitLogListBase::DrawTagBranchMessage(NMLVCUSTOMDRAW* pLVCD, const CRect& r
 }
 
 
-void CGitLogListBase::DrawTagBranch(const HDC hdc,
+void CGitLogListBase::DrawTagBranch(const HDC& hdc,
                                     CDC& W_Dc,
                                     const HTHEME hTheme,
                                     const CRect& rect,
                                     CRect& rt,
                                     LVITEM& rItem,
-                                    GitRevLoglist* data,
+                                    const GitRevLoglist* data,
                                     const std::vector<REFLABEL>& refList) {
 	for (unsigned int i = 0; i < refList.size(); ++i) {
 		CString shortname = !refList[i].simplifiedName.IsEmpty() ? refList[i].simplifiedName : refList[i].name;
@@ -1209,7 +1158,7 @@ void CGitLogListBase::DrawTagBranch(const HDC hdc,
 		COLORREF colRef = refList[i].color;
 		const bool singleRemote = refList[i].singleRemote;
 		const bool hasTracking = refList[i].hasTracking;
-		TGitH::REF_TYPE refType = refList[i].refType;
+		const TGitH::REF_TYPE refType = refList[i].refType;
 
 		//When row selected, ajust label color
 		if (!IsAppThemed()) {
@@ -1220,7 +1169,7 @@ void CGitLogListBase::DrawTagBranch(const HDC hdc,
 		brush = ::CreateSolidBrush(colRef);
 
 		if (!shortname.IsEmpty() && (rt.left < rect.right)) {
-			SIZE size = { 0 };
+			SIZE size = {};
 			GetTextExtentPoint32(hdc, shortname, shortname.GetLength(), &size);
 
 			rt.SetRect(rt.left, rt.top, rt.left + size.cx, rt.bottom);
@@ -1258,13 +1207,13 @@ void CGitLogListBase::DrawTagBranch(const HDC hdc,
 
 			if (refType == TGitH::REF_TYPE::ANNOTATED_TAG) {
 				rt.right += 8;
-				POINT trianglept[3] = { { rt.right - 8, rt.top }, { rt.right, (rt.top + rt.bottom) / 2 }, { rt.right - 8, rt.bottom } };
-				HRGN hrgn = ::CreatePolygonRgn(trianglept, 3, ALTERNATE);
+				const POINT trianglept[3] = { { rt.right - 8, rt.top }, { rt.right, (rt.top + rt.bottom) / 2 }, { rt.right - 8, rt.bottom } };
+				const HRGN hrgn = ::CreatePolygonRgn(trianglept, 3, ALTERNATE);
 				::FillRgn(hdc, hrgn, brush);
 				::DeleteObject(hrgn);
 				::MoveToEx(hdc, trianglept[0].x - 1, trianglept[0].y, nullptr);
 				HPEN pen;
-				HPEN oldpen = static_cast<HPEN>(SelectObject(hdc, pen = ::CreatePen(PS_SOLID, 2, CColors::Lighten(colRef, 50))));
+				const HPEN oldpen = static_cast<HPEN>(SelectObject(hdc, pen = ::CreatePen(PS_SOLID, 2, CColors::Lighten(colRef, 50))));
 				::LineTo(hdc, trianglept[1].x - 1, trianglept[1].y - 1);
 				::DeleteObject(pen);
 				SelectObject(hdc, pen = ::CreatePen(PS_SOLID, 2, CColors::Darken(colRef, 50)));
@@ -1284,7 +1233,7 @@ void CGitLogListBase::DrawTagBranch(const HDC hdc,
 				if (rItem.state & LVIS_SELECTED)
 					txtState = LISS_SELECTED;
 
-				DTTOPTS opts = { 0 };
+				DTTOPTS opts = {};
 				opts.dwSize = sizeof(opts);
 				opts.crText = GetSysColor(COLOR_WINDOWTEXT);
 				opts.dwFlags = DTT_TEXTCOLOR;
@@ -1292,12 +1241,12 @@ void CGitLogListBase::DrawTagBranch(const HDC hdc,
 			} else {
 				W_Dc.SetBkMode(TRANSPARENT);
 				if (customColor || (rItem.state & LVIS_SELECTED)) {
-					COLORREF clrNew = ::GetSysColor(COLOR_HIGHLIGHTTEXT);
-					COLORREF clrOld = ::SetTextColor(hdc, clrNew);
+					const COLORREF clrNew = ::GetSysColor(COLOR_HIGHLIGHTTEXT);
+					const COLORREF clrOld = ::SetTextColor(hdc, clrNew);
 					::DrawText(hdc, shortname, shortname.GetLength(), &textRect, textpos | DT_NOPREFIX | DT_SINGLELINE | DT_VCENTER);
 					::SetTextColor(hdc, clrOld);
 				} else {
-					COLORREF clrOld = ::SetTextColor(hdc, CTheme::Instance().IsDarkTheme() ? CTheme::darkTextColor : GetSysColor(COLOR_WINDOWTEXT));
+					const COLORREF clrOld = ::SetTextColor(hdc, CTheme::Instance().IsDarkTheme() ? CTheme::darkTextColor : GetSysColor(COLOR_WINDOWTEXT));
 					::DrawText(hdc, shortname, shortname.GetLength(), &textRect, textpos | DT_NOPREFIX | DT_SINGLELINE | DT_VCENTER);
 					::SetTextColor(hdc, clrOld);
 				}
@@ -1323,7 +1272,7 @@ void CGitLogListBase::DrawTagBranch(const HDC hdc,
 }
 
 
-void CGitLogListBase::paintGraphLane(const HDC hdc,
+void CGitLogListBase::paintGraphLane(const HDC& hdc,
                                      const int laneHeight,
                                      const Lanes::LaneType type,
                                      const bool rolledUp,
@@ -1378,14 +1327,14 @@ void CGitLogListBase::paintGraphLane(const HDC hdc,
 	case Lanes::LaneType::JOIN_R:
 	case Lanes::LaneType::HEAD:
 	case Lanes::LaneType::HEAD_R: {
-		Gdiplus::LinearGradientBrush gradient(
+		const Gdiplus::LinearGradientBrush gradient(
 			Gdiplus::Point(x1 - 2, h + top - 2),
 			Gdiplus::Point(P_270),
 			GetGdiColor(activeColor),
 			GetGdiColor(col));
 
 
-		Gdiplus::Pen mypen(&gradient, static_cast<Gdiplus::REAL>(m_LineWidth));
+		const Gdiplus::Pen mypen(&gradient, static_cast<Gdiplus::REAL>(m_LineWidth));
 		//Gdiplus::Pen mypen(Gdiplus::Color(0,0,0),2);
 
 		//graphics.DrawRectangle(&mypen,x1-(x2-x1)/2,top+h, x2-x1,laneHeight);
@@ -1395,14 +1344,14 @@ void CGitLogListBase::paintGraphLane(const HDC hdc,
 		break;
 	}
 	case Lanes::LaneType::JOIN_L: {
-		Gdiplus::LinearGradientBrush gradient(
+		const Gdiplus::LinearGradientBrush gradient(
 			Gdiplus::Point(P_270),
 			Gdiplus::Point(x2 + 1, h + top - 1),
 			GetGdiColor(col),
 			GetGdiColor(activeColor));
 
 
-		Gdiplus::Pen mypen(&gradient, static_cast<Gdiplus::REAL>(m_LineWidth));
+		const Gdiplus::Pen mypen(&gradient, static_cast<Gdiplus::REAL>(m_LineWidth));
 		//Gdiplus::Pen mypen(Gdiplus::Color(0,0,0),2);
 
 		//graphics.DrawRectangle(&mypen,x1-(x2-x1)/2,top+h, x2-x1,laneHeight);
@@ -1414,13 +1363,13 @@ void CGitLogListBase::paintGraphLane(const HDC hdc,
 	}
 	case Lanes::LaneType::TAIL:
 	case Lanes::LaneType::TAIL_R: {
-		Gdiplus::LinearGradientBrush gradient(
+		const Gdiplus::LinearGradientBrush gradient(
 			Gdiplus::Point(x1 - 2, h + top - 2),
 			Gdiplus::Point(P_90),
 			GetGdiColor(activeColor),
 			GetGdiColor(col));
 
-		Gdiplus::Pen mypen(&gradient, static_cast<Gdiplus::REAL>(m_LineWidth));
+		const Gdiplus::Pen mypen(&gradient, static_cast<Gdiplus::REAL>(m_LineWidth));
 
 		graphics.DrawArc(&mypen, x1 - (x2 - x1) / 2 - 1, top - h - 1, x2 - x1, laneHeight, 0, 90);
 
@@ -1443,7 +1392,7 @@ void CGitLogListBase::paintGraphLane(const HDC hdc,
 	CPen pen;
 	pen.CreatePen(PS_SOLID, 2, col);
 	//myPen.setColor(col);
-	HPEN oldpen = static_cast<HPEN>(::SelectObject(hdc, pen));
+	const HPEN oldpen = static_cast<HPEN>(::SelectObject(hdc, pen));
 
 	Gdiplus::Pen myPen(GetGdiColor(col), static_cast<Gdiplus::REAL>(m_LineWidth));
 
@@ -1555,10 +1504,10 @@ void CGitLogListBase::paintGraphLane(const HDC hdc,
 
 	CBrush brush;
 	brush.CreateSolidBrush(col);
-	HBRUSH oldbrush = static_cast<HBRUSH>(::SelectObject(hdc, brush));
+	const HBRUSH oldbrush = static_cast<HBRUSH>(::SelectObject(hdc, brush));
 
-	Gdiplus::SolidBrush myBrush(GetGdiColor(col));
-	Gdiplus::Pen myPen1(GetGdiColor(col), 1);
+	const Gdiplus::SolidBrush myBrush(GetGdiColor(col));
+	const Gdiplus::Pen myPen1(GetGdiColor(col), 1);
 	// center symbol, e.g. rect or ellipse
 	switch (type) {
 	case Lanes::LaneType::ACTIVE:
@@ -1641,7 +1590,7 @@ void CGitLogListBase::paintGraphLane(const HDC hdc,
 }
 
 
-void CGitLogListBase::DrawGraph(HDC hdc, CRect& rect, const INT_PTR index) {
+void CGitLogListBase::DrawGraph(const HDC& hdc, CRect& rect, const INT_PTR index) {
 	// TODO: unfinished
 	//	return;
 	GitRevLoglist* data = m_arShownList.SafeGetAt(index);
@@ -1649,7 +1598,7 @@ void CGitLogListBase::DrawGraph(HDC hdc, CRect& rect, const INT_PTR index) {
 		return;
 
 	CRect rt = rect;
-	LVITEM rItem = { 0 };
+	LVITEM rItem = {};
 	rItem.mask = LVIF_STATE;
 	rItem.iItem = static_cast<int>(index);
 	rItem.stateMask = LVIS_SELECTED | LVIS_FOCUSED;
@@ -1673,14 +1622,14 @@ void CGitLogListBase::DrawGraph(HDC hdc, CRect& rect, const INT_PTR index) {
 	const int maxWidth = rect.Width();
 	const int lw = 3 * rect.Height() / 4; // laneWidth()
 
-	COLORREF activeColor = CTheme::Instance().GetThemeColor(g_Colors.GetColor((CColors::Colors)(CColors::BranchLine1 + (activeLane % Lanes::COLORS_NUM))),
-	                                                        true);
+	const COLORREF activeColor = CTheme::Instance().GetThemeColor(g_Colors.GetColor((CColors::Colors)(CColors::BranchLine1 + (activeLane % Lanes::COLORS_NUM))),
+	                                                              true);
 
 	for (unsigned int i = 0; i < laneNum && x2 < maxWidth; ++i) {
-		int x1 = x2;
+		const int x1 = x2;
 		x2 += lw;
 
-		Lanes::LaneType ln = lanes[i];
+		const Lanes::LaneType ln = lanes[i];
 		if (ln == Lanes::LaneType::EMPTY)
 			continue;
 
@@ -1942,11 +1891,11 @@ void CGitLogListBase::OnNMCustomdrawLoglist(NMHDR* pNMHDR, LRESULT* pResult) {
 							if (!(m_ShowRefMask & LOGLIST_SHOWBISECT))
 								continue;
 							refLabel.color = CTheme::Instance().GetThemeColor((refLabel.refType == TGitH::REF_TYPE::BISECT_GOOD) ?
-																			  g_Colors.GetColor(CColors::BisectGood) :
-																			  ((refLabel.refType == TGitH::REF_TYPE::BISECT_SKIP) ?
-																				  g_Colors.GetColor(CColors::BisectSkip) :
-																				  g_Colors.GetColor(CColors::BisectBad)),
-																			  true);
+							                                                  g_Colors.GetColor(CColors::BisectGood) :
+							                                                  ((refLabel.refType == TGitH::REF_TYPE::BISECT_SKIP) ?
+								                                                  g_Colors.GetColor(CColors::BisectSkip) :
+								                                                  g_Colors.GetColor(CColors::BisectBad)),
+							                                                  true);
 							break;
 
 						case TGitH::REF_TYPE::NOTES:
@@ -1989,9 +1938,9 @@ void CGitLogListBase::OnNMCustomdrawLoglist(NMHDR* pNMHDR, LRESULT* pResult) {
 
 					*pResult = CDRF_SKIPDEFAULT;
 					return;
-					} else if (DrawListItemWithMatchesIfEnabled(LOGFILTER_SUBJECT | LOGFILTER_MESSAGES, pLVCD, pResult)) { //from here
-						return;
-					}
+				} else if (DrawListItemWithMatchesIfEnabled(LOGFILTER_SUBJECT | LOGFILTER_MESSAGES, pLVCD, pResult)) { //from here
+					return;
+				}
 			}
 			break;
 		}
@@ -2101,7 +2050,7 @@ void CGitLogListBase::OnNMCustomdrawLoglist(NMHDR* pNMHDR, LRESULT* pResult) {
 }
 
 
-CString CGitLogListBase::MessageDisplayStr(GitRev* pLogEntry) {
+CString CGitLogListBase::MessageDisplayStr(const GitRev* pLogEntry) {
 	if (!m_bFullCommitMessageOnLogLine || pLogEntry->GetBody().IsEmpty())
 		return pLogEntry->GetSubject();
 
@@ -2123,7 +2072,7 @@ void CGitLogListBase::OnLvnGetdispinfoLoglist(NMHDR* pNMHDR, LRESULT* pResult) {
 	NMLVDISPINFO* pDispInfo = reinterpret_cast<NMLVDISPINFO*>(pNMHDR);
 
 	// Create a pointer to the item
-	LV_ITEM* pItem = &(pDispInfo)->item;
+	LV_ITEM* pItem = &pDispInfo->item;
 
 	// Do the list need text information?
 	if (!(pItem->mask & LVIF_TEXT))
@@ -2161,7 +2110,7 @@ void CGitLogListBase::OnLvnGetdispinfoLoglist(NMHDR* pNMHDR, LRESULT* pResult) {
 	case LOGLIST_ACTION: //action -- no text in the column
 		break;
 	case LOGLIST_HASH:
-		lstrcpyn(pItem->pszText, (pLogEntry->m_CommitHash.ToString()).c_str(), pItem->cchTextMax - 1);
+		lstrcpyn(pItem->pszText, pLogEntry->m_CommitHash.ToString().c_str(), pItem->cchTextMax - 1);
 		break;
 	case LOGLIST_ID:
 		if (this->m_IsIDReplaceAction)
@@ -2208,11 +2157,11 @@ void CGitLogListBase::OnLvnGetdispinfoLoglist(NMHDR* pNMHDR, LRESULT* pResult) {
 
 
 bool CGitLogListBase::IsOnStash(const int index) {
-	GitRevLoglist* rev = m_arShownList.SafeGetAt(index);
+	const GitRevLoglist* rev = this->m_arShownList.SafeGetAt(index);
 	if (IsStash(rev))
 		return true;
 	if (index > 0) {
-		GitRevLoglist* preRev = m_arShownList.SafeGetAt(index - 1);
+		const GitRevLoglist* preRev = m_arShownList.SafeGetAt(index - 1);
 		if (IsStash(preRev))
 			return preRev->m_ParentHash.size() == 2 && preRev->m_ParentHash[1] == rev->m_CommitHash;
 	}
@@ -2221,7 +2170,7 @@ bool CGitLogListBase::IsOnStash(const int index) {
 
 
 bool CGitLogListBase::IsStash(const GitRev* pSelLogEntry) {
-	auto hashMap{ m_HashMap.load() };
+	const auto hashMap{ this->m_HashMap.load() };
 	const auto refList = hashMap.get()->find(pSelLogEntry->m_CommitHash);
 	if (refList == hashMap.get()->cend())
 		return false;
@@ -2230,7 +2179,7 @@ bool CGitLogListBase::IsStash(const GitRev* pSelLogEntry) {
 
 
 bool CGitLogListBase::IsBisect(const GitRev* pSelLogEntry) {
-	auto hashMap{ m_HashMap.load() };
+	const auto hashMap{ m_HashMap.load() };
 	const auto refList = hashMap->find(pSelLogEntry->m_CommitHash);
 	if (refList == hashMap->cend())
 		return false;
@@ -2880,7 +2829,8 @@ void CGitLogListBase::OnContextMenu(CWnd* pWnd, CPoint point) {
 		if (m_ContextMenuMask & GetContextMenuBit(ID_FINDENTRY))
 			popup.AppendMenuIcon(ID_FINDENTRY, IDS_LOG_POPUP_FIND, IDI_FILTEREDIT);
 
-		if (selectedCount == 1 && OffersCommand(ID_SHOWBRANCHES) && (m_ContextMenuMask & GetContextMenuBit(ID_SHOWBRANCHES)) && !pSelLogEntry->m_CommitHash.IsEmpty())
+		if (selectedCount == 1 && OffersCommand(ID_SHOWBRANCHES) && (m_ContextMenuMask & GetContextMenuBit(ID_SHOWBRANCHES)) && !pSelLogEntry->m_CommitHash.
+			IsEmpty())
 			popup.AppendMenuIcon(ID_SHOWBRANCHES, IDS_LOG_POPUP_SHOWBRANCHES, IDI_SHOWBRANCHES);
 
 		const int cmd = popup.TrackPopupMenu(TPM_RETURNCMD | TPM_LEFTALIGN | TPM_NONOTIFY, point.x, point.y, this);
@@ -2930,7 +2880,7 @@ void CGitLogListBase::CopySelectionToClipBoard(const int toCopy) {
 		sDate.LoadString(IDS_LOG_DATE);
 		CString sMessage;
 		sMessage.LoadString(IDS_LOG_MESSAGE);
-		CString from(MAKEINTRESOURCE(IDS_STATUSLIST_FROM));
+		const CString from(MAKEINTRESOURCE(IDS_STATUSLIST_FROM));
 		bool first = true;
 		while (pos) {
 			CString sLogCopyText;
@@ -3022,12 +2972,12 @@ void CGitLogListBase::DiffSelectedRevWithPrevious() {
 		return;
 
 	POSITION pos = GetFirstSelectedItemPosition();
-	auto FirstSelect = GetNextSelectedItem(pos);
+	const auto FirstSelect = GetNextSelectedItem(pos);
 	int LastSelect = -1;
 	while (pos)
 		LastSelect = GetNextSelectedItem(pos);
 
-	auto hashMap{ m_HashMap.load() };
+	const auto hashMap{ m_HashMap.load() };
 	ContextMenuAction(ID_COMPAREWITHPREVIOUS, FirstSelect, LastSelect, nullptr, *hashMap.get());
 }
 
@@ -3100,9 +3050,9 @@ int CGitLogListBase::FillGitLog(const CTGitPath* path, const CString* range, con
 			this->m_arShownList.SafeAdd(&m_logEntries.GetGitRevAt(i));
 	}
 
-	m_critSec.Lock();
-	std::for_each(m_arShownList.begin(), m_arShownList.end(), [](auto entry) { entry->m_CallDiffAsync = DiffAsync; });
-	m_critSec.Unlock();
+	std::ignore = m_critSec.Lock();
+	std::ranges::for_each(m_arShownList, [](auto entry) { entry->m_CallDiffAsync = DiffAsync; });
+	std::ignore = m_critSec.Unlock();
 
 	ReloadHashMap();
 
@@ -3112,7 +3062,7 @@ int CGitLogListBase::FillGitLog(const CTGitPath* path, const CString* range, con
 }
 
 
-int CGitLogListBase::FillGitLog(std::unordered_set<CGitHash>& hashes) {
+int CGitLogListBase::FillGitLog(const std::unordered_set<CGitHash>& hashes) {
 	ClearText();
 
 	m_arShownList.SafeRemoveAll();
@@ -3130,9 +3080,9 @@ int CGitLogListBase::FillGitLog(std::unordered_set<CGitHash>& hashes) {
 			m_arShownList.SafeAdd(&m_logEntries.GetGitRevAt(i));
 	}
 
-	m_critSec.Lock();
+	std::ignore = m_critSec.Lock();
 	std::for_each(m_arShownList.begin(), m_arShownList.end(), [](auto entry) { entry->m_CallDiffAsync = DiffAsync; });
-	m_critSec.Unlock();
+	std::ignore = m_critSec.Unlock();
 
 	ReloadHashMap();
 
@@ -3170,7 +3120,7 @@ std::expected<bool, CString> CGitLogListBase::BeginFetchLog() {
 
 	CString range;
 	{
-		Locker lock(m_critSec);
+		Locker _(m_critSec);
 		range = m_sRange;
 	}
 	if (range.IsEmpty())
@@ -3362,7 +3312,10 @@ UINT CGitLogListBase::LogThread() {
 			}
 			total = git_get_log_estimate_commit_count(m_DllGitLog);
 		} catch (const std::exception& msg) {
-			::MessageBox(nullptr, L"Could not get first commit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()), L"TortoiseGit", MB_ICONERROR);
+			::MessageBox(nullptr,
+			             L"Could not get first commit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()),
+			             L"TortoiseGit",
+			             MB_ICONERROR);
 			ret = -1;
 		}
 		g_Git.m_critGitDllSec.unlock();
@@ -3388,14 +3341,17 @@ UINT CGitLogListBase::LogThread() {
 		t2 = t1 = GetTickCount64();
 		int oldprecentage = 0;
 		size_t oldsize = m_logEntries.size();
-		std::unordered_map<CGitHash, std::unordered_set<CGitHash>> commitChildren;
+		hash_hash_multimap_t commitChildren;
 		while (ret == 0 && !m_bExitThread) {
 			g_Git.m_critGitDllSec.lock();
 			try {
 				[&] { ret = git_get_log_nextcommit(this->m_DllGitLog, &commit, m_ShowMask & TGitH::LOG_INFO_FOLLOW); }();
 			} catch (const std::exception& msg) {
 				g_Git.m_critGitDllSec.unlock();
-				::MessageBox(nullptr, L"Could not get next commit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()), L"TortoiseGit", MB_ICONERROR);
+				::MessageBox(nullptr,
+				             L"Could not get next commit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()),
+				             L"TortoiseGit",
+				             MB_ICONERROR);
 				break;
 			}
 
@@ -3569,7 +3525,7 @@ void CGitLogListBase::FetchRemoteList() {
 
 
 const std::pair<CString, CString>& CGitLogListBase::GetTrackingBranch(const CString& localBranch) {
-	auto it = m_TrackingMap.find(localBranch);
+	const auto it = m_TrackingMap.find(localBranch);
 	if (it != m_TrackingMap.cend())
 		return it->second;
 
@@ -3652,7 +3608,7 @@ bool CGitLogListBase::ShouldShowAnyFilter() {
 }
 
 
-bool CGitLogListBase::ShouldShowRefsFilter(GitRevLoglist* pRev, const MAP_HASH_NAME& hashMap) {
+bool CGitLogListBase::ShouldShowRefsFilter(const GitRevLoglist* pRev, const MAP_HASH_NAME& hashMap) {
 	if (!(m_ShowFilter & FILTERSHOW_REFS))
 		return false;
 
@@ -3661,7 +3617,7 @@ bool CGitLogListBase::ShouldShowRefsFilter(GitRevLoglist* pRev, const MAP_HASH_N
 		return true;
 
 	// Keep all refs.
-	auto refsIt = hashMap.find(pRev->m_CommitHash);
+	const auto refsIt = hashMap.find(pRev->m_CommitHash);
 	if (refsIt == hashMap.cend())
 		return false;
 	const auto& refList = refsIt->second;
@@ -3687,14 +3643,14 @@ bool CGitLogListBase::ShouldShowRefsFilter(GitRevLoglist* pRev, const MAP_HASH_N
 }
 
 
-bool CGitLogListBase::ShouldShowMergePointsFilter(GitRevLoglist* pRev, const std::unordered_map<CGitHash, std::unordered_set<CGitHash>>& commitChildren) {
+bool CGitLogListBase::ShouldShowMergePointsFilter(const GitRevLoglist* pRev, const hash_hash_multimap_t& commitChildren) {
 	if (!(m_ShowFilter & FILTERSHOW_MERGEPOINTS))
 		return false;
 
 	if (pRev->ParentsCount() > 1)
 		return true;
 
-	if (auto childrenIt = commitChildren.find(pRev->m_CommitHash); childrenIt != commitChildren.end()) {
+	if (const auto childrenIt = commitChildren.find(pRev->m_CommitHash); childrenIt != commitChildren.end()) {
 		const std::unordered_set<CGitHash>& children = childrenIt->second;
 		if (children.size() > 1)
 			return true;
@@ -3702,9 +3658,8 @@ bool CGitLogListBase::ShouldShowMergePointsFilter(GitRevLoglist* pRev, const std
 	return false;
 }
 
-
 bool CGitLogListBase::ShouldShowFilter(GitRevLoglist* pRev,
-                                       const std::unordered_map<CGitHash, std::unordered_set<CGitHash>>& commitChildren,
+                                       const hash_hash_multimap_t& commitChildren,
                                        const MAP_HASH_NAME& hashMap) {
 	return ShouldShowAnyFilter() || ShouldShowRefsFilter(pRev, hashMap) || ShouldShowMergePointsFilter(pRev, commitChildren);
 }
@@ -3719,9 +3674,9 @@ void CGitLogListBase::ShowGraphColumn(const bool bShow) {
 }
 
 
-CString CGitLogListBase::GetTagInfo(GitRev* pLogEntry) const {
-	auto hashMap{ m_HashMap.load() };
-	auto refs = hashMap->find(pLogEntry->m_CommitHash);
+CString CGitLogListBase::GetTagInfo(const GitRev* pLogEntry) const {
+	const auto hashMap{ m_HashMap.load() };
+	const auto refs = hashMap->find(pLogEntry->m_CommitHash);
 	if (refs == hashMap->end())
 		return L"";
 
@@ -3803,7 +3758,7 @@ int CGitLogListBase::GetHeadIndex() {
 		return -1;
 
 	for (size_t i = 0; i < m_arShownList.size(); ++i) {
-		GitRev* pRev = m_arShownList.SafeGetAt(i);
+		const GitRev* pRev = m_arShownList.SafeGetAt(i);
 		if (pRev) {
 			if (pRev->m_CommitHash == m_HeadHash)
 				return static_cast<int>(i);
@@ -3828,7 +3783,7 @@ LRESULT CGitLogListBase::OnScrollToMessage(const WPARAM itemToSelect, LPARAM /*l
 	if (GetSelectedCount() != 0)
 		return 0;
 
-	CGitHash theSelectedHash = m_lastSelectedHash;
+	const CGitHash theSelectedHash = m_lastSelectedHash;
 	SetItemState(static_cast<int>(itemToSelect), LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
 	m_lastSelectedHash = theSelectedHash;
 
@@ -3858,7 +3813,7 @@ LRESULT CGitLogListBase::OnScrollToRef(const WPARAM wParam, LPARAM /*lParam*/) {
 	const int cnt = static_cast<int>(m_arShownList.size());
 	int i;
 	for (i = 0; i < cnt; ++i) {
-		GitRev* pLogEntry = m_arShownList.SafeGetAt(i);
+		const GitRev* pLogEntry = m_arShownList.SafeGetAt(i);
 		if (pLogEntry && pLogEntry->m_CommitHash == hash) {
 			bFound = true;
 			break;
@@ -3873,7 +3828,7 @@ LRESULT CGitLogListBase::OnScrollToRef(const WPARAM wParam, LPARAM /*lParam*/) {
 		SetItemState(i, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
 		SetSelectionMark(i);
 	} else {
-		GitRev* pLogEntry = m_arShownList.SafeGetAt(i);
+		const GitRev* pLogEntry = m_arShownList.SafeGetAt(i);
 		if (pLogEntry)
 			m_highlight = pLogEntry->m_CommitHash;
 	}
@@ -3911,7 +3866,7 @@ LRESULT CGitLogListBase::OnFindDialogMessage(WPARAM /*wParam*/, LPARAM /*lParam*
 
 		if (!hash.IsEmpty()) {
 			for (i = 0; i < cnt; ++i) {
-				GitRev* pLogEntry = m_arShownList.SafeGetAt(i);
+				const GitRev* pLogEntry = m_arShownList.SafeGetAt(i);
 				if (pLogEntry && pLogEntry->m_CommitHash == hash) {
 					bFound = true;
 					break;
@@ -3928,8 +3883,8 @@ LRESULT CGitLogListBase::OnFindDialogMessage(WPARAM /*wParam*/, LPARAM /*lParam*
 		//read data from dialog
 		const auto filter = CFilterHelper{ m_pFindDialog->GetFindString(), m_pFindDialog->Regex(), LOGFILTER_ALL, m_pFindDialog->MatchCase() == TRUE };
 
-		auto hashMapSharedPtr{ m_HashMap.load() };
-		auto& hashMap = *hashMapSharedPtr;
+		const auto hashMapSharedPtr{ m_HashMap.load() };
+		const auto& hashMap = *hashMapSharedPtr;
 
 		for (i = m_nSearchIndex + 1; ; ++i) {
 			if (i >= cnt) {
@@ -3959,7 +3914,7 @@ LRESULT CGitLogListBase::OnFindDialogMessage(WPARAM /*wParam*/, LPARAM /*lParam*
 			SetItemState(i, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
 			SetSelectionMark(i);
 		} else {
-			GitRev* pLogEntry = m_arShownList.SafeGetAt(i);
+			const GitRev* pLogEntry = m_arShownList.SafeGetAt(i);
 			if (pLogEntry)
 				m_highlight = pLogEntry->m_CommitHash;
 		}
@@ -3980,7 +3935,7 @@ INT_PTR CGitLogListBase::OnToolHitTest(const CPoint point, TOOLINFO* pTI) const 
 	const int nItem = ListView_SubItemHitTest(m_hWnd, &lvhitTestInfo);
 	const int nSubItem = lvhitTestInfo.iSubItem;
 
-	UINT nFlags = lvhitTestInfo.flags;
+	const UINT nFlags = lvhitTestInfo.flags;
 
 	// nFlags is 0 if the SubItemHitTest fails
 	// Therefore, 0 & <anything> will equal false
@@ -4006,8 +3961,8 @@ INT_PTR CGitLogListBase::OnToolHitTest(const CPoint point, TOOLINFO* pTI) const 
 
 
 BOOL CGitLogListBase::OnToolTipText(UINT /*id*/, NMHDR* pNMHDR, LRESULT* pResult) {
-	auto pTTTA = reinterpret_cast<TOOLTIPTEXTA*>(pNMHDR);
-	auto pTTTW = reinterpret_cast<TOOLTIPTEXTW*>(pNMHDR);
+	const auto pTTTA = reinterpret_cast<TOOLTIPTEXTA*>(pNMHDR);
+	const auto pTTTW = reinterpret_cast<TOOLTIPTEXTW*>(pNMHDR);
 
 	*pResult = 0;
 
@@ -4036,7 +3991,7 @@ BOOL CGitLogListBase::OnToolTipText(UINT /*id*/, NMHDR* pNMHDR, LRESULT* pResult
 		if (lvhitTestInfo.iSubItem == LOGLIST_MESSAGE) {
 			CString branch;
 			TGitH::REF_TYPE type = TGitH::REF_TYPE::LOCAL_BRANCH;
-			auto hashMap{ m_HashMap.load() };
+			const auto hashMap{ m_HashMap.load() };
 			if (IsMouseOnRefLabel(m_arShownList.SafeGetAt(nItem), lvhitTestInfo.pt, type, *hashMap.get(), &branch)) {
 				std::map<std::wstring, std::wstring> descriptions;
 				g_Git.GetBranchDescriptions(descriptions);
@@ -4095,7 +4050,7 @@ CString CGitLogListBase::GetToolTipText(const int nItem, const int nSubItem) {
 		GitRevLoglist* pLogEntry = m_arShownList.SafeGetAt(nItem);
 		if (pLogEntry == nullptr)
 			return CString();
-		auto hashMap{ m_HashMap.load() };
+		const auto hashMap{ m_HashMap.load() };
 		if (hashMap->find(pLogEntry->m_CommitHash) == hashMap->cend() && !m_submoduleInfo.AnyMatches(pLogEntry->m_CommitHash))
 			return CString();
 		return pLogEntry->GetSubject();
@@ -4149,7 +4104,7 @@ CString CGitLogListBase::GetToolTipText(const int nItem, const int nSubItem) {
 		}
 
 		if (!actionText.IsEmpty()) {
-			CString sTitle(MAKEINTRESOURCE(IDS_LOG_ACTIONS));
+			const CString sTitle(MAKEINTRESOURCE(IDS_LOG_ACTIONS));
 			return sTitle + L":\r\n" + actionText;
 		}
 	}
@@ -4178,7 +4133,7 @@ bool CGitLogListBase::IsMouseOnRefLabel(const GitRevLoglist* pLogEntry,
 	if (!pLogEntry)
 		return false;
 
-	auto refList = hashMap.find(pLogEntry->m_CommitHash);
+	const auto refList = hashMap.find(pLogEntry->m_CommitHash);
 	if (refList == hashMap.cend())
 		return false;
 
@@ -4342,21 +4297,21 @@ ULONG CGitLogListBase::GetGestureStatus(CPoint /*ptTouch*/) {
 }
 
 
-void CGitLogListBase::DrawListItemWithMatchesRect(NMLVCUSTOMDRAW* pLVCD,
-                                                  const std::vector<CHARRANGE>& ranges,
+void CGitLogListBase::DrawListItemWithMatchesRect(const NMLVCUSTOMDRAW* pLVCD,
+                                                  const char_range_vector& ranges,
                                                   CRect rect,
                                                   const CString& text,
                                                   const HTHEME hTheme /*= nullptr*/,
                                                   const int txtState /*= 0*/) {
 	int drawPos = 0;
-	COLORREF textColor = pLVCD->clrText;
+	const COLORREF textColor = pLVCD->clrText;
 	RECT rc = rect;
 	const auto& hdc = pLVCD->nmcd.hdc;
 	if (!hTheme) {
 		::SetTextColor(hdc, textColor);
 		SetBkMode(hdc, TRANSPARENT);
 	}
-	DTTOPTS opts = { 0 };
+	DTTOPTS opts = {};
 	opts.dwSize = sizeof(opts);
 	opts.crText = textColor;
 	opts.dwFlags = DTT_TEXTCOLOR;
@@ -4417,11 +4372,13 @@ bool CGitLogListBase::DrawListItemWithMatchesIfEnabled(const std::int32_t select
 }
 
 
-void get_value(const CListCtrl& listCtrl, NMLVCUSTOMDRAW* pLVCD, CString text, CRect& rect, CAutoThemeData& hTheme, int& txtState) {
+void get_value(const CListCtrl& listCtrl, NMLVCUSTOMDRAW* pLVCD, const CString& text, CRect& rect, CAutoThemeData& hTheme, int& txtState) {
 	rect = pLVCD->nmcd.rc;
 
 	// find the margin where the text label starts
-	CRect labelRC, boundsRC, iconRC;
+	CRect labelRC;
+	CRect boundsRC;
+	CRect iconRC;
 	listCtrl.GetItemRect(static_cast<int>(pLVCD->nmcd.dwItemSpec), &labelRC, LVIR_LABEL);
 	listCtrl.GetItemRect(static_cast<int>(pLVCD->nmcd.dwItemSpec), &iconRC, LVIR_ICON);
 	listCtrl.GetItemRect(static_cast<int>(pLVCD->nmcd.dwItemSpec), &boundsRC, LVIR_BOUNDS);
@@ -4437,8 +4394,9 @@ void get_value(const CListCtrl& listCtrl, NMLVCUSTOMDRAW* pLVCD, CString text, C
 	if (IsAppThemed()) {
 		hTheme = OpenThemeData(listCtrl.m_hWnd, L"Explorer::ListView;ListView");
 		std::ignore = GetThemeMetric(hTheme, pLVCD->nmcd.hdc, LVP_LISTITEM, LISS_NORMAL, TMT_BORDERSIZE, &borderWidth);
-	} else
+	} else {
 		borderWidth = GetSystemMetrics(SM_CXBORDER);
+	}
 
 	if (listCtrl.GetExtendedStyle() & LVS_EX_CHECKBOXES) {
 		// I'm not very happy about this fixed margin here
@@ -4449,7 +4407,7 @@ void get_value(const CListCtrl& listCtrl, NMLVCUSTOMDRAW* pLVCD, CString text, C
 		leftmargin = 4;
 	}
 
-	LVITEM item = { 0 };
+	LVITEM item = {};
 	item.iItem = static_cast<int>(pLVCD->nmcd.dwItemSpec);
 	item.iSubItem = 0;
 	item.mask = LVIF_IMAGE | LVIF_STATE;
@@ -4467,8 +4425,9 @@ void get_value(const CListCtrl& listCtrl, NMLVCUSTOMDRAW* pLVCD, CString text, C
 				brush = ::CreateSolidBrush(::GetSysColor(COLOR_BTNFACE));
 				pLVCD->clrText = CTheme::Instance().IsDarkTheme() ? CTheme::darkTextColor : GetSysColor(COLOR_WINDOWTEXT);;
 			}
-		} else
+		} else {
 			brush = ::CreateSolidBrush(::GetSysColor(COLOR_WINDOW));
+}
 		CRect my;
 		listCtrl.GetSubItemRect(static_cast<int>(pLVCD->nmcd.dwItemSpec), pLVCD->iSubItem, LVIR_LABEL, my);
 		::FillRect(pLVCD->nmcd.hdc, my, brush);
@@ -4486,9 +4445,9 @@ void get_value(const CListCtrl& listCtrl, NMLVCUSTOMDRAW* pLVCD, CString text, C
 				txtState = LISS_SELECTEDNOTFOCUS;
 		}
 
-		if (IsThemeBackgroundPartiallyTransparent(hTheme, LVP_LISTDETAIL, txtState))
+		if (IsThemeBackgroundPartiallyTransparent(hTheme, LVP_LISTDETAIL, txtState)) {
 			std::ignore = DrawThemeParentBackground(listCtrl.m_hWnd, pLVCD->nmcd.hdc, &rect);
-		else {
+		} else {
 			HBRUSH brush = ::CreateSolidBrush(pLVCD->clrTextBk);
 			::FillRect(pLVCD->nmcd.hdc, rect, brush);
 			::DeleteObject(brush);
@@ -4521,7 +4480,7 @@ void get_value(const CListCtrl& listCtrl, NMLVCUSTOMDRAW* pLVCD, CString text, C
 			dc.Attach(pLVCD->nmcd.hdc);
 			int style = ILD_TRANSPARENT;
 			if (!hTheme) {
-				auto whitebrush = ::CreateSolidBrush(::GetSysColor(COLOR_WINDOW));
+				auto* whitebrush = ::CreateSolidBrush(::GetSysColor(COLOR_WINDOW));
 				::FillRect(dc, iconRC, whitebrush);
 				::DeleteObject(whitebrush);
 				if (item.state & LVIS_SELECTED) {
@@ -4549,7 +4508,7 @@ void get_value(const CListCtrl& listCtrl, NMLVCUSTOMDRAW* pLVCD, CString text, C
 				if (listCtrl.GetHotItem() == item.iItem)
 					state = CBS_UNCHECKEDHOT;
 			}
-			if ((state) && (listCtrl.GetExtendedStyle() & LVS_EX_CHECKBOXES)) {
+			if (state && (listCtrl.GetExtendedStyle() & LVS_EX_CHECKBOXES)) {
 				CAutoThemeData hTheme2 = OpenThemeData(listCtrl.m_hWnd, L"BUTTON");
 				std::ignore = DrawThemeBackground(hTheme2, pLVCD->nmcd.hdc, BP_CHECKBOX, state, &irc, NULL);
 			}
@@ -4576,11 +4535,11 @@ void get_value(const CListCtrl& listCtrl, NMLVCUSTOMDRAW* pLVCD, CString text, C
 
 
 LRESULT CGitLogListBase::DrawListItemWithMatches(const CFilterHelper& filter, const CListCtrl& listCtrl, NMLVCUSTOMDRAW* pLVCD) {
-	CString text = static_cast<LPCWSTR>(listCtrl.GetItemText(static_cast<int>(pLVCD->nmcd.dwItemSpec), pLVCD->iSubItem));
+	const CString text = static_cast<LPCWSTR>(listCtrl.GetItemText(static_cast<int>(pLVCD->nmcd.dwItemSpec), pLVCD->iSubItem));
 	if (text.IsEmpty())
 		return CDRF_DODEFAULT;
 
-	std::vector<CHARRANGE> ranges;
+	char_range_vector ranges;
 	filter.GetMatchRanges(ranges, text, 0);
 	if (ranges.empty())
 		return CDRF_DODEFAULT;
@@ -4588,7 +4547,7 @@ LRESULT CGitLogListBase::DrawListItemWithMatches(const CFilterHelper& filter, co
 
 	CRect rect;
 	CAutoThemeData hTheme;
-	int txtState;
+	int txtState{};
 	get_value(listCtrl, pLVCD, text, rect, hTheme, txtState);
 
 	DrawListItemWithMatchesRect(pLVCD, ranges, rect, text, hTheme, txtState);
@@ -4599,7 +4558,6 @@ LRESULT CGitLogListBase::DrawListItemWithMatches(const CFilterHelper& filter, co
 
 void CGitLogListBase::OnSize(const UINT nType, const int cx, const int cy) {
 	__super::OnSize(nType, cx, cy);
-
 	m_nCacheItemsPerPage = GetCountPerPage();
 }
 
@@ -4607,3 +4565,4 @@ void CGitLogListBase::OnSize(const UINT nType, const int cx, const int cy) {
 
 }
 export using namespace GitLogList;
+// NOLINTEND(*-convert-member-functions-to-static,*-function-cognitive-complexity)

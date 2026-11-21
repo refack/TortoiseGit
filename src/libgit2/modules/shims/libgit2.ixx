@@ -24,7 +24,7 @@ constexpr auto TGIT_INDEX_ENTRY_SKIP_WORKTREE = GIT_INDEX_ENTRY_SKIP_WORKTREE;
 
 
 void SetLibGit2SearchPath(const int level, const CStringW& value) {
-	const auto valueA = CUnicodeUtils::StdGetUTF8(value);
+	const auto valueA = str::WStringToUTF8(value);
 	git_libgit2_opts(GIT_OPT_SET_SEARCH_PATH, level, valueA.c_str());
 }
 

@@ -15,31 +15,24 @@ module;
 #include "ProtoModules/PatchViewDlg.h"
 #include "ProtoModules/StatGraphDlg.h"	// CStatGraphDlg (the statistics button)
 #include "ProtoModules/LogOrdering.h"	// CLogOrdering (the ordering menu)
-
 module LogDlg;
-import ProjectProperties;
-import Colors;
-import DPIAware;
 
-import std;
-import git_h;
-import RIAA;
-import str_utils;
-import TGitMessageBox;
-import FindDlg;
+import tgit;
 import wil.MFC;
-import GitRev;
-import misc_constants;
-import ThemeAPI;
-import invarients;
-import lanes;
-import TortoiseProc;
+import grist;
+
 import AppUtils.Workflow;	// CAppUtils::EditNote
-import StatusListActions;	// the stock IStatusListActions for the status list
-import LogListActions;		// the stock ILogListActions for the log list
-import LogDlgFileFilter;
-import FilterHelper;
 import BrowseRefsDlg;		// CBrowseRefsDlg::PickRef, gPickRef_All
+import FilterHelper;
+import FindDlg;
+import LogDlgFileFilter;
+import LogListActions;		// the stock ILogListActions for the log list
+import ProjectProperties;
+import StatusListActions;	// the stock IStatusListActions for the status list
+import TGitMessageBox;
+import TortoiseProc;
+import lanes;
+import IconMenu;
 
 using namespace tgit;
 
@@ -693,9 +686,9 @@ bool LookLikeGitHash(const CString& msg, int &pos)
 	return c >= shortHashLength && c <= static_cast<int>(tgit::invarients::GitFormatHolder::GitHashSize()) * 2;
 }
 
-std::vector<CHARRANGE> FindGitHashPositions(const CString& msg, int offset)
+char_range_vector FindGitHashPositions(const CString& msg, int offset)
 {
-	std::vector<CHARRANGE> result;
+	char_range_vector result;
 	offset = offset < 0 ? 0 : offset;
 	int old = offset;
 	while (offset < msg.GetLength())
@@ -752,7 +745,7 @@ std::vector<CHARRANGE> FindGitHashPositions(const CString& msg, int offset)
 
 BOOL FindGitHash(const CString& msg, int offset, CWnd *pWnd)
 {
-	std::vector<CHARRANGE> positions = FindGitHashPositions(msg, offset);
+	char_range_vector positions = FindGitHashPositions(msg, offset);
 	wil::MFC::SetCharFormat(pWnd, CFM_LINK, CFE_LINK, positions);
 
 	return positions.empty() ? FALSE : TRUE;
@@ -776,7 +769,7 @@ bool IsAllWhitespace(const CString& text, long first, long last)
 	return true;
 }
 
-void ReduceRanges(std::vector<CHARRANGE>& ranges, const CString& text)
+void ReduceRanges(char_range_vector& ranges, const CString& text)
 {
 	if (ranges.size() < 2)
 		return;
@@ -879,8 +872,8 @@ void CLogDlg::FillLogMessageCtrl(bool bShow /* = true*/)
 				}
 			}
 
-			std::vector<CHARRANGE> hightlightRanges;
-			std::vector<CHARRANGE> boldRanges;
+			char_range_vector hightlightRanges;
+			char_range_vector boldRanges;
 			const auto filter = m_LogList.m_LogFilter.Snapshot();
 
 			// set the log message text

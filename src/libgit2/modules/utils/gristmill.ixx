@@ -10,46 +10,21 @@ export module grist;
 import std;
 import gsl;
 import til;
-import str_utils;
+export import str_utils;
 
 using namespace std::literals;
 using namespace tgit;
 using namespace concepts;
 
 
-export namespace ATL {
-
-
-const auto* begin(const IsATLCStringDuck auto& s) noexcept {
-	return s.GetString();
-}
-const auto* end(const IsATLCStringDuck auto& s) noexcept {
-	return s.GetString() + s.GetLength();
-}
-
-static_assert(std::ranges::range<str::CStringW>);
-
-size_t size(const IsATLCStringDuck auto& s) noexcept {
-	return size_t_cast(s.GetLength());
-}
-ptrdiff_t ssize(const IsATLCStringDuck auto& s) noexcept {
-	return s.GetLength();
-}
-auto find(const str::IsATLCStringDuck auto& text, auto ch) noexcept {
-	const int pos = text.Find(ch);
-	return pos < 0 ? end(text) : begin(text) + pos;
-}
-
-static_assert(requires(str::CStringW& text) { std::ranges::begin(text); }); // literally "does this compile"
-static_assert(requires(str::CStringW& text) { std::ranges::end(text); }); // literally "does this compile"
-
-static_assert(requires(str::CStringW& text, wchar_t n) { std::ranges::find(text, n); }); // literally "does this compile"
-
-
-}
-
-
 export namespace grist {
+using ATL::size;
+using ATL::ssize;
+using ATL::begin;
+using ATL::end;
+using ATL::find;
+
+using char_range_vector = std::vector<CHARRANGE>;
 
 template <typename CharT>
 concept character =
@@ -65,8 +40,9 @@ concept string_char = std::integral<CharT> && !std::same_as<std::remove_cv_t<Cha
 	requires { typename std::char_traits<std::remove_cv_t<CharT>>::char_type; };
 
 
-constexpr bool is_ascii(character auto c) noexcept {
-	return static_cast<std::make_unsigned_t<decltype(c)>>(c) < 0x80U;
+template <character CharT>
+constexpr bool is_ascii(CharT c) noexcept {
+	return static_cast<std::make_unsigned_t<CharT>>(c) < 0x80U;
 }
 
 
@@ -111,7 +87,10 @@ bool is_style_match(const wil::zstring_view line, const size_t pos, const size_t
 
 
 bool is_alphanum_char(const wchar_t ch) noexcept { return std::iswalnum(ch) != 0; }
-bool is_alphanum_char(const char ch)    noexcept { return std::isalnum(static_cast<unsigned char>(ch)) != 0; }
+bool is_alphanum_char(const char ch)    noexcept { return std::isalnum(ch) != 0; }
+
+bool is_alpha_achar(const wchar_t ch) noexcept { return is_ascii(ch) && std::iswalpha(ch) != 0; }
+bool is_alpha_achar(const char ch)    noexcept { return is_ascii(ch) && std::isalpha(ch) != 0; }
 
 
 
@@ -129,38 +108,53 @@ bool is_URL(const TStrOfChar auto& sText) { return ::PathIsURLA(str::to_atl(sTex
 
 
 constexpr auto ASCII_URL_PREFIXES = std::array{ "http://"sv, "https://"sv, "git://"sv, "ftp://"sv, "file://"sv, "mailto:"sv };
+constexpr auto ASCII_URL_PREFIXES_MAX_LENGTH = std::ranges::max(ASCII_URL_PREFIXES, {}, &std::string_view::size).size();
 
-template <std::integral CharT>
-constexpr bool has_url_prefix(const std::basic_string_view<CharT> text)
-{
+template <IsTCompString TStr, typename CharT = std::ranges::range_value_t<TStr>>
+constexpr bool has_url_prefix(const TStr& text_dyn) {
 	return std::ranges::any_of(ASCII_URL_PREFIXES, [&](std::string_view prefix) {
-		return std::ranges::starts_with(text, prefix, {}, {}, [](char c) { return CharT(c); });
+		return std::ranges::starts_with(text_dyn, prefix, {}, {}, [](char c) { return CharT(c); });
 	});
 }
 
-template <IsTCompString StrT>
-bool IsUrlOrEmail(const StrT& sText) {
-	using traits = StringViewTraits<StrT>;
-	using char_type = traits::char_type;
-
-	const auto text_sv = str::as_view(sText);
+template <IsTCompString TStr, typename CharT = std::ranges::range_value_t<TStr>>
+bool IsUrlOrEmail(const TStr& text_raw) {
+	const auto text_sv = str::as_view(text_raw);
 
 	if (!is_URL(text_sv)) {
-		const auto atpos = text_sv.find(char_type{'@'});
+		const auto atpos = text_sv.find(CharT{'@'});
 		if (atpos <= 0)
 			return false;
-		if (text_sv.find(char_type{'.'}, atpos) <= atpos + 1) // a dot must follow after the @, but not directly after it
+		if (text_sv.find(CharT{'.'}, atpos) <= atpos + 1) // a dot must follow after the @, but not directly after it
 			return false;
-		if (text_sv.find(char_type{':'}, atpos) < 0) // do not detect git@example.com:something as an email address
+		if (text_sv.find(CharT{':'}, atpos) < 0) // do not detect git@example.com:something as an email address
 			return true;
 		return false;
 	}
-	const bool ret = has_url_prefix(text_sv);
+	const bool ret = has_url_prefix(text_raw);
 	return ret;
 }
 
 
-constexpr bool is_strippable(std::integral auto chr) noexcept {
+template <IsTCompString TStr>
+constexpr bool has_winpath_prefix(const TStr& text_raw) {
+	const auto text = std::span(text_raw);
+	return text.size() >= 2 && grist::is_alpha_achar(text[0]) && text[1] == ':';
+}
+static_assert(requires(str::CStringW& text) { has_winpath_prefix(text); });
+static_assert(requires(str::CStringA& text) { has_winpath_prefix(text); });
+
+
+template <IsTCompString TStr>
+constexpr bool has_pathuri_prefix(const TStr& text) {
+	return has_winpath_prefix(text) || has_url_prefix(text);
+}
+
+static_assert(requires(str::CStringW& text) { has_url_prefix(text); });
+static_assert(requires(str::CStringW& text) { has_pathuri_prefix(text); });
+
+
+constexpr bool is_strippable(character auto chr) noexcept {
 	switch (chr) {
 	case '.':
 	case '-':
@@ -184,7 +178,7 @@ template <
 >
 void FindURLMatches(const StrT& msg, AdvanceCharacterFunc advanceCharacter, FoundRangeCallback callback) {
 	const auto msg_sv = str::as_view(msg);
-	const auto len = msg_sv.size();
+	const auto len = std::ssize(msg_sv);
 	ptrdiff_t starturl = -1;
 	for (auto i = 0LL; i <= len; advanceCharacter(msg, i)) {
 		if ((i < len) && is_URL_char(msg_sv.at(i))) {
@@ -226,16 +220,13 @@ void FindURLMatches(const StrT& msg, AdvanceCharacterFunc advanceCharacter, Foun
 /**
 * implements URL searching with the same logic as CSciEdit::StyleURLs
 */
-std::vector<CHARRANGE> FindURLMatches(const IsTCompString auto& msg) {
-	std::vector<CHARRANGE> result;
+char_range_vector FindURLMatches(const IsTCompString auto& msg) {
+	char_range_vector result;
 
 	FindURLMatches(
 		msg,
 		[](const auto&, auto& i) { ++i; },
-		[&result](const int start, const int end) {
-			const CHARRANGE range = { .cpMin = start, .cpMax = end };
-			result.push_back(range);
-		}
+		[&result](const auto start, const auto end) { result.push_back({ .cpMin = win32_cast(start), .cpMax = win32_cast(end) }); }
 	);
 
 	return result;
@@ -243,4 +234,5 @@ std::vector<CHARRANGE> FindURLMatches(const IsTCompString auto& msg) {
 
 
 }
+export using grist::char_range_vector;
 // NOLINTEND(*-avoid-c-arrays,*-signed-bitwise)

@@ -22,43 +22,21 @@
 
 #include "stdafx.h"
 import tgit;
-
+import wil.MFC;
 import TortoiseProc;
-#include "PullFetchDlg.h"
 import AppUtils.Window;
 import AppUtils.Workflow;
-#include "SelectRemoteRefDlg.h"
 import TGitMessageBox;
+
+#include "PullFetchDlg.h"
+#include "SelectRemoteRefDlg.h"
 
 // CPullFetchDlg dialog
 
 IMPLEMENT_DYNAMIC(CPullFetchDlg, CHorizontalResizableStandAloneDialog)
 
-CPullFetchDlg::CPullFetchDlg(CWnd* pParent /*=nullptr*/)
-	: CHorizontalResizableStandAloneDialog(CPullFetchDlg::IDD, pParent)
-	, m_IsPull(TRUE)
-	, m_bRebaseActivatedInConfigForPull(false)
-	, m_bNoFF(BST_UNCHECKED)
-	, m_bRebase(BST_UNCHECKED)
-	, m_bRebasePreserveMerges(false)
-	, m_bSquash(BST_UNCHECKED)
-	, m_bNoCommit(BST_UNCHECKED)
-	, m_nDepth(1)
-	, m_bDepth(BST_UNCHECKED)
-	, m_bFFonly(BST_UNCHECKED)
-	, m_bFetchTags(BST_INDETERMINATE)
-	, m_bAllRemotes(BST_UNCHECKED)
-	, m_bPrune(BST_INDETERMINATE)
-	, m_bNamedRemoteFetchAll(!!CRegDWORD(L"Software\\TortoiseGit\\NamedRemoteFetchAll", TRUE))
-{
-}
 
-CPullFetchDlg::~CPullFetchDlg()
-{
-}
-
-void CPullFetchDlg::DoDataExchange(CDataExchange* pDX)
-{
+void CPullFetchDlg::DoDataExchange(CDataExchange* pDX) {
 	CDialog::DoDataExchange(pDX);
 	DDX_Control(pDX, IDC_REMOTE_COMBO, this->m_Remote);
 	DDX_Control(pDX, IDC_OTHER, this->m_Other);
@@ -67,8 +45,8 @@ void CPullFetchDlg::DoDataExchange(CDataExchange* pDX)
 	DDX_Check(pDX,IDC_CHECK_NOFF, this->m_bNoFF);
 	DDX_Check(pDX,IDC_CHECK_SQUASH, this->m_bSquash);
 	DDX_Check(pDX,IDC_CHECK_NOCOMMIT, this->m_bNoCommit);
-	DDX_Check(pDX,IDC_CHECK_REBASE,m_bRebase);
-	DDX_Check(pDX,IDC_CHECK_PRUNE,m_bPrune);
+	DDX_Check(pDX,IDC_CHECK_REBASE, m_bRebase);
+	DDX_Check(pDX,IDC_CHECK_PRUNE, m_bPrune);
 	DDX_Check(pDX, IDC_CHECK_DEPTH, m_bDepth);
 	DDX_Text(pDX, IDC_EDIT_DEPTH, m_nDepth);
 	DDX_Check(pDX, IDC_CHECK_FFONLY, m_bFFonly);
@@ -88,8 +66,8 @@ BEGIN_MESSAGE_MAP(CPullFetchDlg, CHorizontalResizableStandAloneDialog)
 	ON_BN_CLICKED(IDC_CHECK_NOFF, OnBnClickedCheckFfonly)
 END_MESSAGE_MAP()
 
-BOOL CPullFetchDlg::OnInitDialog()
-{
+
+BOOL CPullFetchDlg::OnInitDialog() { // NOLINT(*-function-cognitive-complexity)
 	CHorizontalResizableStandAloneDialog::OnInitDialog();
 	wil::MFC::MarkWindowAsUnpinnable(m_hWnd);
 
@@ -105,18 +83,18 @@ BOOL CPullFetchDlg::OnInitDialog()
 	AdjustControlSize(IDC_CHECK_PRUNE);
 
 	AddAnchor(IDC_REMOTE_COMBO, TOP_LEFT, TOP_RIGHT);
-	AddAnchor(IDC_OTHER, TOP_LEFT,TOP_RIGHT);
+	AddAnchor(IDC_OTHER, TOP_LEFT, TOP_RIGHT);
 
-	AddAnchor(IDC_REMOTE_BRANCH, TOP_LEFT,TOP_RIGHT);
-	AddAnchor(IDC_BUTTON_BROWSE_REF,TOP_RIGHT);
+	AddAnchor(IDC_REMOTE_BRANCH, TOP_LEFT, TOP_RIGHT);
+	AddAnchor(IDC_BUTTON_BROWSE_REF, TOP_RIGHT);
 
-	AddAnchor(IDOK,BOTTOM_RIGHT);
-	AddAnchor(IDCANCEL,BOTTOM_RIGHT);
-	AddAnchor(IDC_GROUPT_REMOTE,TOP_LEFT,TOP_RIGHT);
-	AddAnchor(IDC_GROUP_OPTION,TOP_LEFT,TOP_RIGHT);
-	AddAnchor(IDC_CHECK_PRUNE,BOTTOM_LEFT);
-	AddAnchor(IDC_CHECK_REBASE,BOTTOM_LEFT);
-	AddAnchor(IDC_REMOTE_MANAGE,BOTTOM_LEFT);
+	AddAnchor(IDOK, BOTTOM_RIGHT);
+	AddAnchor(IDCANCEL, BOTTOM_RIGHT);
+	AddAnchor(IDC_GROUPT_REMOTE, TOP_LEFT, TOP_RIGHT);
+	AddAnchor(IDC_GROUP_OPTION, TOP_LEFT, TOP_RIGHT);
+	AddAnchor(IDC_CHECK_PRUNE, BOTTOM_LEFT);
+	AddAnchor(IDC_CHECK_REBASE, BOTTOM_LEFT);
+	AddAnchor(IDC_REMOTE_MANAGE, BOTTOM_LEFT);
 	AddAnchor(IDHELP, BOTTOM_RIGHT);
 
 	CString WorkingDir(GitCall::m_CurrentDirStorage.c_str());
@@ -125,7 +103,7 @@ BOOL CPullFetchDlg::OnInitDialog()
 	m_RemoteReg = CRegString(L"Software\\TortoiseGit\\History\\PullRemote\\" + WorkingDir);
 	CString regkey;
 	regkey.Format(L"Software\\TortoiseGit\\TortoiseProc\\PullFetch\\%s_%d\\rebase", WorkingDir, m_IsPull);
-	m_regRebase=CRegDWORD(regkey,false);
+	m_regRebase = CRegDWORD(regkey, false);
 	regkey.Format(L"Software\\TortoiseGit\\TortoiseProc\\PullFetch\\%s_%d\\ffonly", WorkingDir, m_IsPull);
 	m_regFFonly = CRegDWORD(regkey, false);
 	m_bRebase = m_regRebase;
@@ -135,8 +113,7 @@ BOOL CPullFetchDlg::OnInitDialog()
 		MessageBox(TGitH::GetLibGit2LastErr(L"Could not open repository."), L"TortoiseGit", MB_OK | MB_ICONERROR);
 
 	// Check config branch.<name>.rebase and pull.reabse
-	do
-	{
+	do {
 		if (!m_IsPull)
 			break;
 		if (!repo)
@@ -149,29 +126,23 @@ BOOL CPullFetchDlg::OnInitDialog()
 		if (git_repository_config(config.put(), repo.get()))
 			break;
 
-		BOOL rebase = FALSE;
+		bool rebase = FALSE;
 		// branch.<name>.rebase overrides pull.rebase
-		if (TGitH::GetConfigBOOL(config.get(), tgit::str::StringView(L"branch." + g_Git.GetCurrentBranch() + L".rebase"), rebase) == GIT_ENOTFOUND)
-		{
-			if (TGitH::GetConfigBOOL(config.get(), L"pull.rebase", rebase) == GIT_ENOTFOUND)
+		if (TGitH::GetConfigBool(config.get(), tgit::str::StringView(L"branch." + g_Git.GetCurrentBranch() + L".rebase"), rebase) == GIT_ENOTFOUND) {
+			if (TGitH::GetConfigBool(config.get(), L"pull.rebase", rebase) == GIT_ENOTFOUND) {
 				break;
-			else
-			{
+			} else {
 				CString value;
 				TGitH::GetConfigString(config.get(), L"pull.rebase", value);
-				if (value == L"merges")
-				{
+				if (value == L"merges") {
 					rebase = TRUE;
 					m_bRebasePreserveMerges = true;
 				}
 			}
-		}
-		else
-		{
+		} else {
 			CString value;
 			TGitH::GetConfigString(config.get(), L"branch." + g_Git.GetCurrentBranch() + L".rebase", value);
-			if (value == L"merges")
-			{
+			if (value == L"merges") {
 				rebase = TRUE;
 				m_bRebasePreserveMerges = true;
 			}
@@ -183,7 +154,8 @@ BOOL CPullFetchDlg::OnInitDialog()
 		// So, lock it, then let Fetch Rebase do the rest things.
 		m_bRebase = TRUE;
 		m_bRebaseActivatedInConfigForPull = true;
-	} while (0);
+	}
+	while (false);
 
 	this->UpdateData(FALSE);
 
@@ -195,20 +167,16 @@ BOOL CPullFetchDlg::OnInitDialog()
 	m_Remote.SetMaxHistoryItems(0x7FFFFFFF);
 	m_Other.EnableWindow(FALSE);
 	m_RemoteBranch.SetCaseSensitive(TRUE);
-	if (!m_IsPull && m_bNamedRemoteFetchAll)
-	{
+	if (!m_IsPull && m_bNamedRemoteFetchAll) {
 		m_RemoteBranch.EnableWindow(FALSE);
 		GetDlgItem(IDC_BUTTON_BROWSE_REF)->EnableWindow(FALSE);
 	}
 
-	if(m_IsPull)
-	{
+	if (m_IsPull) {
 		m_bFFonly = m_regFFonly;
 		UpdateData(FALSE);
 		OnBnClickedCheckFfonly();
-	}
-	else
-	{
+	} else {
 		this->GetDlgItem(IDC_GROUP_OPTION)->EnableWindow(FALSE);
 		this->GetDlgItem(IDC_CHECK_SQUASH)->EnableWindow(FALSE);
 		this->GetDlgItem(IDC_CHECK_NOFF)->EnableWindow(FALSE);
@@ -219,13 +187,10 @@ BOOL CPullFetchDlg::OnInitDialog()
 	if (GitAdminDir::IsBareRepo(GitCall::m_CurrentDirStorage))
 		this->GetDlgItem(IDC_CHECK_REBASE)->EnableWindow(FALSE);
 
-	if (repo && git_repository_is_shallow(repo.get()))
-	{
+	if (repo && git_repository_is_shallow(repo.get())) {
 		m_bDepth = TRUE;
 		UpdateData(FALSE);
-	}
-	else
-	{
+	} else {
 		GetDlgItem(IDC_CHECK_DEPTH)->ShowWindow(SW_HIDE);
 		DialogEnableWindow(IDC_CHECK_DEPTH, FALSE);
 		GetDlgItem(IDC_EDIT_DEPTH)->ShowWindow(SW_HIDE);
@@ -241,7 +206,7 @@ BOOL CPullFetchDlg::OnInitDialog()
 	m_RemoteBranch.SetCurSel(0);
 
 	CString sWindowTitle;
-	if(m_IsPull)
+	if (m_IsPull)
 		sWindowTitle.LoadString(IDS_PROGRS_TITLE_PULL);
 	else
 		sWindowTitle.LoadString(IDS_PROGRS_TITLE_FETCH);
@@ -256,31 +221,30 @@ BOOL CPullFetchDlg::OnInitDialog()
 	return TRUE;
 }
 
-void CPullFetchDlg::Refresh()
-{
+
+void CPullFetchDlg::Refresh() {
 	//Select pull-remote from current branch
 	CString currentBranch;
 	if (g_Git.GetCurrentBranchFromFile(GitCall::m_CurrentDirStorage, currentBranch))
 		currentBranch.Empty();
 
-	CString pullRemote, pullBranch;
+	CString pullRemote;
+	CString pullBranch;
 	g_Git.GetRemoteTrackedBranch(currentBranch, pullRemote, pullBranch);
 	m_configPullRemote = pullRemote;
-	m_configPullBranch  = pullBranch;
+	m_configPullBranch = pullBranch;
 
 	// determine default remote tracking branch of submodule to remote branch selection
 	CString defaultRemoteTrackingBranch;
-	if (std::wstring parentRepoRoot; CTGitPath(GitCall::m_CurrentDirStorage.c_str()).IsRegisteredSubmoduleOfParentProject(&parentRepoRoot))
-	{
+	if (std::wstring parentRepoRoot; CTGitPath(GitCall::m_CurrentDirStorage.c_str()).IsRegisteredSubmoduleOfParentProject(&parentRepoRoot)) {
 		const CString parentRepoDir(parentRepoRoot.c_str());
-		if (const wil::unique_git_repository parentRepo = TGitH::OpenGitRepository(tgit::str::StringView{ parentRepoDir }); parentRepo)
-		{
-			auto subModulePath = CUnicodeUtils::GetUTF8<CStringA>(std::wstring_view(GitCall::m_CurrentDirStorage.native()).substr(parentRepoDir.GetLength() + 1));
+		if (const wil::unique_git_repository parentRepo = TGitH::OpenGitRepository(tgit::str::StringView{ parentRepoDir }); parentRepo) {
+			auto subModulePath = CUnicodeUtils::GetUTF8<CStringA>(
+				std::wstring_view(GitCall::m_CurrentDirStorage.native()).substr(parentRepoDir.GetLength() + 1));
 			subModulePath.Replace('\\', '/');
 
-			if (wil::unique_git_submodule subModule; !git_submodule_lookup(subModule.put(), parentRepo.get(), subModulePath))
-			{
-				auto branch = git_submodule_branch(subModule.get());
+			if (wil::unique_git_submodule subModule; !git_submodule_lookup(subModule.put(), parentRepo.get(), subModulePath)) {
+				const auto branch = git_submodule_branch(subModule.get());
 				if (branch)
 					defaultRemoteTrackingBranch = CUnicodeUtils::GetUnicode<CString>(branch);
 			}
@@ -297,7 +261,7 @@ void CPullFetchDlg::Refresh()
 	else
 		m_RemoteBranch.AddString(currentBranch);
 
-	if(pullRemote.IsEmpty())
+	if (pullRemote.IsEmpty())
 		pullRemote = m_RemoteReg;
 
 	if (!m_PreSelectRemote.IsEmpty())
@@ -305,14 +269,12 @@ void CPullFetchDlg::Refresh()
 
 	std::vector<std::wstring> list;
 	m_Remote.Reset();
-	int sel=0;
-	if(!g_Git.GetRemoteList(list))
-	{
+	int sel = 0;
+	if (!g_Git.GetRemoteList(list)) {
 		if (!m_IsPull && list.size() > 1)
 			m_Remote.AddString(CString(MAKEINTRESOURCE(IDS_PROC_PUSHFETCH_ALLREMOTES)));
 
-		for (unsigned int i = 0; i < list.size(); ++i)
-		{
+		for (unsigned int i = 0; i < list.size(); ++i) {
 			m_Remote.AddString(list[i].c_str());
 			if (!m_bAllRemotes && list[i] == tgit::str::StringView(pullRemote))
 				sel = i + (!m_IsPull && list.size() > 1 ? 1 : 0);
@@ -321,13 +283,15 @@ void CPullFetchDlg::Refresh()
 	m_Remote.SetCurSel(sel);
 	OnCbnSelchangeRemote();
 }
+
+
 // CPullFetchDlg message handlers
 
-void CPullFetchDlg::OnCbnSelchangeRemote()
-{
-	CString remote = m_Remote.GetString();
-	if (remote.IsEmpty() || remote == CString(MAKEINTRESOURCE(IDS_PROC_PUSHFETCH_ALLREMOTES)))
-	{
+// MFC needs signature like this
+// ReSharper disable once CppMemberFunctionMayBeConst
+void CPullFetchDlg::OnCbnSelchangeRemote() {
+	const CString remote = m_Remote.GetString();
+	if (remote.IsEmpty() || remote == CString(MAKEINTRESOURCE(IDS_PROC_PUSHFETCH_ALLREMOTES))) {
 		GetDlgItem(IDC_STATIC_TAGOPT)->SetWindowText(L"");
 		GetDlgItem(IDC_STATIC_PRUNE)->SetWindowText(L"");
 		return;
@@ -350,74 +314,67 @@ void CPullFetchDlg::OnCbnSelchangeRemote()
 	CString prune = g_Git.GetConfigValue(key);
 	if (prune.IsEmpty())
 		prune = g_Git.GetConfigValue(L"fetch.prune");
-	if (!prune.IsEmpty())
-	{
+	if (!prune.IsEmpty()) {
 		value.Format(L"%s: %s", CString(MAKEINTRESOURCE(IDS_DEFAULT)), prune);
 		GetDlgItem(IDC_STATIC_PRUNE)->SetWindowText(value);
-	}
-	else
+	} else {
 		GetDlgItem(IDC_STATIC_PRUNE)->SetWindowText(L"");
+	}
 }
 
-void CPullFetchDlg::OnBnClickedRd()
-{
-	if( GetCheckedRadioButton(IDC_REMOTE_RD,IDC_OTHER_RD) == IDC_REMOTE_RD)
-	{
+
+void CPullFetchDlg::OnBnClickedRd() { // NOLINT(*-function-cognitive-complexity)
+	if (GetCheckedRadioButton(IDC_REMOTE_RD,IDC_OTHER_RD) == IDC_REMOTE_RD) {
 		m_Remote.EnableWindow(TRUE);
 		m_Other.EnableWindow(FALSE);
 		DialogEnableWindow(IDC_CHECK_REBASE, TRUE);
 		m_bRebase = m_bRebaseActivatedInConfigForPull;
 		UpdateData(FALSE);
-		if (!m_IsPull && m_bNamedRemoteFetchAll)
-		{
+		if (!m_IsPull && m_bNamedRemoteFetchAll) {
 			m_RemoteBranch.EnableWindow(FALSE);
 			GetDlgItem(IDC_BUTTON_BROWSE_REF)->EnableWindow(FALSE);
 		}
 	}
-	if( GetCheckedRadioButton(IDC_REMOTE_RD,IDC_OTHER_RD) == IDC_OTHER_RD)
-	{
+	if (GetCheckedRadioButton(IDC_REMOTE_RD,IDC_OTHER_RD) == IDC_OTHER_RD) {
 		// similar code in PushDlg::OnBnClickedRd
 		CString clippath = wil::MFC::GetClipboardLink(m_IsPull ? L"git pull" : L"git fetch", 1);
 		if (clippath.IsEmpty())
 			clippath = wil::MFC::GetClipboardLink(!m_IsPull ? L"git pull" : L"git fetch", 1);
-		if (clippath.IsEmpty())
+		if (clippath.IsEmpty()) {
 			m_Other.SetCurSel(0);
-		else
-		{
-			int argSeparator = clippath.Find(' ');
-			if (argSeparator > 1 && clippath.GetLength() > argSeparator + 2)
-			{
+		} else {
+			const int argSeparator = clippath.Find(' ');
+			if (argSeparator > 1 && clippath.GetLength() > argSeparator + 2) {
 				CString url = clippath.Left(argSeparator);
 				if (url.GetLength() > 2 && (url[0] == L'"' && url[url.GetLength() - 1] == L'"' || url[0] == L'\'' && url[url.GetLength() - 1] == L'\''))
 					url = url.Mid(1, url.GetLength() - 2);
 				m_Other.SetWindowText(url);
 				CString branch = clippath.Mid(argSeparator + 1);
-				if (branch.GetLength() > 2 && (branch[0] == L'"' && branch[branch.GetLength() - 1] == L'"' || branch[0] == L'\'' && branch[branch.GetLength() - 1] == L'\''))
+				if (branch.GetLength() > 2 && (branch[0] == L'"' && branch[branch.GetLength() - 1] == L'"' || branch[0] == L'\'' && branch[branch.GetLength() -
+					1] == L'\''))
 					branch = branch.Mid(1, branch.GetLength() - 2);
 				m_RemoteBranch.SetWindowText(branch);
-			}
-			else
+			} else {
 				m_Other.SetWindowText(clippath);
+			}
 		}
 		m_Remote.EnableWindow(FALSE);
-		m_Other.EnableWindow(TRUE);;
+		m_Other.EnableWindow(TRUE);
 		DialogEnableWindow(IDC_CHECK_REBASE, FALSE);
 		m_bRebase = FALSE;
 		UpdateData(FALSE);
-		if(!m_IsPull)
-		{
+		if (!m_IsPull) {
 			m_RemoteBranch.EnableWindow(TRUE);
 			GetDlgItem(IDC_BUTTON_BROWSE_REF)->EnableWindow(TRUE);
 		}
 	}
 }
 
-void CPullFetchDlg::OnBnClickedOk()
-{
+
+void CPullFetchDlg::OnBnClickedOk() {
 	this->UpdateData();
-	if( GetCheckedRadioButton(IDC_REMOTE_RD,IDC_OTHER_RD) == IDC_REMOTE_RD)
-	{
-		m_RemoteURL=m_Remote.GetString();
+	if (GetCheckedRadioButton(IDC_REMOTE_RD,IDC_OTHER_RD) == IDC_REMOTE_RD) {
+		m_RemoteURL = m_Remote.GetString();
 		m_bAllRemotes = (m_Remote.GetCurSel() == 0 && m_Remote.GetCount() > 1 && !m_IsPull);
 		if (m_bNamedRemoteFetchAll && (!m_IsPull ||
 			(m_configPullRemote == m_RemoteURL && m_configPullBranch == m_RemoteBranch.GetString())))
@@ -425,19 +382,17 @@ void CPullFetchDlg::OnBnClickedOk()
 			//because otherwise git will not update the remote tracking branches.
 			m_RemoteBranchName.Empty();
 		else
-			m_RemoteBranchName=m_RemoteBranch.GetString();
+			m_RemoteBranchName = m_RemoteBranch.GetString();
 	}
-	if( GetCheckedRadioButton(IDC_REMOTE_RD,IDC_OTHER_RD) == IDC_OTHER_RD)
-	{
+	if (GetCheckedRadioButton(IDC_REMOTE_RD,IDC_OTHER_RD) == IDC_OTHER_RD) {
 		m_RemoteURL = m_Other.GetString();
-		m_RemoteBranchName=m_RemoteBranch.GetString();
+		m_RemoteBranchName = m_RemoteBranch.GetString();
 
 		// only store URL in history if it's value was used
 		m_Other.SaveHistory();
 	}
 
-	if (m_bRebase && m_RemoteBranch.GetString().IsEmpty() && m_IsPull)
-	{
+	if (m_bRebase && m_RemoteBranch.GetString().IsEmpty() && m_IsPull) {
 		CMessageBox::Show(GetSafeHwnd(), IDS_PROC_PULL_EMPTYBRANCH, IDS_APPNAME, MB_ICONEXCLAMATION);
 		return;
 	}
@@ -445,28 +400,27 @@ void CPullFetchDlg::OnBnClickedOk()
 	m_RemoteReg = m_Remote.GetString();
 
 	m_RemoteBranch.SaveHistory();
-	this->m_regRebase=this->m_bRebase;
+	this->m_regRebase = this->m_bRebase;
 	m_regFFonly = m_bFFonly;
 
 
 	this->OnOK();
 }
 
-void CPullFetchDlg::OnStnClickedRemoteManage()
-{
+
+void CPullFetchDlg::OnStnClickedRemoteManage() {
 	CAppUtils::LaunchRemoteSetting();
 	Refresh();
 }
 
-void CPullFetchDlg::OnBnClickedButtonBrowseRef()
-{
+
+void CPullFetchDlg::OnBnClickedButtonBrowseRef() {
 	CSelectRemoteRefDlg dlg;
-	if (GetCheckedRadioButton(IDC_REMOTE_RD, IDC_OTHER_RD) == IDC_REMOTE_RD)
+	if (GetCheckedRadioButton(IDC_REMOTE_RD, IDC_OTHER_RD) == IDC_REMOTE_RD) {
 		dlg.m_sRemote = m_Remote.GetString();
-	else if (GetCheckedRadioButton(IDC_REMOTE_RD, IDC_OTHER_RD) == IDC_OTHER_RD)
+	} else if (GetCheckedRadioButton(IDC_REMOTE_RD, IDC_OTHER_RD) == IDC_OTHER_RD) {
 		dlg.m_sRemote = m_Other.GetString();
-	else
-	{
+	} else {
 		ATLASSERT(false);
 		return;
 	}
@@ -475,28 +429,27 @@ void CPullFetchDlg::OnBnClickedButtonBrowseRef()
 	m_RemoteBranch.AddString(dlg.m_sRemoteBranch, 0);
 }
 
-void CPullFetchDlg::OnBnClickedCheckDepth()
-{
+
+void CPullFetchDlg::OnBnClickedCheckDepth() {
 	UpdateData(TRUE);
 	GetDlgItem(IDC_EDIT_DEPTH)->EnableWindow(m_bDepth);
 }
 
-void CPullFetchDlg::OnBnClickedCheckFfonly()
-{
+
+void CPullFetchDlg::OnBnClickedCheckFfonly() {
 	UpdateData();
-	if (m_bNoFF)
-	{
+	if (m_bNoFF) {
 		m_bFFonly = FALSE;
 		GetDlgItem(IDC_CHECK_FFONLY)->EnableWindow(FALSE);
-	}
-	else
+	} else {
 		GetDlgItem(IDC_CHECK_FFONLY)->EnableWindow(TRUE);
-	if (m_bFFonly)
-	{
+	}
+
+	if (m_bFFonly) {
 		m_bNoFF = FALSE;
 		GetDlgItem(IDC_CHECK_NOFF)->EnableWindow(FALSE);
-	}
-	else
+	} else {
 		GetDlgItem(IDC_CHECK_NOFF)->EnableWindow(TRUE);
+	}
 	UpdateData(FALSE);
 }

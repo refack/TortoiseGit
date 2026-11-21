@@ -37,15 +37,15 @@ public:
 			if (medium.pstm)
 			{
 				constexpr int BUF_SIZE = 10000;
-				auto buff = std::make_unique<char[]>(BUF_SIZE + 1);
-				ULONG cbRead=0;
-				HRESULT hr = medium.pstm->Read(buff.get(), BUF_SIZE, &cbRead);
+				auto buff = std::array<char, BUF_SIZE + 1>{};
+				ULONG cbRead = 0;
+				HRESULT hr = medium.pstm->Read(buff.data(), BUF_SIZE, &cbRead);
 				if (SUCCEEDED(hr) && (cbRead > 0) && (cbRead < BUF_SIZE))
 				{
 					buff[cbRead] = '\0';
-					LRESULT nLen = ::SendMessage(m_hTargetWnd, WM_GETTEXTLENGTH, 0, 0);
+					const LRESULT nLen = ::SendMessage(m_hTargetWnd, WM_GETTEXTLENGTH, 0, 0);
 					::SendMessage(m_hTargetWnd, EM_SETSEL, nLen, -1);
-					std::wstring str = CUnicodeUtils::StdGetUnicode(buff.get(), CP_UTF8);
+					const auto str = tgit::str::UTF8ToWString({buff.data(), cbRead});
 					::SendMessage(m_hTargetWnd, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(str.c_str()));
 				}
 				else
@@ -53,12 +53,12 @@ public:
 					while ((hr==S_OK) && (cbRead >0))
 					{
 						buff[cbRead] = '\0';
-						LRESULT nLen = ::SendMessage(m_hTargetWnd, WM_GETTEXTLENGTH, 0, 0);
+						const LRESULT nLen = ::SendMessage(m_hTargetWnd, WM_GETTEXTLENGTH, 0, 0);
 						::SendMessage(m_hTargetWnd, EM_SETSEL, nLen, -1);
-						std::wstring str = CUnicodeUtils::StdGetUnicode(buff.get(), CP_UTF8);
+						const auto str = tgit::str::UTF8ToWString({buff.data(), cbRead});
 						::SendMessage(m_hTargetWnd, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(str.c_str()));
-						cbRead=0;
-						hr = medium.pstm->Read(buff.get(), BUF_SIZE, &cbRead);
+						cbRead = 0;
+						hr = medium.pstm->Read(buff.data(), BUF_SIZE, &cbRead);
 					}
 				}
 			}
@@ -74,7 +74,7 @@ public:
 				if (SUCCEEDED(hr) && (cbRead > 0) && (cbRead < BUF_SIZE))
 				{
 					buff[cbRead] = '\0';
-					LRESULT nLen = ::SendMessage(m_hTargetWnd, WM_GETTEXTLENGTH, 0, 0);
+					const LRESULT nLen = ::SendMessage(m_hTargetWnd, WM_GETTEXTLENGTH, 0, 0);
 					::SendMessage(m_hTargetWnd, EM_SETSEL, nLen, -1);
 					::SendMessage(m_hTargetWnd, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(buff.get()));
 				}
@@ -83,7 +83,7 @@ public:
 					while( (hr==S_OK) && (cbRead >0) )
 					{
 						buff[cbRead] = '\0';
-						LRESULT nLen = ::SendMessage(m_hTargetWnd, WM_GETTEXTLENGTH, 0, 0);
+						const LRESULT nLen = ::SendMessage(m_hTargetWnd, WM_GETTEXTLENGTH, 0, 0);
 						::SendMessage(m_hTargetWnd, EM_SETSEL, nLen, -1);
 						::SendMessage(m_hTargetWnd, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(buff.get()));
 						cbRead=0;
@@ -94,22 +94,21 @@ public:
 		}
 		if(pFmtEtc->cfFormat == CF_TEXT && medium.tymed == TYMED_HGLOBAL)
 		{
-			auto pStr = static_cast<char*>(GlobalLock(medium.hGlobal));
-			if (pStr)
-			{
-				LRESULT nLen = ::SendMessage(m_hTargetWnd, WM_GETTEXTLENGTH, 0, 0);
+			const auto *const pStr = static_cast<char*>(GlobalLock(medium.hGlobal));
+			if (pStr) {
+				const LRESULT nLen = ::SendMessage(m_hTargetWnd, WM_GETTEXTLENGTH, 0, 0);
 				::SendMessage(m_hTargetWnd, EM_SETSEL, nLen, -1);
-				std::wstring str = CUnicodeUtils::StdGetUnicode(pStr, CP_UTF8);
+				const std::wstring str = tgit::str::UTF8ToWString(pStr);
 				::SendMessage(m_hTargetWnd, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(str.c_str()));
 			}
 			GlobalUnlock(medium.hGlobal);
 		}
 		if(pFmtEtc->cfFormat == CF_UNICODETEXT && medium.tymed == TYMED_HGLOBAL)
 		{
-			auto pStr = static_cast<WCHAR*>(GlobalLock(medium.hGlobal));
+			const auto *const pStr = static_cast<WCHAR*>(GlobalLock(medium.hGlobal));
 			if (pStr)
 			{
-				LRESULT nLen = ::SendMessage(m_hTargetWnd, WM_GETTEXTLENGTH, 0, 0);
+				const LRESULT nLen = ::SendMessage(m_hTargetWnd, WM_GETTEXTLENGTH, 0, 0);
 				::SendMessage(m_hTargetWnd, EM_SETSEL, nLen, -1);
 				::SendMessage(m_hTargetWnd, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(pStr));
 			}
@@ -117,12 +116,12 @@ public:
 		}
 		if(pFmtEtc->cfFormat == CF_HDROP && medium.tymed == TYMED_HGLOBAL)
 		{
-			auto hDrop = static_cast<HDROP>(GlobalLock(medium.hGlobal));
+			const auto hDrop = static_cast<HDROP>(GlobalLock(medium.hGlobal));
 			if (hDrop)
 			{
 				wchar_t szFileName[MAX_PATH] = {};
 
-				UINT cFiles = DragQueryFile(hDrop, 0xFFFFFFFF, nullptr, 0);
+				const UINT cFiles = DragQueryFile(hDrop, 0xFFFFFFFF, nullptr, 0);
 				for(UINT i = 0; i < cFiles; ++i)
 				{
 					if (DragQueryFile(hDrop, i, szFileName, _countof(szFileName)))

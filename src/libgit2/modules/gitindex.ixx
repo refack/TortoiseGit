@@ -68,36 +68,36 @@ struct git_wc_status2_t {
 };
 
 
-struct CGitIndex
-{
-	/* m_Size and m_ModifyTime are only uint32_t in libgit2, cf. https://github.com/libgit2/libgit2/blob/8535fdb9cbad8fcd15ee4022ed29c4138547e22d/include/git2/index.h#L48-L51 and https://tortoisegit.org/issue/4108 */
-	std::wstring		m_FileName;
-	mutable int32_t		m_ModifyTime{};
-	mutable uint32_t	m_ModifyTimeNanos{};
-	uint16_t			m_Flags{};
-	uint16_t			m_FlagsExtended{};
-	CGitHash			m_IndexHash;
-	uint32_t			m_Size{};
-	uint32_t			m_Mode{};
 
-	auto NameView() const noexcept { return std::wstring_view{m_FileName}; }
+struct CGitIndex {
+	/* m_Size and m_ModifyTime are only uint32_t in libgit2, cf. https://github.com/libgit2/libgit2/blob/8535fdb9cbad8fcd15ee4022ed29c4138547e22d/include/git2/index.h#L48-L51 and https://tortoisegit.org/issue/4108 */
+	std::wstring m_FileName;
+	mutable int32_t m_ModifyTime{};
+	mutable uint32_t m_ModifyTimeNanos{};
+	uint16_t m_Flags{};
+	uint16_t m_FlagsExtended{};
+	CGitHash m_IndexHash;
+	uint32_t m_Size{};
+	uint32_t m_Mode{};
+
+	auto NameView() const noexcept { return std::wstring_view{ m_FileName }; }
 	// git splits mtime into seconds since 1970 plus nanoseconds; ours is FILETIME ticks
-	[[nodiscard]] bool HasModifyTime(const std::int64_t filetime) const noexcept
-	{
+	[[nodiscard]] bool HasModifyTime(const std::int64_t filetime) const noexcept {
 		return m_ModifyTime == static_cast<int32_t>(TGitH::filetime_to_time_t(filetime)) && m_ModifyTimeNanos == (filetime % 10000000) * 100;
 	}
+
+
 	// const: the members are mutable, refreshing the cached stat is not a change to the entry
-	void SetModifyTime(const std::int64_t filetime) const noexcept
-	{
+	void SetModifyTime(const std::int64_t filetime) const noexcept {
 		m_ModifyTime = static_cast<int32_t>(TGitH::filetime_to_time_t(filetime));
 		m_ModifyTimeNanos = static_cast<uint32_t>((filetime % 10000000) * 100);
 	}
 
+
 	/// One line to stdout's wide stream, as the wprintf it replaces wrote it.
 	/// The time goes through uint32_t because %08X printed an int's bits, where
 	/// {:08X} would print a negative int with a minus sign.
-	void Print() const
-	{
+	void Print() const {
 		std::wcout << std::format(
 			L"0x{:08X}  0x{:08X} {} {}\n",
 			m_ModifyTime,
@@ -109,140 +109,146 @@ struct CGitIndex
 };
 
 
-struct CGitTreeItem
-{
-	std::wstring	m_FileName;
-	CGitHash		m_Hash;
-	int				m_Flags{};
 
-	[[nodiscard]] auto NameView() const noexcept { return std::wstring_view{m_FileName}; }
+struct CGitTreeItem {
+	std::wstring m_FileName;
+	CGitHash m_Hash;
+	int m_Flags{};
+
+	[[nodiscard]] auto NameView() const noexcept { return std::wstring_view{ m_FileName }; }
 };
 
 
-namespace details
-{
 
-/// Frees a gitdll exclude list; what makes a unique_ptr own one.
-struct ExcludeListDeleter
-{
-	void operator()(const EXCLUDE_LIST list) const noexcept { git_free_exclude_list(list); }
-};
-using unique_exclude_list = std::unique_ptr<void, ExcludeListDeleter>;
+namespace details {
 
-/// The key every path-keyed cache below files a path under, so that two
-/// spellings of one directory share an entry.
-inline std::wstring NormalizedKey(const std::wstring& path)
-{
-	return NormalizePath(path);
-}
+	/// Frees a gitdll exclude list; what makes a unique_ptr own one.
+	struct ExcludeListDeleter {
+		void operator()(const EXCLUDE_LIST list) const noexcept { git_free_exclude_list(list); }
+	};
 
-/// CString::Trim(): leading and trailing whitespace as iswspace sees it, which
-/// is wider than tgit::wstr::Trim's default " \t\r\n" (\v, \f, Unicode spaces).
-inline void TrimSpace(std::wstring& s)
-{
-	constexpr auto notSpace = [](const wchar_t c) { return !tgit::str::is_space(c); };
-	s.erase(std::ranges::find_if(s | std::views::reverse, notSpace).base(), s.end());
-	s.erase(s.begin(), std::ranges::find_if(s, notSpace));
-}
 
-// git's file modes: the POSIX st_mode encoding git stores, whatever the host's.
-// (The CRT has no S_IFLNK; these replace the S_IFLNK / S_ISLNK / S_IFGITLINK
-// macros this file used to define for itself.)
-inline constexpr std::uint32_t ModeTypeMask = 0170000;
-inline constexpr std::uint32_t ModeSymlink = 0120000;
-inline constexpr std::uint32_t ModeGitlink = 0160000;
-static_assert(ModeTypeMask == _S_IFMT, "git's type mask is the CRT's");
 
-constexpr bool IsSymlinkMode(const std::uint32_t mode) noexcept { return (mode & ModeTypeMask) == ModeSymlink; }
-constexpr bool IsGitlinkMode(const std::uint32_t mode) noexcept { return (mode & ModeTypeMask) == ModeGitlink; }
+	using unique_exclude_list = std::unique_ptr<void, ExcludeListDeleter>;
 
-/// What CGitIgnoreList appends to a directory to name the ignore file in it.
-inline constexpr std::wstring_view GitIgnoreSuffix = L"\\.gitignore";
-
-/// The read-only random-access range a sorted entry list shows its readers:
-/// GitStatus walks it by index and iterator, and hands it to the sorted-name
-/// helpers below. Only the owning list fills, sorts and clears m_entries.
-template <class TEntry>
-struct EntryList
-{
-	using entry = TEntry;
-	static_assert(entry{}.NameView);
-
-	[[nodiscard]] auto begin() noexcept { return m_entries.begin(); }
-	[[nodiscard]] auto begin() const noexcept { return m_entries.begin(); }
-	[[nodiscard]] auto end() noexcept { return m_entries.end(); }
-	[[nodiscard]] auto end() const noexcept { return m_entries.end(); }
-	[[nodiscard]] auto cbegin() const noexcept { return m_entries.cbegin(); }
-	[[nodiscard]] auto cend() const noexcept { return m_entries.cend(); }
-	[[nodiscard]] bool empty() const noexcept { return m_entries.empty(); }
-	[[nodiscard]] size_t size() const noexcept { return m_entries.size(); }
-	[[nodiscard]] TEntry& operator[](const size_t i) { return m_entries[i]; }
-	[[nodiscard]] const TEntry& operator[](const size_t i) const { return m_entries[i]; }
-
-	std::vector<TEntry> m_entries;
-};
-	
-	
-// ====== Reading the small files git keeps beside the index ======
-//
-// HEAD, a loose ref, packed-refs and the ignore files are all read whole.
-
-/// What every reader here has always shared: a writer replacing the file under
-/// us (git writes a lock file and renames it over) must not be refused.
-inline constexpr DWORD ShareAll = FILE_SHARE_READ | FILE_SHARE_DELETE | FILE_SHARE_WRITE;
-
-/// Whether fewer bytes arriving than the file's size said - it shrank between
-/// the size query and the read - fails the read or keeps what did arrive.
-enum class ShortRead { Fail, Keep };
-
-/// path opened for GENERIC_READ with exactly shareMode; test with operator bool.
-inline wil::unique_hfile OpenForRead(const wchar_t* const path, const DWORD shareMode)
-{
-	return wil::unique_hfile{ ::CreateFileW(path, GENERIC_READ, shareMode, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr) };
-}
-
-/// The rest of an open file, from its current position: nullopt when its size
-/// cannot be read or is larger than maxSize (inclusive), allocation fails,
-/// ReadFile fails, or - with ShortRead::Fail - fewer bytes arrive than that size.
-inline std::optional<std::string> ReadSmallFile(const HANDLE file, const std::uint64_t maxSize, const ShortRead shortRead)
-{
-	try
-	{
-		const auto size = wil::GetFileInfo<FileStandardInfo>(file).EndOfFile.QuadPart; // throws on failure
-		if (size < 0 || static_cast<std::uint64_t>(size) > maxSize || static_cast<std::uint64_t>(size) > std::numeric_limits<DWORD>::max())
-			return std::nullopt;
-
-		const auto expected = static_cast<DWORD>(size);
-		bool readOk = false;
-		std::string bytes;
-		// allocates without zero-filling and keeps exactly what ReadFile delivered;
-		// the op must not throw, so a failed read is reported as 0 and checked below
-		bytes.resize_and_overwrite(expected, [&](char* const buffer, const size_t count) noexcept {
-			DWORD read = 0;
-			readOk = ::ReadFile(file, buffer, static_cast<DWORD>(count), &read, nullptr) != FALSE;
-			return readOk ? static_cast<size_t>(read) : size_t{ 0 };
-		});
-		if (!readOk || (shortRead == ShortRead::Fail && bytes.size() != expected))
-			return std::nullopt;
-		return bytes;
+	/// The key every path-keyed cache below files a path under, so that two
+	/// spellings of one directory share an entry.
+	inline std::wstring NormalizedKey(const std::wstring& path) {
+		return NormalizePath(path);
 	}
-	catch (...) // wil::ResultException from GetFileInfo, std::bad_alloc
-	{
-		return std::nullopt;
-	}
-}
 
-/// The whole of a small file, opened as OpenForRead opens it; nullopt when it
-/// does not open or on any failure ReadSmallFile(HANDLE, ...) reports.
-inline std::optional<std::string> ReadSmallFile(const wchar_t* const path, const DWORD shareMode, const std::uint64_t maxSize, const ShortRead shortRead)
-{
-	const auto file = OpenForRead(path, shareMode);
-	if (!file)
-		return std::nullopt;
-	return ReadSmallFile(file.get(), maxSize, shortRead);
-}
-	
-	
+
+	/// CString::Trim(): leading and trailing whitespace as iswspace sees it, which
+	/// is wider than tgit::wstr::Trim's default " \t\r\n" (\v, \f, Unicode spaces).
+	inline void TrimSpace(std::wstring& s) {
+		constexpr auto notSpace = [](const wchar_t c) { return !tgit::str::is_space(c); };
+		s.erase(std::ranges::find_if(s | std::views::reverse, notSpace).base(), s.end());
+		s.erase(s.begin(), std::ranges::find_if(s, notSpace));
+	}
+
+
+	// git's file modes: the POSIX st_mode encoding git stores, whatever the host's.
+	// (The CRT has no S_IFLNK; these replace the S_IFLNK / S_ISLNK / S_IFGITLINK
+	// macros this file used to define for itself.)
+	inline constexpr std::uint32_t ModeTypeMask = 0170000;
+	inline constexpr std::uint32_t ModeSymlink = 0120000;
+	inline constexpr std::uint32_t ModeGitlink = 0160000;
+	static_assert(ModeTypeMask == _S_IFMT, "git's type mask is the CRT's");
+
+	constexpr bool IsSymlinkMode(const std::uint32_t mode) noexcept { return (mode & ModeTypeMask) == ModeSymlink; }
+	constexpr bool IsGitlinkMode(const std::uint32_t mode) noexcept { return (mode & ModeTypeMask) == ModeGitlink; }
+
+	/// What CGitIgnoreList appends to a directory to name the ignore file in it.
+	inline constexpr std::wstring_view GitIgnoreSuffix = L"\\.gitignore";
+
+
+
+	/// The read-only random-access range a sorted entry list shows its readers:
+	/// GitStatus walks it by index and iterator, and hands it to the sorted-name
+	/// helpers below. Only the owning list fills, sorts and clears m_entries.
+	template <class TEntry>
+	struct EntryList {
+		using entry = TEntry;
+		static_assert(entry{}.NameView);
+
+		[[nodiscard]] auto begin() noexcept { return m_entries.begin(); }
+		[[nodiscard]] auto begin() const noexcept { return m_entries.begin(); }
+		[[nodiscard]] auto end() noexcept { return m_entries.end(); }
+		[[nodiscard]] auto end() const noexcept { return m_entries.end(); }
+		[[nodiscard]] auto cbegin() const noexcept { return m_entries.cbegin(); }
+		[[nodiscard]] auto cend() const noexcept { return m_entries.cend(); }
+		[[nodiscard]] bool empty() const noexcept { return m_entries.empty(); }
+		[[nodiscard]] size_t size() const noexcept { return m_entries.size(); }
+		[[nodiscard]] TEntry& operator[](const size_t i) { return m_entries[i]; }
+		[[nodiscard]] const TEntry& operator[](const size_t i) const { return m_entries[i]; }
+
+		std::vector<TEntry> m_entries;
+	};
+
+
+
+	// ====== Reading the small files git keeps beside the index ======
+	//
+	// HEAD, a loose ref, packed-refs and the ignore files are all read whole.
+
+	/// What every reader here has always shared: a writer replacing the file under
+	/// us (git writes a lock file and renames it over) must not be refused.
+	inline constexpr DWORD ShareAll = FILE_SHARE_READ | FILE_SHARE_DELETE | FILE_SHARE_WRITE;
+
+
+
+	/// Whether fewer bytes arriving than the file's size said - it shrank between
+	/// the size query and the read - fails the read or keeps what did arrive.
+	enum class ShortRead { Fail, Keep };
+
+
+
+	/// path opened for GENERIC_READ with exactly shareMode; test with operator bool.
+	inline wil::unique_hfile OpenForRead(const wchar_t* const path, const DWORD shareMode) {
+		return wil::unique_hfile{ ::CreateFileW(path, GENERIC_READ, shareMode, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr) };
+	}
+
+
+	/// The rest of an open file, from its current position: nullopt when its size
+	/// cannot be read or is larger than maxSize (inclusive), allocation fails,
+	/// ReadFile fails, or - with ShortRead::Fail - fewer bytes arrive than that size.
+	inline std::optional<std::string> ReadSmallFile(const HANDLE file, const std::uint64_t maxSize, const ShortRead shortRead) {
+		try {
+			const auto size = wil::GetFileInfo<FileStandardInfo>(file).EndOfFile.QuadPart; // throws on failure
+			if (size < 0 || static_cast<std::uint64_t>(size) > maxSize || static_cast<std::uint64_t>(size) > std::numeric_limits<DWORD>::max())
+				return std::nullopt;
+
+			const auto expected = static_cast<DWORD>(size);
+			bool readOk = false;
+			std::string bytes;
+			// allocates without zero-filling and keeps exactly what ReadFile delivered;
+			// the op must not throw, so a failed read is reported as 0 and checked below
+			bytes.resize_and_overwrite(expected,
+			                           [&](char* const buffer, const size_t count) noexcept {
+				                           DWORD read = 0;
+				                           readOk = ::ReadFile(file, buffer, static_cast<DWORD>(count), &read, nullptr) != FALSE;
+				                           return readOk ? static_cast<size_t>(read) : size_t{ 0 };
+			                           });
+			if (!readOk || (shortRead == ShortRead::Fail && bytes.size() != expected))
+				return std::nullopt;
+			return bytes;
+		} catch (...) // wil::ResultException from GetFileInfo, std::bad_alloc
+		{
+			return std::nullopt;
+		}
+	}
+
+
+	/// The whole of a small file, opened as OpenForRead opens it; nullopt when it
+	/// does not open or on any failure ReadSmallFile(HANDLE, ...) reports.
+	inline std::optional<std::string> ReadSmallFile(const wchar_t* const path, const DWORD shareMode, const std::uint64_t maxSize, const ShortRead shortRead) {
+		const auto file = OpenForRead(path, shareMode);
+		if (!file)
+			return std::nullopt;
+		return ReadSmallFile(file.get(), maxSize, shortRead);
+	}
+
+
 } // namespace detail
 
 
@@ -250,11 +256,9 @@ inline std::optional<std::string> ReadSmallFile(const wchar_t* const path, const
 /// their first len characters, which is what makes a search a prefix match.
 /// The sort and every search over one list must agree on ignoreCase, or the
 /// search walks an order the list is not in.
-auto NameOrder(const int len, const bool ignoreCase)
-{
+auto NameOrder(const int len, const bool ignoreCase) {
 	return [len, ignoreCase](std::wstring_view a, std::wstring_view b) {
-		if (len >= 0)
-		{
+		if (len >= 0) {
 			a = a.substr(0, static_cast<size_t>(len));
 			b = b.substr(0, static_cast<size_t>(len));
 		}
@@ -262,35 +266,36 @@ auto NameOrder(const int len, const bool ignoreCase)
 	};
 }
 
+
 /// NameOrder as the strict weak ordering std::ranges::sort and lower_bound want.
 /// NameOrder itself is three-way: passed to them directly, its int reads as
 /// bool, i.e. "differs" rather than "less", which compiles and is UB.
-auto NameLess(const int len, const bool ignoreCase)
-{
+auto NameLess(const int len, const bool ignoreCase) {
 	return [order = NameOrder(len, ignoreCase)](const std::wstring_view a, const std::wstring_view b) { return order(a, b) < 0; };
 }
 
 
-struct CGitIndexList : details::EntryList<CGitIndex>
-{
+
+struct CGitIndexList : details::EntryList<CGitIndex> {
 	using entry = CGitIndex;
 
-	bool		m_bHasConflicts = false;
-	std::wstring	m_branch;
+	bool m_bHasConflicts = false;
+	std::wstring m_branch;
 	/// commits behind / ahead of the upstream branch; both empty when there is
 	/// no upstream (or it was not calculated), both set together otherwise
-	std::optional<size_t>	m_incoming;
-	std::optional<size_t>	m_outgoing;
-	size_t		m_stashCount = 0;
+	std::optional<size_t> m_incoming;
+	std::optional<size_t> m_outgoing;
+	size_t m_stashCount = 0;
 	[[nodiscard]] bool IsIgnoreCase() const { return m_iIndexCaps & GIT_INDEX_CAPABILITY_IGNORE_CASE; }
 
-	CGitIndexList()
-	{
+
+	CGitIndexList() {
 		// The registry defaults equal the member defaults, which is what the unit
 		// tests (once compiled with TGIT_TESTS_ONLY to skip this) rely on.
 		m_iMaxCheckSize = static_cast<std::int64_t>(CRegDWORD(L"Software\\TortoiseGit\\TGitCacheCheckContentMaxSize", 10 * 1024)) * 1024; // stored in KiB
 		m_bCalculateIncomingOutgoing = (CRegStdDWORD(L"Software\\TortoiseGit\\ModifyExplorerTitle", TRUE) != FALSE);
 	}
+
 
 	~CGitIndexList() = default;
 
@@ -298,20 +303,33 @@ struct CGitIndexList : details::EntryList<CGitIndex>
 	int ReadIndex(const std::wstring& dgitdir);
 	std::expected<void, int> ReadIncomingOutgoing(git_repository* repo);
 	int GetFileStatus(const std::wstring& gitdir, const std::wstring& path, git_wc_status2_t& status, CGitHash* pHash = nullptr) const;
-	int GetFileStatus(wil::unique_git_repository& repository, const std::wstring& gitdir, const CGitIndex& entry, git_wc_status2_t& status, std::int64_t time, std::int64_t filesize, bool isSymlink) const;
+	int GetFileStatus(wil::unique_git_repository& repository,
+	                  const std::wstring& gitdir,
+	                  const CGitIndex& entry,
+	                  git_wc_status2_t& status,
+	                  std::int64_t time,
+	                  std::int64_t filesize,
+	                  bool isSymlink) const;
 
 	// public for the unit tests (it was a FRIEND_TEST, which cannot reach into a module)
-	int GetFileStatus_NoRepo(const std::wstring& gitdir, const std::wstring& path, git_wc_status2_t& status, std::int64_t time, std::int64_t filesize, bool isSymlink, CGitHash* pHash = nullptr) const;
+	int GetFileStatus_NoRepo(const std::wstring& gitdir,
+	                         const std::wstring& path,
+	                         git_wc_status2_t& status,
+	                         std::int64_t time,
+	                         std::int64_t filesize,
+	                         bool isSymlink,
+	                         CGitHash* pHash = nullptr) const;
 
 private:
 	std::int64_t m_LastModifyTime = 0;
 	std::int64_t m_LastFileSize = -1;
 
-	int		m_iIndexCaps = GIT_INDEX_CAPABILITY_IGNORE_CASE | GIT_INDEX_CAPABILITY_NO_SYMLINKS;
+	int m_iIndexCaps = GIT_INDEX_CAPABILITY_IGNORE_CASE | GIT_INDEX_CAPABILITY_NO_SYMLINKS;
 	std::int64_t m_iMaxCheckSize = 10 * 1024 * 1024;
-	bool	m_bCalculateIncomingOutgoing = true;
+	bool m_bCalculateIncomingOutgoing = true;
 	wil::unique_git_config config;
 };
+
 
 
 using SHARED_INDEX_PTR = std::shared_ptr<const CGitIndexList>;
@@ -326,12 +344,10 @@ using SHARED_INDEX_PTR = std::shared_ptr<const CGitIndexList>;
 /// CGitIndexList / CGitHeadFileList (strings, vectors, maps, a git_config) do
 /// not touch any SharedPtrMapTmpl. Callers such as CheckAndUpdate take it once
 /// per call, in sequence, never nested.
-template<typename SharedPtr>
-class SharedPtrMapTmpl
-{
+template <typename SharedPtr>
+class SharedPtrMapTmpl {
 public:
-	[[nodiscard]] SharedPtr SafeGet(const std::wstring& path) const
-	{
+	[[nodiscard]] SharedPtr SafeGet(const std::wstring& path) const {
 		const auto key = details::NormalizedKey(path);
 		std::scoped_lock lock(m_mutex);
 		const auto lookup = m_map.find(key);
@@ -340,23 +356,22 @@ public:
 		return lookup->second;
 	}
 
-	bool SafeClear(const std::wstring& path)
-	{
+
+	bool SafeClear(const std::wstring& path) {
 		const auto key = details::NormalizedKey(path);
 		std::scoped_lock lock(m_mutex);
 		return m_map.erase(key) != 0;
 	}
 
-	bool SafeClearRecursively(const std::wstring& path)
-	{
+
+	bool SafeClearRecursively(const std::wstring& path) {
 		const auto key = details::NormalizedKey(path);
 		std::scoped_lock lock(m_mutex);
 		return std::erase_if(m_map, [&key](const auto& entry) { return entry.first.starts_with(key); }) != 0;
 	}
 
 protected:
-	void SafeSet(const std::wstring& path, SharedPtr ptr)
-	{
+	void SafeSet(const std::wstring& path, SharedPtr ptr) {
 		auto key = details::NormalizedKey(path);
 		std::scoped_lock lock(m_mutex);
 		m_map.insert_or_assign(std::move(key), std::move(ptr));
@@ -369,17 +384,14 @@ private:
 
 
 
-class CGitIndexFileMap : protected SharedPtrMapTmpl<SHARED_INDEX_PTR>
-{
+class CGitIndexFileMap : protected SharedPtrMapTmpl<SHARED_INDEX_PTR> {
 public:
-	[[nodiscard]] SHARED_INDEX_PTR CheckAndUpdate(const std::wstring& gitdir)
-	{
+	[[nodiscard]] SHARED_INDEX_PTR CheckAndUpdate(const std::wstring& gitdir) {
 		if (auto pIndex = SafeGet(gitdir); pIndex && !pIndex->HasIndexChangedOnDisk(gitdir))
 			return pIndex;
 
 		auto newIndex = std::make_shared<CGitIndexList>();
-		if (newIndex->ReadIndex(gitdir))
-		{
+		if (newIndex->ReadIndex(gitdir)) {
 			SafeClear(gitdir);
 			return {};
 		}
@@ -388,6 +400,7 @@ public:
 
 		return newIndex;
 	}
+
 
 	using SharedPtrMapTmpl<SHARED_INDEX_PTR>::SafeClear;
 	using SharedPtrMapTmpl<SHARED_INDEX_PTR>::SafeClearRecursively;
@@ -399,24 +412,23 @@ public:
 /* After object create, never change field against
  * that needn't lock to get field
 */
-class CGitHeadFileList : public details::EntryList<CGitTreeItem>
-{
+class CGitHeadFileList : public details::EntryList<CGitTreeItem> {
 private:
 	std::expected<void, int> GetPackRef(const std::wstring& gitdir);
 
-	std::int64_t	m_LastModifyTimeHead = 0;
-	std::int64_t	m_LastModifyTimeRef = 0;
-	std::int64_t	m_LastModifyTimePackRef = 0;
+	std::int64_t m_LastModifyTimeHead = 0;
+	std::int64_t m_LastModifyTimeRef = 0;
+	std::int64_t m_LastModifyTimePackRef = 0;
 
-	std::int64_t	m_LastFileSizeHead = -1;
-	std::int64_t	m_LastFileSizePackRef = -1;
+	std::int64_t m_LastFileSizeHead = -1;
+	std::int64_t m_LastFileSizePackRef = -1;
 
-	std::wstring	m_HeadRefFile;
-	CGitHash	m_Head;
-	std::wstring	m_HeadFile;
-	std::wstring	m_Gitdir;
-	std::wstring	m_PackRefFile;
-	bool		m_bRefFromPackRefFile = false;
+	std::wstring m_HeadRefFile;
+	CGitHash m_Head;
+	std::wstring m_HeadFile;
+	std::wstring m_Gitdir;
+	std::wstring m_PackRefFile;
+	bool m_bRefFromPackRefFile = false;
 
 	std::map<std::wstring, CGitHash> m_PackRefMap;
 
@@ -436,8 +448,10 @@ private:
 
 
 using SHARED_TREE_PTR = std::shared_ptr<const CGitHeadFileList>;
-class CGitHeadFileMap : protected SharedPtrMapTmpl<SHARED_TREE_PTR>
-{
+
+
+
+class CGitHeadFileMap : protected SharedPtrMapTmpl<SHARED_TREE_PTR> {
 public:
 	[[nodiscard]] SHARED_TREE_PTR CheckHeadAndUpdate(const std::wstring& gitdir, bool ignoreCase);
 
@@ -456,11 +470,10 @@ public:
 /// move copies a short value out of the small-string storage the list points
 /// into. That is why m_BaseDir is only the readable copy, never what the list
 /// is handed.)
-class CGitIgnoreItem
-{
+class CGitIgnoreItem {
 public:
-	std::int64_t	m_LastModifyTime = 0;
-	std::int64_t	m_LastFileSize = -1;
+	std::int64_t m_LastModifyTime = 0;
+	std::int64_t m_LastFileSize = -1;
 	/// the directory the patterns are relative to, UTF-8 with a trailing '/',
 	/// empty for a global file or one at the root
 	std::string m_BaseDir{};
@@ -478,13 +491,13 @@ public:
 	* base: must be a pointer to the beginning of the base filename WITHIN patha
 	* type: DT_DIR or DT_REG
 	*/
-	int IsPathIgnored(const std::string& patha, const char* base, int& type) const
-	{
+	int IsPathIgnored(const std::string& patha, const char* base, int& type) const {
 		if (!m_pExcludeList)
 			return -1; // error or undecided
 
 		return git_check_excluded_1(patha.c_str(), gsl::narrow<int>(patha.size()), base, &type, m_pExcludeList.get(), m_iIgnoreCase ? *m_iIgnoreCase : 1);
 	}
+
 
 	/// As above, with base derived from patha. The unit tests' entry point.
 	int IsPathIgnored(const std::string& patha, int& type);
@@ -492,8 +505,7 @@ public:
 
 
 
-class CGitIgnoreList
-{
+class CGitIgnoreList {
 private:
 	bool CheckFileChanged(const std::wstring& path);
 	void FetchIgnoreFile(const std::wstring& gitdir, const std::wstring& gitignore, bool isGlobal);
@@ -503,25 +515,26 @@ private:
 
 	// core.excludesfile stuff
 	std::map<std::wstring, std::wstring> m_CoreExcludesfiles{};
-	std::map<std::wstring, int> m_IgnoreCase{};
-	std::wstring m_sGitSystemConfigPath{};
+	std::map<std::wstring, bool> m_IgnoreCase{};
+	std::wstring m_sGitSystemConfigPath;
 	ULONGLONG m_dGitSystemConfigPathLastChecked = 0LL;
-	CReaderWriterLock	m_coreExcludefilesSharedMutex;
+	CReaderWriterLock m_coreExcludefilesSharedMutex;
 	// checks if the msysgit path has changed and return true/false
 	// if the path changed, the cache is update
 	// force is only ised in constructor
 	bool CheckAndUpdateGitSystemConfigPath(bool force = true);
 	bool CheckAndUpdateCoreExcludefile(const std::wstring& adminDir);
-	static const std::wstring& GetWindowsHome()
-	{
+
+
+	static const std::wstring& GetWindowsHome() {
 		static const std::wstring sWindowsHome(TGitH::GetHomeDirectory());
 		return sWindowsHome;
 	}
 
 public:
-	CReaderWriterLock		m_SharedMutex;
+	CReaderWriterLock m_SharedMutex;
 
-	CGitIgnoreList(){ CheckAndUpdateGitSystemConfigPath(true); }
+	CGitIgnoreList() { CheckAndUpdateGitSystemConfigPath(true); }
 
 	std::map<std::wstring, CGitIgnoreItem> m_Map{};
 
@@ -552,8 +565,11 @@ static_assert(-1 == static_cast<int>(NPOS), "NPOS must equal -1");
 /// It is empty exactly when there is no run (pos is NPOS or out of range, or
 /// the entry at pos does not match); otherwise it holds at least vector[pos].
 template <class T>
-[[nodiscard]] std::ranges::subrange<std::ranges::iterator_t<const T>> GetRangeInSortVector(const T& vector, const std::wstring_view key, const size_t len, const bool ignoreCase, const size_t pos)
-{
+[[nodiscard]] std::ranges::subrange<std::ranges::iterator_t<const T>> GetRangeInSortVector(const T& vector,
+                                                                                           const std::wstring_view key,
+                                                                                           const size_t len,
+                                                                                           const bool ignoreCase,
+                                                                                           const size_t pos) {
 	const auto first = std::ranges::begin(vector);
 	const auto last = std::ranges::end(vector);
 	if (pos == NPOS || pos >= std::ranges::size(vector))
@@ -571,6 +587,7 @@ template <class T>
 	return { before.base(), past };
 }
 
+
 /// The run would point into a list that dies at the end of the call.
 template <class T, class TKey>
 	requires (!std::is_lvalue_reference_v<T>)
@@ -581,8 +598,7 @@ void GetRangeInSortVector(T&& vector, const TKey& key, size_t len, bool ignoreCa
 /// as well as the run: [*start, *end] is inclusive; both are NPOS when there is
 /// no run. -1 on any failure. New code takes the subrange.
 template <class T, class TKey>
-int GetRangeInSortVector(const T& vector, const TKey& key, const size_t len, const bool ignoreCase, size_t* start, size_t* end, const size_t pos)
-{
+int GetRangeInSortVector(const T& vector, const TKey& key, const size_t len, const bool ignoreCase, size_t* start, size_t* end, const size_t pos) {
 	if (pos == NPOS || !start || !end)
 		return -1;
 	*start = *end = NPOS;
@@ -610,9 +626,10 @@ auto SearchInSortVectorRaw(const std::vector<Ent>& vector, const std::wstring_vi
 		return vector.cend();
 	return found;
 }
+
+
 template <class Ent>
-size_t SearchInSortVector(const std::vector<Ent>& vector, const std::wstring_view key, const int len, const bool ignoreCase)
-{
+size_t SearchInSortVector(const std::vector<Ent>& vector, const std::wstring_view key, const int len, const bool ignoreCase) {
 	const auto found = SearchInSortVectorRaw(vector, key, len, ignoreCase);
 	if (found == vector.cend())
 		return NPOS;
@@ -630,20 +647,17 @@ size_t SearchInSortVector(const std::vector<Ent>& vector, const std::wstring_vie
 /// NormalizePath, BuildPathWithPathDelimiter and PathIsDirectory live in
 /// modules GitIndex imports, which therefore cannot import GitIndex back, and
 /// none takes a callback.
-class CGitAdminDirMap
-{
+class CGitAdminDirMap {
 public:
-	std::wstring GetAdminDir(const std::wstring& path)
-	{
+	std::wstring GetAdminDir(const std::wstring& path) {
 		const auto thePath = details::NormalizedKey(path);
 		std::scoped_lock lock(m_mutex);
 		const auto lookup = m_adminDirs.find(thePath);
-		if (lookup == m_adminDirs.cend())
-		{
-			if (const auto found = GitAdminDir::GetAdminDirPath(path); found && PathIsDirectory(found->path.c_str()))
-			{
+		if (lookup == m_adminDirs.cend()) {
+			if (const auto found = GitAdminDir::GetAdminDirPath(path); found && PathIsDirectory(found->path.c_str())) {
 				const std::wstring& adminDir = m_adminDirs.insert_or_assign(thePath, found->path).first->second;
-				if (!found->isWorktree) // GitAdminDir::GetAdminDirPath returns the commongit dir ("parent/.git") and this would override the lookup path for the main repo
+				if (!found->isWorktree)
+					// GitAdminDir::GetAdminDirPath returns the commongit dir ("parent/.git") and this would override the lookup path for the main repo
 					m_reverseLookup[BuildPathWithPathDelimiter(NormalizePath(found->path))] = path;
 				return adminDir;
 			}
@@ -654,22 +668,20 @@ public:
 		return lookup->second;
 	}
 
-	std::wstring GetAdminDirConcat(const std::wstring& path, const std::wstring_view subpath)
-	{
+
+	std::wstring GetAdminDirConcat(const std::wstring& path, const std::wstring_view subpath) {
 		std::wstring result = GetAdminDir(path);
 		result += subpath;
 		return result;
 	}
 
-	std::wstring GetWorktreeAdminDir(const std::wstring& path)
-	{
+
+	std::wstring GetWorktreeAdminDir(const std::wstring& path) {
 		const auto thePath = details::NormalizedKey(path);
 		std::scoped_lock lock(m_mutex);
 		const auto lookup = m_WorktreeAdminDirLookup.find(thePath);
-		if (lookup == m_WorktreeAdminDirLookup.cend())
-		{
-			if (const auto wtadmindir = GitAdminDir::GetWorktreeAdminDirPath(path); wtadmindir && PathIsDirectory(wtadmindir->c_str()))
-			{
+		if (lookup == m_WorktreeAdminDirLookup.cend()) {
+			if (const auto wtadmindir = GitAdminDir::GetWorktreeAdminDirPath(path); wtadmindir && PathIsDirectory(wtadmindir->c_str())) {
 				const std::wstring& adminDir = m_WorktreeAdminDirLookup.insert_or_assign(thePath, *wtadmindir).first->second;
 				m_reverseLookup[BuildPathWithPathDelimiter(NormalizePath(*wtadmindir))] = path;
 				return adminDir;
@@ -680,15 +692,15 @@ public:
 		return lookup->second;
 	}
 
-	std::wstring GetWorktreeAdminDirConcat(const std::wstring& path, const std::wstring_view subpath)
-	{
+
+	std::wstring GetWorktreeAdminDirConcat(const std::wstring& path, const std::wstring_view subpath) {
 		std::wstring result = GetWorktreeAdminDir(path);
 		result += subpath;
 		return result;
 	}
 
-	std::wstring GetWorkingCopy(const std::wstring& gitDir)
-	{
+
+	std::wstring GetWorkingCopy(const std::wstring& gitDir) {
 		const std::wstring path = BuildPathWithPathDelimiter(NormalizePath(gitDir));
 		std::scoped_lock lock(m_mutex);
 		const auto lookup = m_reverseLookup.find(path);
@@ -697,28 +709,28 @@ public:
 		return lookup->second;
 	}
 
+
 	/// Forgets the working tree -> admin dir lookups (the unit tests do, between
 	/// tests). As the map base's clear() it replaces did, it leaves the reverse
 	/// and worktree lookups alone. A cache flush, so harmless as public API.
-	void clear()
-	{
+	void clear() {
 		std::scoped_lock lock(m_mutex);
 		m_adminDirs.clear();
 	}
 
 private:
-	std::mutex								m_mutex;
-	std::map<std::wstring, std::wstring>	m_adminDirs;
-	std::map<std::wstring, std::wstring>	m_reverseLookup;
-	std::map<std::wstring, std::wstring>	m_WorktreeAdminDirLookup;
+	std::mutex m_mutex;
+	std::map<std::wstring, std::wstring> m_adminDirs;
+	std::map<std::wstring, std::wstring> m_reverseLookup;
+	std::map<std::wstring, std::wstring> m_WorktreeAdminDirLookup;
 };
+
 
 
 CGitAdminDirMap g_AdminDirMap;
 
 // this file is compiled into projects with and without GIT_EXPERIMENTAL_SHA256; only SHA1 repos are supported so far
-inline int tgit_odb_hash(git_oid* out, const void* data, size_t len, git_object_t type)
-{
+inline int tgit_odb_hash(git_oid* out, const void* data, size_t len, git_object_t type) {
 #ifdef GIT_EXPERIMENTAL_SHA256
 	return git_odb_hash(out, data, len, type, GIT_OID_SHA1);
 #else
@@ -728,8 +740,7 @@ inline int tgit_odb_hash(git_oid* out, const void* data, size_t len, git_object_
 
 
 
-bool CGitIndexList::HasIndexChangedOnDisk(const std::wstring& gitdir) const
-{
+bool CGitIndexList::HasIndexChangedOnDisk(const std::wstring& gitdir) const {
 	std::int64_t size = -1;
 
 	const std::wstring indexFile = g_AdminDirMap.GetWorktreeAdminDirConcat(gitdir, L"index");
@@ -738,8 +749,8 @@ bool CGitIndexList::HasIndexChangedOnDisk(const std::wstring& gitdir) const
 	return !attr || !attr->exists() || m_LastModifyTime != attr->lastWriteTime || m_LastFileSize != attr->size;
 }
 
-int CGitIndexList::ReadIndex(const std::wstring& dgitdir)
-{
+
+int CGitIndexList::ReadIndex(const std::wstring& dgitdir) {
 	_ASSERTE(m_entries.empty());
 
 	std::wstring repodir = dgitdir;
@@ -747,9 +758,10 @@ int CGitIndexList::ReadIndex(const std::wstring& dgitdir)
 		repodir += L'\\'; // libgit2 requires a drive root to end with a (back)slash
 
 	const wil::unique_git_repository repository = TGitH::OpenGitRepository(repodir);
-	if (!repository)
-	{
-		tgit::DebugOutput::TracePrintf(__FUNCTIONW__ L": Could not open git repository in %s: %s\n", dgitdir.c_str(), static_cast<LPCWSTR>(GetLibGit2LastErr()));
+	if (!repository) {
+		tgit::DebugOutput::TracePrintf(__FUNCTIONW__ L": Could not open git repository in %s: %s\n",
+		                               dgitdir.c_str(),
+		                               static_cast<LPCWSTR>(GetLibGit2LastErr()));
 		return -1;
 	}
 
@@ -776,8 +788,7 @@ int CGitIndexList::ReadIndex(const std::wstring& dgitdir)
 
 	wil::unique_git_index index;
 	// load index in order to enumerate files
-	if (git_repository_index(index.put(), repository.get()))
-	{
+	if (git_repository_index(index.put(), repository.get())) {
 		config.reset();
 		TracePrintf(__FUNCTIONW__ L": Could not get index of git repository in %s: %s\n", dgitdir.c_str(), static_cast<LPCWSTR>(GetLibGit2LastErr()));
 		return -1;
@@ -789,25 +800,19 @@ int CGitIndexList::ReadIndex(const std::wstring& dgitdir)
 		m_iIndexCaps &= ~GIT_INDEX_CAPABILITY_IGNORE_CASE;
 
 	const size_t ecount = git_index_entrycount(index.get());
-	try
-	{
+	try {
 		m_entries.resize(ecount);
-	}
-	catch (const std::bad_alloc& ex)
-	{
+	} catch (const std::bad_alloc& ex) {
 		config.reset();
 		TracePrintf(__FUNCTION__ L": Could not resize index-vector: %s\n", ex.what());
 		return -1;
-	}
-	catch (const std::exception& ex)
-	{
+	} catch (const std::exception& ex) {
 		config.reset();
 		TracePrintf(__FUNCTION__ L": Could not resize index-vector, length_error: %s\n", ex.what());
 		return -1;
 	}
-	for (size_t i = 0; i < ecount; ++i)
-	{
-		const git_index_entry *e = git_index_get_byindex(index.get(), i);
+	for (size_t i = 0; i < ecount; ++i) {
+		const git_index_entry* e = git_index_get_byindex(index.get(), i);
 
 		auto& item = m_entries[i];
 		item.m_FileName = CUnicodeUtils::StdGetUnicode(e->path);
@@ -837,33 +842,32 @@ int CGitIndexList::ReadIndex(const std::wstring& dgitdir)
 	return 0;
 }
 
-std::expected<void, int> CGitIndexList::ReadIncomingOutgoing(git_repository* repository)
-{
+
+std::expected<void, int> CGitIndexList::ReadIncomingOutgoing(git_repository* repository) {
 	_ASSERTE(m_stashCount == 0 && !m_outgoing && !m_incoming && m_branch.empty());
 
 	if (!m_bCalculateIncomingOutgoing)
 		return {};
 
-	if (git_stash_foreach(repository, [](size_t, const char*, const git_oid*, void* payload) -> int {
-		const auto stashCount = static_cast<size_t*>(payload);
-		++(*stashCount);
-		return 0;
-		}, &m_stashCount) < 0)
+	if (git_stash_foreach(repository,
+	                      [](size_t, const char*, const git_oid*, void* payload) -> int {
+		                      const auto stashCount = static_cast<size_t*>(payload);
+		                      ++(*stashCount);
+		                      return 0;
+	                      },
+	                      &m_stashCount) < 0)
 		return std::unexpected(-1);
 
-	if (const int detachedhead = git_repository_head_detached(repository); detachedhead == 1)
-	{
+	if (const int detachedhead = git_repository_head_detached(repository); detachedhead == 1) {
 		m_branch = L"detached HEAD";
 		return {};
-	}
-	else if (detachedhead < 0)
+	} else if (detachedhead < 0)
 		return std::unexpected(-1);
 
 	wil::unique_git_reference head;
 	if (const int unborn = git_repository_head_unborn(repository); unborn < 0)
 		return std::unexpected(-1);
-	else if (unborn == 1)
-	{
+	else if (unborn == 1) {
 		if (git_reference_lookup(head.put(), repository, "HEAD") < 0)
 			return std::unexpected(-1);
 
@@ -880,7 +884,10 @@ std::expected<void, int> CGitIndexList::ReadIncomingOutgoing(git_repository* rep
 	wil::unique_git_buf upstreambranchname;
 	git_oid upstream{};
 	// check whether there is an upstream branch
-	if (git_branch_upstream_name(&upstreambranchname, repository, git_reference_name(head.get())) != 0 || git_reference_name_to_id(&upstream, repository, upstreambranchname.ptr) != 0)
+	if (git_branch_upstream_name(&upstreambranchname, repository, git_reference_name(head.get())) != 0 || git_reference_name_to_id(
+		&upstream,
+		repository,
+		upstreambranchname.ptr) != 0)
 		return {}; // we don't have an upstream branch
 
 	// libgit2 writes through size_t*; only a complete answer is kept
@@ -894,12 +901,18 @@ std::expected<void, int> CGitIndexList::ReadIncomingOutgoing(git_repository* rep
 	return {};
 }
 
-int CGitIndexList::GetFileStatus_NoRepo(const std::wstring& gitdir, const std::wstring& pathorg, git_wc_status2_t& status, const std::int64_t time, const std::int64_t filesize, const bool isSymlink, CGitHash* pHash) const
-{
+
+int CGitIndexList::GetFileStatus_NoRepo(const std::wstring& gitdir,
+                                        const std::wstring& pathorg,
+                                        git_wc_status2_t& status,
+                                        const std::int64_t time,
+                                        const std::int64_t filesize,
+                                        const bool isSymlink,
+                                        CGitHash* pHash) const {
 
 	const auto foundEntry = SearchInSortVectorRaw(m_entries, pathorg, -1, IsIgnoreCase());
 
-	if (foundEntry == m_entries.end())	{
+	if (foundEntry == m_entries.end()) {
 		status.status = git_wc_status_unversioned;
 		if (pHash)
 			pHash->Empty();
@@ -915,46 +928,48 @@ int CGitIndexList::GetFileStatus_NoRepo(const std::wstring& gitdir, const std::w
 	return GetFileStatus(repository, gitdir, entry, status, time, filesize, isSymlink);
 }
 
-int CGitIndexList::GetFileStatus(wil::unique_git_repository& repository,const std::wstring& gitdir, const CGitIndex& entry, git_wc_status2_t& status, const std::int64_t time, const std::int64_t filesize, const bool isSymlink) const
-{
+
+int CGitIndexList::GetFileStatus(wil::unique_git_repository& repository,
+                                 const std::wstring& gitdir,
+                                 const CGitIndex& entry,
+                                 git_wc_status2_t& status,
+                                 const std::int64_t time,
+                                 const std::int64_t filesize,
+                                 const bool isSymlink) const {
 	Expects(!status.assumeValid && !status.skipWorktree);
 
 	// skip-worktree has higher priority than assume-valid
-	if (entry.m_FlagsExtended & GIT_INDEX_ENTRY_SKIP_WORKTREE)
-	{
+	if (entry.m_FlagsExtended & GIT_INDEX_ENTRY_SKIP_WORKTREE) {
 		status.status = git_wc_status_normal;
 		status.skipWorktree = true;
-	}
-	else if (entry.m_Flags & GIT_INDEX_ENTRY_VALID)
-	{
+	} else if (entry.m_Flags & GIT_INDEX_ENTRY_VALID) {
 		status.status = git_wc_status_normal;
 		status.assumeValid = true;
-	}
-	else if (filesize == -1)
+	} else if (filesize == -1)
 		status.status = git_wc_status_deleted;
-	else if ((isSymlink && !details::IsSymlinkMode(entry.m_Mode)) || ((m_iIndexCaps & GIT_INDEX_CAPABILITY_NO_SYMLINKS) != GIT_INDEX_CAPABILITY_NO_SYMLINKS && isSymlink != details::IsSymlinkMode(entry.m_Mode)))
+	else if ((isSymlink && !details::IsSymlinkMode(entry.m_Mode)) || ((m_iIndexCaps & GIT_INDEX_CAPABILITY_NO_SYMLINKS) != GIT_INDEX_CAPABILITY_NO_SYMLINKS &&
+		isSymlink != details::IsSymlinkMode(entry.m_Mode)))
 		status.status = git_wc_status_modified;
 	else if (!isSymlink && static_cast<uint32_t>(filesize) != entry.m_Size)
 		status.status = git_wc_status_modified;
 	else if (entry.HasModifyTime(time))
 		status.status = git_wc_status_normal;
-	else if (config && filesize < m_iMaxCheckSize)
-	{
+	else if (config && filesize < m_iMaxCheckSize) {
 		/*
 		 * Opening a new repository each time is not yet optimal, however, there is no API to clear the pack-cache
 		 * When a shared repository is used, we might need a mutex to prevent concurrent access to repository instance and especially filter-lists
 		 */
-		if (!repository)
-		{
+		if (!repository) {
 			std::wstring repodir = gitdir;
 			if (gitdir.size() == 2 && gitdir[1] == L':')
 				repodir += L'\\'; // libgit2 requires a drive root to end with a (back)slash
 
 			// Open() returned non-zero on failure; the owner is empty on failure.
 			repository = TGitH::OpenGitRepository(repodir);
-			if (!repository)
-			{
-				TracePrintf(__FUNCTIONW__ L": Could not open git repository in %s for checking file: %s\n", gitdir.c_str(), static_cast<LPCWSTR>(TGitH::GetLibGit2LastErr()));
+			if (!repository) {
+				TracePrintf(__FUNCTIONW__ L": Could not open git repository in %s for checking file: %s\n",
+				            gitdir.c_str(),
+				            static_cast<LPCWSTR>(TGitH::GetLibGit2LastErr()));
 				return -1;
 			}
 			git_repository_set_config(repository.get(), config.get());
@@ -962,32 +977,24 @@ int CGitIndexList::GetFileStatus(wil::unique_git_repository& repository,const st
 
 		git_oid actual;
 		const auto fileA = CUnicodeUtils::StdGetUTF8(entry.m_FileName);
-		if (isSymlink && details::IsSymlinkMode(entry.m_Mode))
-		{
+		if (isSymlink && details::IsSymlinkMode(entry.m_Mode)) {
 			const auto filename = str::to_path(gitdir) / entry.m_FileName;
 			const auto dest = PathUtils::ReadLink(filename);
 			if (
 				dest &&
 				!tgit_odb_hash(&actual, dest->data(), gsl::narrow<int>(dest->size()), GIT_OBJECT_BLOB) &&
 				!git_oid_cmp(&actual, entry.m_IndexHash)
-			)
-
-			{
+			) {
 				entry.SetModifyTime(time);
 				status.status = git_wc_status_normal;
-			}
-			else
+			} else
 				status.status = git_wc_status_modified;
-		}
-		else if (!git_repository_hashfile(&actual, repository.get(), fileA.c_str(), GIT_OBJECT_BLOB, nullptr) && !git_oid_cmp(&actual, entry.m_IndexHash))
-		{
+		} else if (!git_repository_hashfile(&actual, repository.get(), fileA.c_str(), GIT_OBJECT_BLOB, nullptr) && !git_oid_cmp(&actual, entry.m_IndexHash)) {
 			entry.SetModifyTime(time);
 			status.status = git_wc_status_normal;
-		}
-		else
+		} else
 			status.status = git_wc_status_modified;
-	}
-	else
+	} else
 		status.status = git_wc_status_modified;
 
 	if (entry.m_Flags & GIT_INDEX_ENTRY_STAGEMASK)
@@ -998,27 +1005,25 @@ int CGitIndexList::GetFileStatus(wil::unique_git_repository& repository,const st
 	return 0;
 }
 
-int CGitIndexList::GetFileStatus(const std::wstring& gitdir, const std::wstring& path, git_wc_status2_t& status, CGitHash* pHash) const
-{
+
+int CGitIndexList::GetFileStatus(const std::wstring& gitdir, const std::wstring& path, git_wc_status2_t& status, CGitHash* pHash) const {
 	Expects(!status.assumeValid && !status.skipWorktree);
 
 	const auto attrs = get_path_attributes(str::to_path(gitdir) / path);
 	const bool found = attrs && attrs->exists();
 	// the repository root itself is only asked whether it is a directory
 	const std::int64_t time = found ? attrs->lastWriteTime : 0;
-	const std::int64_t filesize = !found ? -1 : path.empty() ? 0 : attrs->size;      // -1 is "deleted" downstream
+	const std::int64_t filesize = !found ? -1 : path.empty() ? 0 : attrs->size; // -1 is "deleted" downstream
 	const bool isDir = found && attrs->isDirectory;
-	const bool isSymlink = found && !path.empty() && attrs->type == fs::file_type::symlink;      // a junction is not a symlink
+	const bool isSymlink = found && !path.empty() && attrs->type == fs::file_type::symlink; // a junction is not a symlink
 	const bool symlinksSupported = (m_iIndexCaps & GIT_INDEX_CAPABILITY_NO_SYMLINKS) != GIT_INDEX_CAPABILITY_NO_SYMLINKS;
 
 	if (!isDir || (isSymlink && symlinksSupported))
 		return GetFileStatus_NoRepo(gitdir, path, status, time, filesize, isSymlink, pHash);
 
-	if (path.ends_with(L'/'))
-	{
+	if (path.ends_with(L'/')) {
 		const auto& foundEntry = SearchInSortVectorRaw(m_entries, path, -1, IsIgnoreCase());
-		if (foundEntry == m_entries.end())
-		{
+		if (foundEntry == m_entries.end()) {
 			status.status = git_wc_status_unversioned;
 			if (pHash)
 				pHash->Empty();
@@ -1043,21 +1048,19 @@ int CGitIndexList::GetFileStatus(const std::wstring& gitdir, const std::wstring&
 	return -1;
 }
 
+
 // This method is assumed to be called with m_SharedMutex locked.
-std::expected<void, int> CGitHeadFileList::GetPackRef(const std::wstring& gitdir)
-{
+std::expected<void, int> CGitHeadFileList::GetPackRef(const std::wstring& gitdir) {
 	const std::wstring PackRef = g_AdminDirMap.GetAdminDirConcat(gitdir, L"packed-refs");
 
 	std::int64_t mtime = 0;
 	std::int64_t packsize = -1;
-	if (TGitH::GetFileModifyTime(PackRef.c_str(), &mtime, nullptr, &packsize))
-	{
+	if (TGitH::GetFileModifyTime(PackRef.c_str(), &mtime, nullptr, &packsize)) {
 		//packed refs is not existed
 		this->m_PackRefFile.clear();
 		this->m_PackRefMap.clear();
 		return {};
-	}
-	else if (mtime == m_LastModifyTimePackRef && packsize == m_LastFileSizePackRef) {
+	} else if (mtime == m_LastModifyTimePackRef && packsize == m_LastFileSizePackRef) {
 		return {};
 	} else {
 		this->m_PackRefFile = PackRef;
@@ -1074,8 +1077,7 @@ std::expected<void, int> CGitHeadFileList::GetPackRef(const std::wstring& gitdir
 	// One "<hash> <ref>" per line. '#' (the header) and '^' (a peeled tag's
 	// target) lines are not refs, nor is a line with no ref after the space.
 	// The ref runs to the '\n', so a '\r' before it stays part of the ref.
-	for (const auto lineRange : std::views::split(*packed, '\n'))
-	{
+	for (const auto lineRange : std::views::split(*packed, '\n')) {
 		const std::string_view line(std::ranges::data(lineRange), std::ranges::size(lineRange));
 		if (line.empty() || line.starts_with('#') || line.starts_with('^'))
 			continue;
@@ -1098,13 +1100,12 @@ std::expected<void, int> CGitHeadFileList::GetPackRef(const std::wstring& gitdir
 std::expected<std::int64_t, int> CGitHeadFileList::get_head_modify_time(const std::wstring& gitdir, const std::wstring& ref) {
 	std::int64_t time{};
 	if (auto&& ret = TGitH::GetFileModifyTime(m_HeadRefFile.c_str(), &time, nullptr))
-		return std::unexpected{ret};
+		return std::unexpected{ ret };
 	return time;
 }
 
 
-std::expected<void, int> CGitHeadFileList::ReadHeadHash(const std::wstring& gitdir)
-{
+std::expected<void, int> CGitHeadFileList::ReadHeadHash(const std::wstring& gitdir) {
 	constexpr std::string_view refPrefix = "ref:";
 	constexpr std::uint64_t maxHeadSize = 100 * 1024 * 1024 - 1;
 	Expects(m_Gitdir.empty() && m_HeadFile.empty() && m_Head.IsEmpty());
@@ -1124,8 +1125,7 @@ std::expected<void, int> CGitHeadFileList::ReadHeadHash(const std::wstring& gitd
 		return std::unexpected(-1);
 	const std::string_view head = *headBytes;
 
-	if (head.starts_with(refPrefix))
-	{
+	if (head.starts_with(refPrefix)) {
 		m_HeadRefFile.clear();
 		if (head.size() < refPrefix.size() + 1)
 			return std::unexpected(-1);
@@ -1141,9 +1141,10 @@ std::expected<void, int> CGitHeadFileList::ReadHeadHash(const std::wstring& gitd
 		auto&& exp_time = get_head_modify_time(gitdir, ref);
 		if (!exp_time) {
 			// Hydrate the m_PackRefMap
-			if (auto exp_nothing = GetPackRef(gitdir); !exp_nothing) return std::unexpected{exp_nothing.error()};
+			if (auto exp_nothing = GetPackRef(gitdir); !exp_nothing)
+				return std::unexpected{ exp_nothing.error() };
 
-			if (m_PackRefMap.contains(ref))	{
+			if (m_PackRefMap.contains(ref)) {
 				m_bRefFromPackRefFile = true;
 				m_Head = m_PackRefMap[ref];
 				return {};
@@ -1155,9 +1156,9 @@ std::expected<void, int> CGitHeadFileList::ReadHeadHash(const std::wstring& gitd
 		}
 
 		const auto href = details::OpenForRead(m_HeadRefFile.c_str(), details::ShareAll);
-		if (!href)
-		{
-			if (auto exp_nothing = GetPackRef(gitdir); !exp_nothing) return std::unexpected{exp_nothing.error()};
+		if (!href) {
+			if (auto exp_nothing = GetPackRef(gitdir); !exp_nothing)
+				return std::unexpected{ exp_nothing.error() };
 
 			if (!m_PackRefMap.contains(ref))
 				return std::unexpected(-1);
@@ -1190,8 +1191,8 @@ std::expected<void, int> CGitHeadFileList::ReadHeadHash(const std::wstring& gitd
 	return {};
 }
 
-bool CGitHeadFileList::CheckHeadUpdate() const
-{
+
+bool CGitHeadFileList::CheckHeadUpdate() const {
 	if (this->m_HeadFile.empty())
 		return true;
 
@@ -1204,8 +1205,7 @@ bool CGitHeadFileList::CheckHeadUpdate() const
 	if (mtime != m_LastModifyTimeHead || size != m_LastFileSizeHead)
 		return true;
 
-	if (!this->m_HeadRefFile.empty())
-	{
+	if (!this->m_HeadRefFile.empty()) {
 		// we need to check for the HEAD ref file here, because the original ref might have come from packedrefs and now is a ref-file
 		if (TGitH::GetFileModifyTime(m_HeadRefFile.c_str(), &mtime)) {
 			if (!m_bRefFromPackRefFile)
@@ -1215,8 +1215,7 @@ bool CGitHeadFileList::CheckHeadUpdate() const
 		}
 	}
 
-	if (m_bRefFromPackRefFile && !m_PackRefFile.empty())
-	{
+	if (m_bRefFromPackRefFile && !m_PackRefFile.empty()) {
 		size = -1;
 		if (TGitH::GetFileModifyTime(m_PackRefFile.c_str(), &mtime, nullptr, &size))
 			return true;
@@ -1233,19 +1232,17 @@ bool CGitHeadFileList::CheckHeadUpdate() const
 	return false;
 }
 
-void CGitHeadFileList::ReadTreeRecursive(git_repository& repo, const git_tree* tree, const std::wstring& base)
-{
+
+void CGitHeadFileList::ReadTreeRecursive(git_repository& repo, const git_tree* tree, const std::wstring& base) {
 	const size_t count = git_tree_entrycount(tree);
-	for (size_t i = 0; i < count; ++i)
-	{
-		const git_tree_entry *entry = git_tree_entry_byindex(tree, i);
+	for (size_t i = 0; i < count; ++i) {
+		const git_tree_entry* entry = git_tree_entry_byindex(tree, i);
 		if (!entry)
 			continue;
 		const git_filemode_t mode = git_tree_entry_filemode(entry);
 		const bool isDir = (mode & S_IFDIR) == S_IFDIR;
 		const bool isSubmodule = details::IsGitlinkMode(static_cast<std::uint32_t>(mode));
-		if (!isDir || isSubmodule)
-		{
+		if (!isDir || isSubmodule) {
 			// tree entry names are UTF-8 by git's contract, so the fast path; like
 			// CGit::StringAppend, a failed conversion contributes nothing rather than throwing
 			CGitTreeItem item;
@@ -1268,9 +1265,9 @@ void CGitHeadFileList::ReadTreeRecursive(git_repository& repo, const git_tree* t
 	}
 }
 
+
 // ReadTree is/must only be executed on an empty list
-std::expected<void, int> CGitHeadFileList::ReadTree(const bool ignoreCase)
-{
+std::expected<void, int> CGitHeadFileList::ReadTree(const bool ignoreCase) {
 	Expects(m_entries.empty());
 
 	// unborn branch
@@ -1283,25 +1280,22 @@ std::expected<void, int> CGitHeadFileList::ReadTree(const bool ignoreCase)
 	bool ret = static_cast<bool>(repository);
 	ret = ret && !git_commit_lookup(commit.put(), repository.get(), m_Head);
 	ret = ret && !git_commit_tree(tree.put(), commit.get());
-	try
-	{
+	try {
 		if (ret)
 			ReadTreeRecursive(*repository.get(), tree.get(), L""); // cannot fail short of throwing; skips entries it cannot read
-	}
-	catch (const std::bad_alloc& ex)
-	{
+	} catch (const std::bad_alloc& ex) {
 		TracePrintf(__FUNCTION__ L": Catched exception inside ReadTreeRecursive: %s\n", ex.what());
 		return std::unexpected(-1);
-	}
-	catch (const std::length_error& ex)
-	{
+	} catch (const std::length_error& ex) {
 		TracePrintf(__FUNCTION__ L": Catched exception inside ReadTreeRecursive, length_error: %s\n", ex.what());
 		return std::unexpected(-1);
 	}
-	if (!ret)
-	{
+	if (!ret) {
 		m_entries.clear();
-		TracePrintf(__FUNCTIONW__ L": Could not open git repository in %s and read HEAD commit %s: %s\n", m_Gitdir.c_str(), m_Head.ToString().c_str(), static_cast<LPCWSTR>(TGitH::GetLibGit2LastErr()));
+		TracePrintf(__FUNCTIONW__ L": Could not open git repository in %s and read HEAD commit %s: %s\n",
+		            m_Gitdir.c_str(),
+		            m_Head.ToString().c_str(),
+		            static_cast<LPCWSTR>(TGitH::GetLibGit2LastErr()));
 		m_LastModifyTimeHead = 0;
 		m_LastFileSizeHead = -1;
 		return std::unexpected(-1);
@@ -1314,15 +1308,14 @@ std::expected<void, int> CGitHeadFileList::ReadTree(const bool ignoreCase)
 	return {};
 }
 
-int CGitIgnoreItem::FetchIgnoreList(const std::wstring& projectroot, const std::wstring& file, const bool isGlobal, int* ignoreCase)
-{
+
+int CGitIgnoreItem::FetchIgnoreList(const std::wstring& projectroot, const std::wstring& file, const bool isGlobal, int* ignoreCase) {
 	// the list before the buffer its patterns point into
 	m_pExcludeList.reset();
 	m_buffer = std::vector<char>{};
 
 	this->m_BaseDir.clear();
-	if (!isGlobal)
-	{
+	if (!isGlobal) {
 		std::wstring base = tgit::wstr::Mid(file, gsl::narrow<int>(projectroot.size()) + 1); // clamps, as CString::Mid did
 		std::ranges::replace(base, L'\\', L'/');
 
@@ -1367,8 +1360,7 @@ int CGitIgnoreItem::FetchIgnoreList(const std::wstring& projectroot, const std::
 	char* const text = m_buffer.data() + textOffset;
 	const std::string_view content(text, bytes->size());
 	int line = 0;
-	for (size_t begin = 0; begin < content.size();)
-	{
+	for (size_t begin = 0; begin < content.size();) {
 		const size_t eol = content.find_first_of("\r\n", begin);
 		if (eol != std::string_view::npos)
 			text[eol] = '\0';
@@ -1381,8 +1373,7 @@ int CGitIgnoreItem::FetchIgnoreList(const std::wstring& projectroot, const std::
 		begin = eol + 1;
 	}
 
-	if (!line)
-	{
+	if (!line) {
 		m_pExcludeList.reset();
 		m_buffer = std::vector<char>{};
 	}
@@ -1390,8 +1381,8 @@ int CGitIgnoreItem::FetchIgnoreList(const std::wstring& projectroot, const std::
 	return 0;
 }
 
-int CGitIgnoreItem::IsPathIgnored(const std::string& patha, int& type)
-{
+
+int CGitIgnoreItem::IsPathIgnored(const std::string& patha, int& type) {
 	// base points INTO patha, just past its last '/'
 	const size_t pos = patha.rfind('/');
 	const char* const base = pos != std::string::npos ? patha.c_str() + pos + 1 : patha.c_str();
@@ -1400,21 +1391,19 @@ int CGitIgnoreItem::IsPathIgnored(const std::string& patha, int& type)
 }
 
 
-bool CGitIgnoreList::CheckFileChanged(const std::wstring& path)
-{
+bool CGitIgnoreList::CheckFileChanged(const std::wstring& path) {
 	std::int64_t time = 0, size = -1;
 
 	const int ret = TGitH::GetFileModifyTime(path.c_str(), &time, nullptr, &size);
 
 	bool cacheExist;
 	{
-		[[maybe_unused]]CAutoReadLock lock(m_SharedMutex);
+		[[maybe_unused]] CAutoReadLock lock(m_SharedMutex);
 		cacheExist = (m_Map.contains(path));
 	}
 
-	if (!cacheExist && ret == 0)
-	{
-		[[maybe_unused]]CAutoWriteLock lock(m_SharedMutex);
+	if (!cacheExist && ret == 0) {
+		[[maybe_unused]] CAutoWriteLock lock(m_SharedMutex);
 		m_Map[path].m_LastModifyTime = 0;
 		m_Map[path].m_LastFileSize = -1;
 	}
@@ -1432,45 +1421,41 @@ bool CGitIgnoreList::CheckFileChanged(const std::wstring& path)
 	// file exist and cache exist
 
 	{
-		[[maybe_unused]]CAutoReadLock lock(m_SharedMutex);
+		[[maybe_unused]] CAutoReadLock lock(m_SharedMutex);
 		if (m_Map[path].m_LastModifyTime == time && m_Map[path].m_LastFileSize == size)
 			return false;
 	}
 	return true;
 }
 
-void CGitIgnoreList::FetchIgnoreFile(const std::wstring& gitdir, const std::wstring& gitignore, const bool isGlobal)
-{
-	if (GitAdminDir::GitPathFileExists(gitignore)) // if .gitignore is removed, we need also to remove it from our cache
-	{
-		[[maybe_unused]]CAutoWriteLock lock(m_SharedMutex);
-		m_Map[gitignore].FetchIgnoreList(gitdir, gitignore, isGlobal, &m_IgnoreCase[g_AdminDirMap.GetAdminDir(gitdir)]);
-	}
-	else
-	{
-		[[maybe_unused]]CAutoWriteLock lock(m_SharedMutex);
+
+void CGitIgnoreList::FetchIgnoreFile(const std::wstring& gitdir, const std::wstring& gitignore, const bool isGlobal) {
+	if (GitAdminDir::GitPathFileExists(gitignore)) { // if .gitignore is removed, we need also to remove it from our cache
+		[[maybe_unused]] CAutoWriteLock lock(m_SharedMutex);
+		int temp;
+		m_Map[gitignore].FetchIgnoreList(gitdir, gitignore, isGlobal, &temp);
+		m_IgnoreCase[g_AdminDirMap.GetAdminDir(gitdir)] = temp != 0;
+	} else {
+		[[maybe_unused]] CAutoWriteLock lock(m_SharedMutex);
 		m_Map.erase(gitignore);
 	}
 }
 
-bool CGitIgnoreList::CheckAndUpdateIgnoreFiles(const std::wstring& gitdir, const std::wstring& path, const bool isDir, std::set<std::wstring>* lastChecked)
-{
+
+bool CGitIgnoreList::CheckAndUpdateIgnoreFiles(const std::wstring& gitdir, const std::wstring& path, const bool isDir, std::set<std::wstring>* lastChecked) {
 	std::wstring temp = std::format(L"{}\\{}", gitdir, path);
 
 	std::ranges::replace(temp, L'/', L'\\');
 
-	if (!isDir)
-	{
-		const int x = tgit::wstr::ReverseFind(temp, L'\\');
+	if (!isDir) {
+		const auto x = tgit::wstr::ReverseFind(temp, L'\\');
 		if (x >= 2)
-			temp.resize(static_cast<size_t>(x));
+			temp.resize(size_t_cast(x));
 	}
 
 	bool updated = false;
-	while (!temp.empty())
-	{
-		if (lastChecked)
-		{
+	while (!temp.empty()) {
+		if (lastChecked) {
 			if (lastChecked->contains(temp))
 				return updated;
 			lastChecked->insert(temp);
@@ -1478,32 +1463,27 @@ bool CGitIgnoreList::CheckAndUpdateIgnoreFiles(const std::wstring& gitdir, const
 
 		temp += details::GitIgnoreSuffix;
 
-		if (CheckFileChanged(temp))
-		{
+		if (CheckFileChanged(temp)) {
 			FetchIgnoreFile(gitdir, temp, false);
 			updated = true;
 		}
 
 		temp.resize(temp.size() - details::GitIgnoreSuffix.size());
-		if (PathUtils::ArePathStringsEqual(temp, gitdir))
-		{
+		if (PathUtils::ArePathStringsEqual(temp, gitdir)) {
 			const std::wstring adminDir = g_AdminDirMap.GetAdminDir(temp);
 			const std::wstring wcglobalgitignore = adminDir + L"info\\exclude";
-			if (CheckFileChanged(wcglobalgitignore))
-			{
+			if (CheckFileChanged(wcglobalgitignore)) {
 				FetchIgnoreFile(gitdir, wcglobalgitignore, true);
 				updated = true;
 			}
 
-			if (CheckAndUpdateCoreExcludefile(adminDir))
-			{
+			if (CheckAndUpdateCoreExcludefile(adminDir)) {
 				std::wstring excludesFile;
 				{
-					[[maybe_unused]]CAutoReadLock lock(m_SharedMutex);
+					[[maybe_unused]] CAutoReadLock lock(m_SharedMutex);
 					excludesFile = m_CoreExcludesfiles[adminDir];
 				}
-				if (!excludesFile.empty())
-				{
+				if (!excludesFile.empty()) {
 					FetchIgnoreFile(gitdir, excludesFile, true);
 					updated = true;
 				}
@@ -1512,36 +1492,35 @@ bool CGitIgnoreList::CheckAndUpdateIgnoreFiles(const std::wstring& gitdir, const
 			return updated;
 		}
 
-		const int i = tgit::wstr::ReverseFind(temp, L'\\');
-		temp.resize(static_cast<size_t>(std::max(0, i)));
+		const auto i = tgit::wstr::ReverseFind(temp, L'\\');
+		temp.resize(size_t_cast(std::max(0, i)));
 	}
 	return updated;
 }
 
-bool CGitIgnoreList::CheckAndUpdateGitSystemConfigPath(const bool force)
-{
+
+bool CGitIgnoreList::CheckAndUpdateGitSystemConfigPath(const bool force) {
 	// recheck every 30 seconds
-	if (GetTickCount64() - m_dGitSystemConfigPathLastChecked > 30000UL || force)
-	{
+	if (GetTickCount64() - m_dGitSystemConfigPathLastChecked > 30000UL || force) {
 		m_dGitSystemConfigPathLastChecked = GetTickCount64();
 		CRegStdString gitSystemConfigValue(std::wstring(REG_SYSTEM_GITCONFIGPATH), L"", false);
 		const std::wstring& gitSystemConfigW = gitSystemConfigValue;
 		const std::wstring gitSystemConfigPath{ gitSystemConfigW.c_str() }; // up to the first NUL, as the CString(c_str()) it replaces kept
-		if (gitSystemConfigPath != m_sGitSystemConfigPath)
-		{
+		if (gitSystemConfigPath != m_sGitSystemConfigPath) {
 			m_sGitSystemConfigPath = gitSystemConfigPath;
 			return true;
 		}
 	}
 	return false;
 }
-bool CGitIgnoreList::CheckAndUpdateCoreExcludefile(const std::wstring& adminDir)
-{
+
+
+bool CGitIgnoreList::CheckAndUpdateCoreExcludefile(const std::wstring& adminDir) {
 	const std::wstring projectConfig = adminDir + L"config";
 	const std::wstring globalConfig(TGitH::GetGitGlobalConfig());
 	const std::wstring globalXDGConfig(TGitH::GetGitGlobalXDGConfig());
 
-	[[maybe_unused]]CAutoWriteLock lock(m_coreExcludefilesSharedMutex);
+	[[maybe_unused]] CAutoWriteLock lock(m_coreExcludefilesSharedMutex);
 	bool hasChanged = CheckAndUpdateGitSystemConfigPath();
 	hasChanged = hasChanged || CheckFileChanged(projectConfig);
 	hasChanged = hasChanged || CheckFileChanged(globalConfig);
@@ -1551,7 +1530,7 @@ bool CGitIgnoreList::CheckAndUpdateCoreExcludefile(const std::wstring& adminDir)
 
 	std::wstring excludesFile;
 	{
-		[[maybe_unused]]CAutoReadLock lock2(m_SharedMutex);
+		[[maybe_unused]] CAutoReadLock lock2(m_SharedMutex);
 		excludesFile = m_CoreExcludesfiles[adminDir];
 	}
 	if (!excludesFile.empty())
@@ -1575,9 +1554,9 @@ bool CGitIgnoreList::CheckAndUpdateCoreExcludefile(const std::wstring& adminDir)
 	else if (excludesFile.starts_with(L"~/"))
 		excludesFile = GetWindowsHome() + excludesFile.substr(1); // drop the '~', keep the '/'
 
-	[[maybe_unused]]CAutoWriteLock lockMap(m_SharedMutex);
+	[[maybe_unused]] CAutoWriteLock lockMap(m_SharedMutex);
 	m_IgnoreCase[adminDir] = 1;
-	TGitH::GetConfigBOOL(config.get(), L"core.ignorecase", m_IgnoreCase[adminDir]);
+	TGitH::GetConfigBool(config.get(), L"core.ignorecase", m_IgnoreCase[adminDir]);
 	TGitH::GetFileModifyTime(projectConfig.c_str(), &m_Map[projectConfig].m_LastModifyTime, nullptr, &m_Map[projectConfig].m_LastFileSize);
 	TGitH::GetFileModifyTime(globalXDGConfig.c_str(), &m_Map[globalXDGConfig].m_LastModifyTime, nullptr, &m_Map[globalXDGConfig].m_LastFileSize);
 	if (m_Map[globalXDGConfig].m_LastModifyTime == 0)
@@ -1586,7 +1565,10 @@ bool CGitIgnoreList::CheckAndUpdateCoreExcludefile(const std::wstring& adminDir)
 	if (m_Map[globalConfig].m_LastModifyTime == 0)
 		m_Map.erase(globalConfig);
 	if (!m_sGitSystemConfigPath.empty())
-		TGitH::GetFileModifyTime(m_sGitSystemConfigPath.c_str(), &m_Map[m_sGitSystemConfigPath].m_LastModifyTime, nullptr, &m_Map[m_sGitSystemConfigPath].m_LastFileSize);
+		TGitH::GetFileModifyTime(m_sGitSystemConfigPath.c_str(),
+		                         &m_Map[m_sGitSystemConfigPath].m_LastModifyTime,
+		                         nullptr,
+		                         &m_Map[m_sGitSystemConfigPath].m_LastFileSize);
 	if (m_Map[m_sGitSystemConfigPath].m_LastModifyTime == 0 || m_sGitSystemConfigPath.empty())
 		m_Map.erase(m_sGitSystemConfigPath);
 	m_CoreExcludesfiles[adminDir] = excludesFile;
@@ -1595,18 +1577,16 @@ bool CGitIgnoreList::CheckAndUpdateCoreExcludefile(const std::wstring& adminDir)
 }
 
 
-bool CGitIgnoreList::IsIgnore(std::wstring str, const std::wstring& projectroot, const bool isDir, const std::wstring& adminDir)
-{
+bool CGitIgnoreList::IsIgnore(std::wstring str, const std::wstring& projectroot, const bool isDir, const std::wstring& adminDir) {
 	std::ranges::replace(str, L'\\', L'/');
 
 	if (str.ends_with(L'/'))
 		str.pop_back();
 
 	int ret = CheckIgnore(str, projectroot, isDir, adminDir);
-	while (ret < 0)
-	{
+	while (ret < 0) {
 		const int start = tgit::wstr::ReverseFind(str, L'/');
-		if(start < 0)
+		if (start < 0)
 			return (ret == 1);
 
 		str.resize(static_cast<size_t>(start));
@@ -1615,14 +1595,17 @@ bool CGitIgnoreList::IsIgnore(std::wstring str, const std::wstring& projectroot,
 
 	return (ret == 1);
 }
-int CGitIgnoreList::CheckFileAgainstIgnoreList(const std::wstring& ignorefile, const std::string& patha, const char* base, int& type)
-{
+
+
+int CGitIgnoreList::CheckFileAgainstIgnoreList(const std::wstring& ignorefile, const std::string& patha, const char* base, int& type) {
 	const auto item = m_Map.find(ignorefile);
 	if (item == m_Map.cend())
 		return -1; // error or undecided
 
 	return item->second.IsPathIgnored(patha, base, type);
 }
+
+
 int CGitIgnoreList::CheckIgnore(const std::wstring& path_suf, const std::wstring& projectroot, const bool isDir, const std::wstring& adminDir) {
 	// what git matches against: relative to projectroot, UTF-8, forward slashes - not the absolute path
 	std::string patha = CUnicodeUtils::StdGetUTF8(path_suf);
@@ -1638,14 +1621,13 @@ int CGitIgnoreList::CheckIgnore(const std::wstring& path_suf, const std::wstring
 	const char* const base = pos != std::string::npos ? patha.c_str() + pos + 1 : patha.c_str();
 
 
-	[[maybe_unused]]CAutoReadLock lock(m_SharedMutex);
-	while (!temp.empty())
-	{
-		if (const auto ret = CheckFileAgainstIgnoreList((temp / details::GitIgnoreSuffix.substr(1)).native(), patha, base, type); ret != pattern_match_result::UNDECIDED)
+	[[maybe_unused]] CAutoReadLock lock(m_SharedMutex);
+	while (!temp.empty()) {
+		if (const auto ret = CheckFileAgainstIgnoreList((temp / details::GitIgnoreSuffix.substr(1)).native(), patha, base, type); ret !=
+			pattern_match_result::UNDECIDED)
 			return ret;
 
-		if (PathUtils::ArePathStringsEqual(temp.native(), projectroot))
-		{
+		if (PathUtils::ArePathStringsEqual(temp.native(), projectroot)) {
 			const std::wstring wcglobalgitignore = adminDir + L"info\\exclude";
 			if (const auto ret = CheckFileAgainstIgnoreList(wcglobalgitignore, patha, base, type); ret != pattern_match_result::UNDECIDED)
 				return ret;
@@ -1666,15 +1648,14 @@ int CGitIgnoreList::CheckIgnore(const std::wstring& path_suf, const std::wstring
 	return -1;
 }
 
-SHARED_TREE_PTR CGitHeadFileMap::CheckHeadAndUpdate(const std::wstring& gitdir, const bool ignoreCase)
-{
+
+SHARED_TREE_PTR CGitHeadFileMap::CheckHeadAndUpdate(const std::wstring& gitdir, const bool ignoreCase) {
 	if (auto ptr = this->SafeGet(gitdir); ptr.get() && !ptr->CheckHeadUpdate())
 		return ptr;
 
 	auto newPtr = std::make_shared<CGitHeadFileList>();
 	// ReadTree runs only once ReadHeadHash has succeeded
-	if (!newPtr->ReadHeadHash(gitdir).and_then([&] { return newPtr->ReadTree(ignoreCase); }))
-	{
+	if (!newPtr->ReadHeadHash(gitdir).and_then([&] { return newPtr->ReadTree(ignoreCase); })) {
 		SafeClear(gitdir);
 		return {};
 	}
@@ -1684,8 +1665,9 @@ SHARED_TREE_PTR CGitHeadFileMap::CheckHeadAndUpdate(const std::wstring& gitdir, 
 	return newPtr;
 }
 
-struct CGitRepoLists
-{
+
+
+struct CGitRepoLists {
 	SHARED_INDEX_PTR pIndex;
 	SHARED_TREE_PTR pTree;
 };

@@ -2,11 +2,13 @@ module;
 #include "stdafx.h"
 
 #include "ProgressCommands/FetchProgressCommand.h"
+
+#include "ProtoModules/GitCliOutputParser.h"
+
 #include "Utils/BranchCombox.h"
 #include "Utils/HistoryCombo.h"
 #include "ProtoModules/ThemeMFCVisualManager.h"
 #include "ProtoModules/SyncTabCtrl.h"	// CSyncTabCtrl m_ctrlTabCtrl; the friend declaration below names this global class
-#include "ProtoModules/GitCliOutputParser.h"	// m_cliOutputParser
 
 
 export module SyncDlg;
@@ -33,6 +35,8 @@ import GitStatusListCtrl;	// m_OutChangeFileList, m_InChangeFileList, m_Conflict
 import GitProgressList;		// m_GitProgressList, ProgressCommand
 
 using namespace tgit;
+using namespace ProgressDlg;
+
 
 // CSyncDlg dialog
 constexpr UINT IDC_SYNC_TAB = 0x1000000;
@@ -41,40 +45,53 @@ constexpr UINT IDC_SYNC_TAB = 0x1000000;
 // CSyncTabCtrl's message map (SyncTabCtrl.cpp) routes the command-output page's
 // notifications by it, and a macro in this purview never reaches an importer.
 export constexpr UINT IDC_CMD_LOG = 0x1;
-constexpr UINT IDC_IN_LOGLIST		= 0x2;
-constexpr UINT IDC_IN_CHANGELIST	= 0x3;
-constexpr UINT IDC_IN_CONFLICT		= 0x4;
-constexpr UINT IDC_OUT_LOGLIST		= 0x5;
-constexpr UINT IDC_OUT_CHANGELIST	= 0x6;
-constexpr UINT IDC_CMD_GIT_PROG		= 0x7;
-constexpr UINT IDC_REFLIST			= 0x8;
-constexpr UINT IDC_TAGCOMPARELIST	= 0x9;
+constexpr UINT IDC_IN_LOGLIST = 0x2;
+constexpr UINT IDC_IN_CHANGELIST = 0x3;
+constexpr UINT IDC_IN_CONFLICT = 0x4;
+constexpr UINT IDC_OUT_LOGLIST = 0x5;
+constexpr UINT IDC_OUT_CHANGELIST = 0x6;
+constexpr UINT IDC_CMD_GIT_PROG = 0x7;
+constexpr UINT IDC_REFLIST = 0x8;
+constexpr UINT IDC_TAGCOMPARELIST = 0x9;
 
-#define IDT_INPUT		108
+constexpr auto IDT_INPUT = 108;
 
 
-export class CSyncDlg : public StandAloneDlg::CResizableStandAloneDialog, public CBranchCombox
-{
+
+export class CSyncDlg : public StandAloneDlg::CResizableStandAloneDialog, public CBranchCombox {
 public:
-
 	DECLARE_DYNAMIC(CSyncDlg)
 
-	CSyncDlg(CWnd* pParent = nullptr);   // standard constructor
-	virtual ~CSyncDlg();
 
-// Dialog Data
+	explicit CSyncDlg(CWnd* pParent = nullptr) :
+		CResizableStandAloneDialog(CSyncDlg::IDD, pParent)
+		, CBranchCombox(L"sync")
+		, m_cliOutputParser(ProgressDlg::CProgressDlg::s_iSizeLimit)
+		, m_startTick(GetTickCount64())
+		, m_bForce(BST_UNCHECKED) { m_pTooltip = &m_tooltips; }
+
+
+	~CSyncDlg() override = default;
+
+
+
+	// Dialog Data
 	enum { IDD = IDD_SYNC };
 
-	enum {	GIT_COMMAND_PUSH,
-			GIT_COMMAND_PULL,
-			GIT_COMMAND_FETCH,
-			GIT_COMMAND_FETCHANDREBASE,
-			GIT_COMMAND_SUBMODULE,
-			GIT_COMMAND_REMOTE,
-			GIT_COMMAND_STASH
-		};
+
+
+	enum {
+		GIT_COMMAND_PUSH,
+		GIT_COMMAND_PULL,
+		GIT_COMMAND_FETCH,
+		GIT_COMMAND_FETCHANDREBASE,
+		GIT_COMMAND_SUBMODULE,
+		GIT_COMMAND_REMOTE,
+		GIT_COMMAND_STASH
+	};
+
 protected:
-	void DoDataExchange(CDataExchange* pDX) override;    // DDX/DDV support
+	void DoDataExchange(CDataExchange* pDX) override; // DDX/DDV support
 	BRANCH_COMBOX_EVENT_HANDLE();
 
 	BOOL OnInitDialog() override;
@@ -87,63 +104,62 @@ protected:
 	afx_msg void OnDestroy();
 	void SetTheme(bool bDark) override;
 
-	afx_msg LRESULT	OnTaskbarBtnCreated(WPARAM wParam, LPARAM lParam);
-	CComPtr<ITaskbarList3>	m_pTaskbarList;
+	afx_msg LRESULT OnTaskbarBtnCreated(WPARAM wParam, LPARAM lParam);
+	CComPtr<ITaskbarList3> m_pTaskbarList;
 
-	int					m_CurrentCmd = 0;
+	int m_CurrentCmd = 0;
 
-	CRegDWORD			m_regPullButton;
-	CRegDWORD			m_regPushButton;
-	CRegDWORD			m_regSubmoduleButton;
+	CRegDWORD m_regPullButton;
+	CRegDWORD m_regPushButton;
+	CRegDWORD m_regSubmoduleButton;
 
-	CSyncTabCtrl		m_ctrlTabCtrl;
+	CSyncTabCtrl m_ctrlTabCtrl;
 
-	bool				m_bInited = false;
+	bool m_bInited = false;
 
-	CGitLogList			m_OutLogList;
-	CGitLogList			m_InLogList;
-	CGitProgressList	m_GitProgressList;
-	std::unique_ptr<ProgressCommand>	progressCommand;
+	CGitLogList m_OutLogList;
+	CGitLogList m_InLogList;
+	CGitProgressList m_GitProgressList;
+	std::unique_ptr<ProgressCommand> progressCommand;
 
-	CGitStatusListCtrl	m_OutChangeFileList;
-	CGitStatusListCtrl	m_InChangeFileList;
-	CGitStatusListCtrl	m_ConflictFileList;
-	ProjectProperties	m_ProjectProperties;
+	CGitStatusListCtrl m_OutChangeFileList;
+	CGitStatusListCtrl m_InChangeFileList;
+	CGitStatusListCtrl m_ConflictFileList;
+	ProjectProperties m_ProjectProperties;
 
-	CGestureEnabledControlTmpl<CRichEditCtrl>	m_ctrlCmdOut;
-	CGitRefCompareList	m_refList;
-	CGitTagCompareList	m_tagCompareList;
+	CGestureEnabledControlTmpl<CRichEditCtrl> m_ctrlCmdOut;
+	CGitRefCompareList m_refList;
+	CGitTagCompareList m_tagCompareList;
 
-	CTGitPathList		m_arOutChangeList;
-	CTGitPathList		m_arInChangeList;
+	CTGitPathList m_arOutChangeList;
+	CTGitPathList m_arInChangeList;
 
-	int					m_CmdOutCurrentPos = 0;
+	int m_CmdOutCurrentPos = 0;
 
-	CWinThread*			m_pThread = nullptr;
+	CWinThread* m_pThread = nullptr;
 
-	volatile LONG		m_bBlock = 0;
-	CGitCliOutputParser	m_cliOutputParser;
+	volatile LONG m_bBlock = 0;
+	CGitCliOutputParser m_cliOutputParser;
 
-	virtual void LocalBranchChange() override { FetchOutList(); };
-	virtual void RemoteBranchChange() override {};
+	void LocalBranchChange() override { FetchOutList(); };
+	void RemoteBranchChange() override {};
 
-	void ShowTab(int windowid)
-	{
-		this->m_ctrlTabCtrl.ShowTab(windowid-1);
-		this->m_ctrlTabCtrl.SetActiveTab(windowid-1);
+
+	void ShowTab(int windowid) {
+		this->m_ctrlTabCtrl.ShowTab(windowid - 1);
+		this->m_ctrlTabCtrl.SetActiveTab(windowid - 1);
 	}
 
-	void FetchOutList(bool force=false);
+
+	void FetchOutList(bool force = false);
 
 	bool IsURL();
 
-	virtual void SetRemote(const CString& remote) override
-	{
-		if(!remote.IsEmpty())
-		{
-			int index=this->m_ctrlURL.FindStringExact(0,remote);
-			if(index>=0)
-			{
+
+	void SetRemote(const CString& remote) override {
+		if (!remote.IsEmpty()) {
+			const int index = this->m_ctrlURL.FindStringExact(0, remote);
+			if (index >= 0) {
 				m_ctrlURL.SetCurSel(index);
 				return;
 			}
@@ -151,48 +167,64 @@ protected:
 		}
 	}
 
+
 	ARGV_VECTOR m_GitCmdList;
-	std::vector<std::wstring>	m_remotelist;
+	std::vector<std::wstring> m_remotelist;
 
-	volatile bool	m_bAbort = false;
-	bool			m_bDone = false;
-	ULONGLONG		m_startTick;
-	bool			m_bWantToExit = false;
+	volatile bool m_bAbort = false;
+	bool m_bDone = false;
+	ULONGLONG m_startTick;
+	bool m_bWantToExit = false;
 
-	int				m_GitCmdStatus = -1;
+	int m_GitCmdStatus = -1;
 
-	CStringA		m_LogText;
-	CString			m_OutLocalBranch;
-	CString			m_OutRemoteBranch;
+	CStringA m_LogText;
+	CString m_OutLocalBranch;
+	CString m_OutRemoteBranch;
 
-	CGitHash		m_oldHash;
-	CGitHash		m_oldRemoteHash;
-	MAP_HASH_NAME	m_oldHashMap;
-	MAP_HASH_NAME	m_newHashMap;
+	CGitHash m_oldHash;
+	CGitHash m_oldRemoteHash;
+	MAP_HASH_NAME m_oldHashMap;
+	MAP_HASH_NAME m_newHashMap;
 
-	void ShowProgressCtrl(bool bShow=true);
-	void ShowInputCtrl(bool bShow=true);
-	void SwitchToRun(){ShowProgressCtrl(true);ShowInputCtrl(false);EnableControlButton(false);}
-	void SwitchToInput(){ShowProgressCtrl(false);ShowInputCtrl(true);}
+	void ShowProgressCtrl(bool bShow = true);
+	void ShowInputCtrl(bool bShow = true);
 
-	LRESULT OnProgressUpdateUI(WPARAM wParam,LPARAM lParam);
+
+	void SwitchToRun() {
+		ShowProgressCtrl(true);
+		ShowInputCtrl(false);
+		EnableControlButton(false);
+	}
+
+
+	void SwitchToInput() {
+		ShowProgressCtrl(false);
+		ShowInputCtrl(true);
+	}
+
+
+	LRESULT OnProgressUpdateUI(WPARAM wParam, LPARAM lParam);
 	LRESULT OnProgCmdFinish(WPARAM wParam, LPARAM lParam);
 	void FillNewRefMap();
 	void RunPostAction();
-	void UpdateCombox()
-	{
+
+
+	void UpdateCombox() {
 		this->m_strLocalBranch = this->m_ctrlLocalBranch.GetString();
 		this->m_ctrlRemoteBranch.GetWindowText(this->m_strRemoteBranch);
 		this->m_ctrlURL.GetWindowText(this->m_strURL);
-		m_strRemoteBranch=m_strRemoteBranch.Trim();
+		m_strRemoteBranch = m_strRemoteBranch.Trim();
 	}
 
-	void AddDiffFileList(CGitStatusListCtrl *pCtrlList, CTGitPathList *pGitList,
-							const CGitHash& rev1, const CGitHash& rev2)
-	{
+
+	void AddDiffFileList(CGitStatusListCtrl* pCtrlList,
+	                     CTGitPathList* pGitList,
+	                     const CGitHash& rev1,
+	                     const CGitHash& rev2) {
 		CString error;
 		if (TGitH::GetCommitDiffList(CString((rev1.ToString()).c_str()), CString((rev2.ToString()).c_str()), *pGitList, error))
-			MessageBox(error, L"TortoiseGit", 0);
+			this->MessageBoxW(error, L"TortoiseGit", 0);
 		pCtrlList->m_Rev1 = rev1;
 		pCtrlList->m_Rev2 = rev2;
 		pCtrlList->SetEmptyString(CString(MAKEINTRESOURCE(IDS_COMPAREREV_NODIFF)));
@@ -202,6 +234,7 @@ protected:
 		pCtrlList->Show(GITSLC_SHOWALL);
 	}
 
+
 	void ShowInCommits(const CString& friendname);
 	void PullComplete();
 	void FetchComplete();
@@ -210,35 +243,35 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 public:
-	BOOL			m_bForce;
-	CString			m_strURL;
-	int				m_seq = 0;
+	BOOL m_bForce{};
+	CString m_strURL;
+	int m_seq = 0;
 
 protected:
-	static UINT		ProgressThreadEntry(LPVOID pVoid) { return static_cast<CSyncDlg*>(pVoid)->ProgressThread(); };
-	UINT			ProgressThread();
+	static UINT ProgressThreadEntry(LPVOID pVoid) { return static_cast<CSyncDlg*>(pVoid)->ProgressThread(); };
+	UINT ProgressThread();
 
-	void			StartWorkerThread();
+	void StartWorkerThread();
 
-	CHistoryCombo	m_ctrlURL;
-	CButton			m_ctrlDumyButton;
-	CMenuButton		m_ctrlPull;
-	CMenuButton		m_ctrlPush;
-	CStatic			m_ctrlStatus;
-	CMenuButton		m_ctrlSubmodule;
-	CMenuButton		m_ctrlStash;
-	CProgressCtrl	m_ctrlProgress;
-	CAnimateCtrl	m_ctrlAnimate;
-	CStatic			m_ctrlProgLabel;
-	int				m_iPullRebase = 0;
+	CHistoryCombo m_ctrlURL;
+	CButton m_ctrlDumyButton;
+	CMenuButton m_ctrlPull;
+	CMenuButton m_ctrlPush;
+	CStatic m_ctrlStatus;
+	CMenuButton m_ctrlSubmodule;
+	CMenuButton m_ctrlStash;
+	CProgressCtrl m_ctrlProgress;
+	CAnimateCtrl m_ctrlAnimate;
+	CStatic m_ctrlProgLabel;
+	bool m_iPullRebase{};
 
-	void EnableControlButton(bool bEnabled=true);
+	void EnableControlButton(bool bEnabled = true);
 	afx_msg void OnBnClickedButtonCommit();
 
-	void	OnOK() override;
-	void	OnCancel() override;
-	void	Refresh();
-	bool	AskSetTrackedBranch();
+	void OnOK() override;
+	void OnCancel() override;
+	void Refresh();
+	bool AskSetTrackedBranch();
 
 	afx_msg void OnBnClickedButtonSubmodule();
 	afx_msg void OnBnClickedButtonStash();
@@ -251,28 +284,16 @@ protected:
 };
 
 
+
 IMPLEMENT_DYNAMIC(CSyncDlg, CResizableStandAloneDialog)
 
-#define REFRESHTIMER 100
+constexpr auto REFRESHTIMER = 100;
 
-CSyncDlg::CSyncDlg(CWnd* pParent /*=nullptr*/)
-: CResizableStandAloneDialog(CSyncDlg::IDD, pParent)
-, CBranchCombox(L"sync")
-, m_bForce(BST_UNCHECKED)
-, m_startTick(GetTickCount64())
-, m_cliOutputParser(CProgressDlg::s_iSizeLimit)
-{
-	m_pTooltip = &m_tooltips;
-}
 
-CSyncDlg::~CSyncDlg()
-{
-}
 
-void CSyncDlg::DoDataExchange(CDataExchange* pDX)
-{
+void CSyncDlg::DoDataExchange(CDataExchange* pDX) {
 	CDialog::DoDataExchange(pDX);
-	DDX_Check(pDX, IDC_CHECK_FORCE,m_bForce);
+	DDX_Check(pDX, IDC_CHECK_FORCE, m_bForce);
 	DDX_Control(pDX, IDC_COMBOBOXEX_URL, m_ctrlURL);
 	DDX_Control(pDX, IDC_BUTTON_TABCTRL, m_ctrlDumyButton);
 	DDX_Control(pDX, IDC_BUTTON_PULL, m_ctrlPull);
@@ -280,11 +301,12 @@ void CSyncDlg::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_STATIC_STATUS, m_ctrlStatus);
 	DDX_Control(pDX, IDC_PROGRESS_SYNC, m_ctrlProgress);
 	DDX_Control(pDX, IDC_ANIMATE_SYNC, m_ctrlAnimate);
-	DDX_Control(pDX, IDC_BUTTON_SUBMODULE,m_ctrlSubmodule);
+	DDX_Control(pDX, IDC_BUTTON_SUBMODULE, m_ctrlSubmodule);
 	DDX_Control(pDX, IDC_BUTTON_STASH, m_ctrlStash);
 	DDX_Control(pDX, IDC_PROG_LABEL, m_ctrlProgLabel);
 	BRANCH_COMBOX_DDX;
 }
+
 
 BEGIN_MESSAGE_MAP(CSyncDlg, CResizableStandAloneDialog)
 	ON_BN_CLICKED(IDC_BUTTON_PULL, &CSyncDlg::OnBnClickedButtonPull)
@@ -305,35 +327,42 @@ BEGIN_MESSAGE_MAP(CSyncDlg, CResizableStandAloneDialog)
 	ON_WM_DESTROY()
 END_MESSAGE_MAP()
 
-void CSyncDlg::EnableControlButton(bool bEnabled)
-{
+
+// ReSharper disable once CppMemberFunctionMayBeConst
+void CSyncDlg::EnableControlButton(bool bEnabled) {
 	GetDlgItem(IDC_BUTTON_PULL)->EnableWindow(bEnabled);
 	GetDlgItem(IDC_BUTTON_PUSH)->EnableWindow(bEnabled);
 	GetDlgItem(IDOK)->EnableWindow(bEnabled);
 	GetDlgItem(IDC_BUTTON_SUBMODULE)->EnableWindow(bEnabled);
 	GetDlgItem(IDC_BUTTON_STASH)->EnableWindow(bEnabled);
 }
+
+
 // CSyncDlg message handlers
 
-bool CSyncDlg::AskSetTrackedBranch()
-{
-	CString remote, remoteBranch;
+bool CSyncDlg::AskSetTrackedBranch() { // NOLINT(*-convert-member-functions-to-static)
+	CString remote;
+	CString remoteBranch;
 	g_Git.GetRemoteTrackedBranch(m_strLocalBranch, remote, remoteBranch);
-	if (remoteBranch.IsEmpty())
-	{
+	if (remoteBranch.IsEmpty()) {
 		remoteBranch = m_strRemoteBranch;
 		if (remoteBranch.IsEmpty())
 			remoteBranch = m_strLocalBranch;
 		CString temp;
 		temp.FormatMessage(IDS_NOTYET_SETTRACKEDBRANCH, m_strLocalBranch, remoteBranch);
 		BOOL dontShowAgain = FALSE;
-		const auto ret = CMessageBox::ShowCheck(GetSafeHwnd(), temp, IDS_APPNAME, MB_ICONQUESTION | MB_YESNOCANCEL, nullptr, IDS_MSGBOX_DONOTSHOW, &dontShowAgain);
+		const auto ret = CMessageBox::ShowCheck(GetSafeHwnd(),
+		                                        temp,
+		                                        IDS_APPNAME,
+		                                        MB_ICONQUESTION | MB_YESNOCANCEL,
+		                                        nullptr,
+		                                        IDS_MSGBOX_DONOTSHOW,
+		                                        &dontShowAgain);
 		if (dontShowAgain)
 			CRegDWORD(L"Software\\TortoiseGit\\AskSetTrackedBranch") = FALSE;
 		if (ret == IDCANCEL)
 			return false;
-		if (ret == IDYES)
-		{
+		if (ret == IDYES) {
 			CString key;
 			key.Format(L"branch.%s.remote", m_strLocalBranch);
 			g_Git.SetConfigValue(key, m_strURL);
@@ -344,8 +373,8 @@ bool CSyncDlg::AskSetTrackedBranch()
 	return true;
 }
 
-void CSyncDlg::OnBnClickedButtonPull()
-{
+
+void CSyncDlg::OnBnClickedButtonPull() { // NOLINT(*-function-cognitive-complexity)
 	const bool bShift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
 
 	int CurrentEntry = static_cast<int>(this->m_ctrlPull.GetCurrentEntry());
@@ -354,7 +383,7 @@ void CSyncDlg::OnBnClickedButtonPull()
 	if (bShift && CurrentEntry > 1)
 		return;
 
-	this->m_bAbort=false;
+	this->m_bAbort = false;
 	this->m_GitCmdList.clear();
 	m_ctrlCmdOut.SetWindowText(L"");
 	m_LogText.Empty();
@@ -362,8 +391,7 @@ void CSyncDlg::OnBnClickedButtonPull()
 	this->UpdateData();
 	UpdateCombox();
 
-	if (g_Git.GetHash(m_oldHash, L"HEAD"))
-	{
+	if (g_Git.GetHash(m_oldHash, L"HEAD")) {
 		MessageBox(g_Git.GetGitLastErr(L"Could not get HEAD hash."), L"TortoiseGit", MB_ICONERROR);
 		return;
 	}
@@ -372,19 +400,22 @@ void CSyncDlg::OnBnClickedButtonPull()
 	m_newHashMap.clear();
 	m_oldHashMap.clear();
 
-	if( CurrentEntry == 0)
-	{
+	if (CurrentEntry == 0) {
 		CGitHash localBranchHash;
-		if (g_Git.GetHash(localBranchHash, m_strLocalBranch))
-		{
+		if (g_Git.GetHash(localBranchHash, m_strLocalBranch)) {
 			MessageBox(g_Git.GetGitLastErr(L"Could not get hash of \"" + m_strLocalBranch + L"\"."), L"TortoiseGit", MB_ICONERROR);
 			return;
 		}
-		if (localBranchHash != m_oldHash || m_strLocalBranch != g_Git.GetCurrentBranch())
-		{
+		if (localBranchHash != m_oldHash || m_strLocalBranch != g_Git.GetCurrentBranch()) {
 			CString tmp;
 			tmp.Format(IDS_PROC_SYNC_SWITCHTO, m_strLocalBranch);
-			if (CMessageBox::Show(GetSafeHwnd(), CString(MAKEINTRESOURCE(IDS_PROC_SYNC_PULLWRONGBRANCH)), L"TortoiseGit", 2, IDI_QUESTION, tmp, CString(MAKEINTRESOURCE(IDS_ABORTBUTTON))) == 2)
+			if (CMessageBox::Show(GetSafeHwnd(),
+			                      CString(MAKEINTRESOURCE(IDS_PROC_SYNC_PULLWRONGBRANCH)),
+			                      L"TortoiseGit",
+			                      2,
+			                      IDI_QUESTION,
+			                      tmp,
+			                      CString(MAKEINTRESOURCE(IDS_ABORTBUTTON))) == 2)
 				return;
 
 			CProgressDlg progress(this);
@@ -395,14 +426,12 @@ void CSyncDlg::OnBnClickedButtonPull()
 		}
 	}
 
-	if(this->m_strURL.IsEmpty())
-	{
+	if (this->m_strURL.IsEmpty()) {
 		CMessageBox::Show(GetSafeHwnd(), IDS_PROC_GITCONFIG_URLEMPTY, IDS_APPNAME, MB_OK | MB_ICONERROR);
 		return;
 	}
 
-	if (CurrentEntry == 6)
-	{
+	if (CurrentEntry == 6) {
 		SwitchToRun();
 		m_ctrlTabCtrl.ShowTab(IDC_CMD_LOG - 1, false);
 		m_ctrlTabCtrl.ShowTab(IDC_REFLIST - 1, false);
@@ -414,30 +443,26 @@ void CSyncDlg::OnBnClickedButtonPull()
 		m_ctrlTabCtrl.ShowTab(IDC_TAGCOMPARELIST - 1, true);
 
 		if (m_pTaskbarList)
-			m_pTaskbarList->SetProgressState(m_hWnd, TBPF_INDETERMINATE);
+			std::ignore = m_pTaskbarList->SetProgressState(m_hWnd, TBPF_INDETERMINATE);
 
 		CSysProgressDlg sysProgressDlg;
 		sysProgressDlg.SetTitle(CString(MAKEINTRESOURCE(IDS_APPNAME)));
 		sysProgressDlg.SetLine(1, CString(MAKEINTRESOURCE(IDS_LOADING)));
 		sysProgressDlg.SetLine(2, CString(MAKEINTRESOURCE(IDS_PROGRESSWAIT)));
 		sysProgressDlg.SetShowProgressBar(false);
-		sysProgressDlg.ShowModal(this, true);
+		std::ignore = sysProgressDlg.ShowModal(this, true);
 		CString err;
 		const auto ret = m_tagCompareList.Fill(m_strURL, err);
 		sysProgressDlg.Stop();
-		if (ret)
-		{
-			if (m_pTaskbarList)
-			{
-				m_pTaskbarList->SetProgressState(m_hWnd, TBPF_ERROR);
-				m_pTaskbarList->SetProgressValue(m_hWnd, 100, 100);
+		if (ret) {
+			if (m_pTaskbarList) {
+				std::ignore = m_pTaskbarList->SetProgressState(m_hWnd, TBPF_ERROR);
+				std::ignore = m_pTaskbarList->SetProgressValue(m_hWnd, 100, 100);
 			}
 			MessageBox(err, L"TortoiseGit", MB_ICONERROR);
-		}
-		else
-		{
+		} else {
 			if (m_pTaskbarList)
-				m_pTaskbarList->SetProgressState(m_hWnd, TBPF_NOPROGRESS);
+				std::ignore = m_pTaskbarList->SetProgressState(m_hWnd, TBPF_NOPROGRESS);
 		}
 
 		BringWindowToTop();
@@ -446,8 +471,7 @@ void CSyncDlg::OnBnClickedButtonPull()
 		return;
 	}
 
-	if (!IsURL() && !m_strRemoteBranch.IsEmpty() && CurrentEntry == 0 && CRegDWORD(L"Software\\TortoiseGit\\AskSetTrackedBranch", TRUE) == TRUE)
-	{
+	if (!IsURL() && !m_strRemoteBranch.IsEmpty() && CurrentEntry == 0 && CRegDWORD(L"Software\\TortoiseGit\\AskSetTrackedBranch", TRUE) == TRUE) {
 		if (!AskSetTrackedBranch())
 			return;
 	}
@@ -455,8 +479,7 @@ void CSyncDlg::OnBnClickedButtonPull()
 	if (g_Git.GetMapHashToFriendName(m_oldHashMap))
 		MessageBox(g_Git.GetGitLastErr(L"Could not get all refs."), L"TortoiseGit", MB_ICONERROR);
 
-	if (bShift && (CurrentEntry == 0 || CurrentEntry == 1))
-	{
+	if (bShift && (CurrentEntry == 0 || CurrentEntry == 1)) {
 		if (CurrentEntry == 1 || CurrentEntry == 2 || CurrentEntry == 3)
 			CAppUtils::Fetch(GetSafeHwnd(), !IsURL() ? m_strURL : CString());
 		else
@@ -466,8 +489,7 @@ void CSyncDlg::OnBnClickedButtonPull()
 		FetchOutList(true);
 
 		const int hasConflicts = g_Git.HasWorkingTreeConflicts();
-		if (hasConflicts < 0)
-		{
+		if (hasConflicts < 0) {
 			this->m_ctrlCmdOut.SetSel(-1, -1);
 			this->m_ctrlCmdOut.ReplaceSel(g_Git.GetGitLastErr(L"Checking for conflicts failed.", TGitH::GIT_CMD_CHECKCONFLICTS));
 
@@ -475,25 +497,29 @@ void CSyncDlg::OnBnClickedButtonPull()
 			return;
 		}
 
-		if (hasConflicts)
-		{
+		if (hasConflicts) {
 			this->m_ConflictFileList.Clear();
 			this->m_ConflictFileList.GetStatus(nullptr, true);
 			this->m_ConflictFileList.Show(CTGitPath::LOGACTIONS_UNMERGED,
-				CTGitPath::LOGACTIONS_UNMERGED);
+			                              CTGitPath::LOGACTIONS_UNMERGED);
 
 			this->ShowTab(IDC_IN_CONFLICT);
-			CMessageBox::ShowCheck(GetSafeHwnd(), IDS_NEED_TO_RESOLVE_CONFLICTS_HINT, IDS_APPNAME, MB_ICONINFORMATION, L"MergeConflictsNeedsCommit", IDS_MSGBOX_DONOTSHOWAGAIN);
-		}
-		else
+			CMessageBox::ShowCheck(GetSafeHwnd(),
+			                       IDS_NEED_TO_RESOLVE_CONFLICTS_HINT,
+			                       IDS_APPNAME,
+			                       MB_ICONINFORMATION,
+			                       L"MergeConflictsNeedsCommit",
+			                       IDS_MSGBOX_DONOTSHOWAGAIN);
+		} else {
 			ShowInCommits(L"HEAD");
+		}
 
 		return;
 	}
 
 	std::vector<std::wstring> cmd;
 
-	m_iPullRebase = 0;
+	m_iPullRebase = false;
 	if (CurrentEntry == 0) // check whether we need to override Pull if pull.rebase is set
 	{
 		const wil::unique_git_repository repo(g_Git.GetGitRepository());
@@ -501,8 +527,7 @@ void CSyncDlg::OnBnClickedButtonPull()
 			MessageBox(TGitH::GetLibGit2LastErr(L"Could not open repository."), L"TortoiseGit", MB_OK | MB_ICONERROR);
 
 		// Check config branch.<name>.rebase and pull.reabse
-		do
-		{
+		do {
 			if (!repo)
 				break;
 
@@ -514,37 +539,30 @@ void CSyncDlg::OnBnClickedButtonPull()
 				break;
 
 			// branch.<name>.rebase overrides pull.rebase
-			if (TGitH::GetConfigBOOL(config.get(), tgit::str::StringView(L"branch." + g_Git.GetCurrentBranch() + L".rebase"), m_iPullRebase) == GIT_ENOTFOUND)
-			{
-				if (TGitH::GetConfigBOOL(config.get(), L"pull.rebase", m_iPullRebase) == GIT_ENOTFOUND)
+			if (TGitH::GetConfigBool(config.get(), tgit::str::StringView(L"branch." + g_Git.GetCurrentBranch() + L".rebase"), m_iPullRebase) == GIT_ENOTFOUND) {
+				if (TGitH::GetConfigBool(config.get(), L"pull.rebase", m_iPullRebase) == GIT_ENOTFOUND) {
 					break;
-				else
-				{
+				} else {
 					CString value;
 					TGitH::GetConfigString(config.get(), L"pull.rebase", value);
-					if (value == L"merges")
-					{
-						m_iPullRebase = 2;
+					if (value == L"merges") {
+						m_iPullRebase = true;
 						break;
 					}
 				}
-			}
-			else
-			{
+			} else {
 				CString value;
 				TGitH::GetConfigString(config.get(), L"branch." + g_Git.GetCurrentBranch() + L".rebase", value);
-				if (value == L"merges")
-				{
-					m_iPullRebase = 2;
+				if (value == L"merges") {
+					m_iPullRebase = true;
 					break;
 				}
 			}
-		} while (0);
-		if (m_iPullRebase > 0)
-		{
+		}
+		while (false);
+		if (m_iPullRebase) {
 			CurrentEntry = 1;
-			if (m_strRemoteBranch.IsEmpty())
-			{
+			if (m_strRemoteBranch.IsEmpty()) {
 				CMessageBox::Show(GetSafeHwnd(), IDS_PROC_PULL_EMPTYBRANCH, IDS_APPNAME, MB_ICONEXCLAMATION);
 				return;
 			}
@@ -562,16 +580,15 @@ void CSyncDlg::OnBnClickedButtonPull()
 	m_ctrlTabCtrl.ShowTab(IDC_TAGCOMPARELIST - 1, false);
 
 	///Pull
-	if(CurrentEntry == 0) //Pull
+	if (CurrentEntry == 0) //Pull
 	{
 		CString remotebranch;
 		remotebranch = m_strRemoteBranch;
 
-		if(!IsURL())
-		{
+		if (!IsURL()) {
 			CString pullRemote, pullBranch;
 			g_Git.GetRemoteTrackedBranch(m_strLocalBranch, pullRemote, pullBranch);
-			if(pullBranch == remotebranch && pullRemote == this->m_strURL)
+			if (pullBranch == remotebranch && pullRemote == this->m_strURL)
 				remotebranch.Empty();
 		}
 
@@ -589,23 +606,19 @@ void CSyncDlg::OnBnClickedButtonPull()
 	}
 
 	///Fetch
-	if (CurrentEntry == 1 || CurrentEntry == 2 || CurrentEntry == 3)
-	{
+	if (CurrentEntry == 1 || CurrentEntry == 2 || CurrentEntry == 3) {
 		m_oldRemoteHash.Empty();
 		CString remotebranch;
 		if (CurrentEntry == 3)
 			m_strRemoteBranch.Empty();
-		else if (IsURL() || m_strRemoteBranch.IsEmpty())
-		{
-			remotebranch=this->m_strRemoteBranch;
+		else if (IsURL() || m_strRemoteBranch.IsEmpty()) {
+			remotebranch = this->m_strRemoteBranch;
 
-		}
-		else
-		{
+		} else {
 			remotebranch.Format(L"remotes/%s/%s", m_strURL, m_strRemoteBranch);
 			g_Git.GetHash(m_oldRemoteHash, remotebranch);
 			if (m_oldRemoteHash.IsEmpty())
-				remotebranch=m_strRemoteBranch;
+				remotebranch = m_strRemoteBranch;
 			else
 				remotebranch = m_strRemoteBranch + L':' + remotebranch;
 		}
@@ -615,8 +628,7 @@ void CSyncDlg::OnBnClickedButtonPull()
 		else
 			m_CurrentCmd = GIT_COMMAND_FETCHANDREBASE;
 
-		if (g_Git.UsingLibGit2(TGitH::GIT_CMD_FETCH))
-		{
+		if (g_Git.UsingLibGit2(TGitH::GIT_CMD_FETCH)) {
 			CString refspec;
 			if (!remotebranch.IsEmpty())
 				refspec.Format(L"refs/heads/%s:refs/remotes/%s/%s", m_strRemoteBranch, m_strURL, m_strRemoteBranch);
@@ -628,9 +640,7 @@ void CSyncDlg::OnBnClickedButtonPull()
 			m_GitProgressList.SetCommand(progressCommand.get());
 			m_GitProgressList.Init();
 			ShowTab(IDC_CMD_GIT_PROG);
-		}
-		else
-		{
+		} else {
 			cmd = { L"git.exe", L"fetch", L"--progress" };
 			if (CRegDWORD(L"Software\\TortoiseGit\\FetchVerbose", TRUE) == TRUE)
 				cmd.emplace_back(L"-v");
@@ -647,8 +657,7 @@ void CSyncDlg::OnBnClickedButtonPull()
 	}
 
 	///Remote Update
-	if (CurrentEntry == 4)
-	{
+	if (CurrentEntry == 4) {
 		m_CurrentCmd = GIT_COMMAND_REMOTE;
 		m_GitCmdList.push_back({ L"git.exe", L"remote", L"update" });
 
@@ -656,8 +665,7 @@ void CSyncDlg::OnBnClickedButtonPull()
 	}
 
 	///Cleanup stale remote banches
-	if (CurrentEntry == 5)
-	{
+	if (CurrentEntry == 5) {
 		m_CurrentCmd = GIT_COMMAND_REMOTE;
 		m_GitCmdList.push_back({ L"git.exe", L"remote", L"prune", L"--", std::wstring(m_strURL) });
 
@@ -665,25 +673,21 @@ void CSyncDlg::OnBnClickedButtonPull()
 	}
 }
 
-void CSyncDlg::ShowInCommits(const CString& friendname)
-{
+
+void CSyncDlg::ShowInCommits(const CString& friendname) {
 	CGitHash newHash;
 
-	if (g_Git.GetHash(newHash, friendname))
-	{
+	if (g_Git.GetHash(newHash, friendname)) {
 		MessageBox(g_Git.GetGitLastErr(L"Could not get " + friendname + L" hash."), L"TortoiseGit", MB_ICONERROR);
 		return;
 	}
 
-	if (newHash == m_oldHash)
-	{
+	if (newHash == m_oldHash) {
 		m_ctrlTabCtrl.ShowTab(IDC_IN_CHANGELIST - 1, false);
 		m_InLogList.ShowText(CString(MAKEINTRESOURCE(IDS_UPTODATE)));
 		m_ctrlTabCtrl.ShowTab(IDC_IN_LOGLIST - 1, true);
 		ShowTab(IDC_REFLIST);
-	}
-	else
-	{
+	} else {
 		m_ctrlTabCtrl.ShowTab(IDC_IN_CHANGELIST - 1, true);
 		m_ctrlTabCtrl.ShowTab(IDC_IN_LOGLIST - 1, true);
 
@@ -696,44 +700,44 @@ void CSyncDlg::ShowInCommits(const CString& friendname)
 	}
 }
 
-void CSyncDlg::PullComplete()
-{
+
+void CSyncDlg::PullComplete() {
 	EnableControlButton(true);
 	SwitchToInput();
 	this->FetchOutList(true);
 
-	if( this ->m_GitCmdStatus )
-	{
+	if (this->m_GitCmdStatus) {
 		const int hasConflicts = g_Git.HasWorkingTreeConflicts();
-		if (hasConflicts < 0)
-		{
-			this->m_ctrlCmdOut.SetSel(-1,-1);
+		if (hasConflicts < 0) {
+			this->m_ctrlCmdOut.SetSel(-1, -1);
 			this->m_ctrlCmdOut.ReplaceSel(g_Git.GetGitLastErr(L"Checking for conflicts failed.", TGitH::GIT_CMD_CHECKCONFLICTS));
 
 			this->ShowTab(IDC_CMD_LOG);
 			return;
 		}
 
-		if (hasConflicts)
-		{
+		if (hasConflicts) {
 			this->m_ConflictFileList.Clear();
 			this->m_ConflictFileList.GetStatus(nullptr, true);
 			this->m_ConflictFileList.Show(CTGitPath::LOGACTIONS_UNMERGED,
-											CTGitPath::LOGACTIONS_UNMERGED);
+			                              CTGitPath::LOGACTIONS_UNMERGED);
 
 			this->ShowTab(IDC_IN_CONFLICT);
-			CMessageBox::ShowCheck(GetSafeHwnd(), IDS_NEED_TO_RESOLVE_CONFLICTS_HINT, IDS_APPNAME, MB_ICONINFORMATION, L"MergeConflictsNeedsCommit", IDS_MSGBOX_DONOTSHOWAGAIN);
-		}
-		else
+			CMessageBox::ShowCheck(GetSafeHwnd(),
+			                       IDS_NEED_TO_RESOLVE_CONFLICTS_HINT,
+			                       IDS_APPNAME,
+			                       MB_ICONINFORMATION,
+			                       L"MergeConflictsNeedsCommit",
+			                       IDS_MSGBOX_DONOTSHOWAGAIN);
+		} else
 			this->ShowTab(IDC_CMD_LOG);
 
-	}
-	else
+	} else
 		ShowInCommits(L"HEAD");
 }
 
-void CSyncDlg::FetchComplete()
-{
+
+void CSyncDlg::FetchComplete() {
 	EnableControlButton(true);
 	SwitchToInput();
 
@@ -742,8 +746,7 @@ void CSyncDlg::FetchComplete()
 	else
 		ShowTab(IDC_REFLIST);
 
-	if (m_GitCmdStatus || (m_CurrentCmd != GIT_COMMAND_FETCHANDREBASE && m_iPullRebase == 0))
-	{
+	if (m_GitCmdStatus || (m_CurrentCmd != GIT_COMMAND_FETCHANDREBASE && !m_iPullRebase)) {
 		FetchOutList(true);
 		return;
 	}
@@ -752,8 +755,7 @@ void CSyncDlg::FetchComplete()
 	CString remotebranch;
 	CString upstream = L"FETCH_HEAD";
 	m_ctrlURL.GetWindowText(remote);
-	if (!remote.IsEmpty())
-	{
+	if (!remote.IsEmpty()) {
 		if (std::find(m_remotelist.cbegin(), m_remotelist.cend(), tgit::str::StringView(remote)) == m_remotelist.cend())
 			remote.Empty();
 	}
@@ -761,9 +763,8 @@ void CSyncDlg::FetchComplete()
 	if (!remote.IsEmpty() && !remotebranch.IsEmpty())
 		upstream = L"remotes/" + remote + L'/' + remotebranch;
 
-	if (m_iPullRebase > 0)
-	{
-		CAppUtils::RebaseAfterFetch(GetSafeHwnd(), upstream, m_iPullRebase ? 2 : 0, m_iPullRebase == 2);
+	if (m_iPullRebase) {
+		CAppUtils::RebaseAfterFetch(GetSafeHwnd(), upstream, m_iPullRebase ? 2 : 0, m_iPullRebase);
 		FillNewRefMap();
 		FetchOutList(true);
 
@@ -774,33 +775,44 @@ void CSyncDlg::FetchComplete()
 
 	CGitHash remoteBranchHash;
 	g_Git.GetHash(remoteBranchHash, upstream);
-	if (remoteBranchHash == m_oldRemoteHash && !m_oldRemoteHash.IsEmpty() && CMessageBox::ShowCheck(this->GetSafeHwnd(), IDS_REBASE_BRANCH_UNCHANGED, IDS_APPNAME, MB_ICONQUESTION | MB_YESNO | MB_DEFBUTTON2, L"OpenRebaseRemoteBranchUnchanged", IDS_MSGBOX_DONOTSHOWAGAIN) == IDNO)
-	{
+	if (remoteBranchHash == m_oldRemoteHash && !m_oldRemoteHash.IsEmpty() && CMessageBox::ShowCheck(
+		this->GetSafeHwnd(),
+		IDS_REBASE_BRANCH_UNCHANGED,
+		IDS_APPNAME,
+		MB_ICONQUESTION | MB_YESNO | MB_DEFBUTTON2,
+		L"OpenRebaseRemoteBranchUnchanged",
+		IDS_MSGBOX_DONOTSHOWAGAIN) == IDNO) {
 		ShowInCommits(upstream);
 		return;
 	}
 
-	if (g_Git.IsFastForward(L"HEAD", upstream))
-	{
-		const UINT ret = CMessageBox::ShowCheck(GetSafeHwnd(), IDS_REBASE_BRANCH_FF, IDS_APPNAME, 2, IDI_QUESTION, IDS_MERGEBUTTON, IDS_REBASEBUTTON, IDS_ABORTBUTTON, L"OpenRebaseRemoteBranchFastForwards", IDS_MSGBOX_DONOTSHOWAGAIN);
+	if (g_Git.IsFastForward(L"HEAD", upstream)) {
+		const UINT ret = CMessageBox::ShowCheck(GetSafeHwnd(),
+		                                        IDS_REBASE_BRANCH_FF,
+		                                        IDS_APPNAME,
+		                                        2,
+		                                        IDI_QUESTION,
+		                                        IDS_MERGEBUTTON,
+		                                        IDS_REBASEBUTTON,
+		                                        IDS_ABORTBUTTON,
+		                                        L"OpenRebaseRemoteBranchFastForwards",
+		                                        IDS_MSGBOX_DONOTSHOWAGAIN);
 		if (ret == 3)
 			return;
-		if (ret == 1)
-		{
+		if (ret == 1) {
 			CProgressDlg mergeProgress;
 			mergeProgress.m_GitCmd = { L"git.exe", L"merge", L"--ff-only", L"--", std::wstring(upstream) };
 			mergeProgress.m_AutoClose = GitProgressAutoClose::AUTOCLOSE_IF_NO_ERRORS;
-			mergeProgress.m_PostCmdCallback = [](DWORD status, PostCmdList& postCmdList)
-			{
-				if (status && g_Git.HasWorkingTreeConflicts())
-				{
+			mergeProgress.m_PostCmdCallback = [](DWORD status, PostCmdList& postCmdList) {
+				if (status && g_Git.HasWorkingTreeConflicts()) {
 					// there are conflict files
-					postCmdList.emplace_back(IDI_RESOLVE, IDS_PROGRS_CMD_RESOLVE, []
-					{
-						CString sCmd;
-						sCmd.Format(L"/command:commit /path:\"%s\"", GitCall::m_CurrentDirStorage.c_str());
-						TortoiseProc::RunTortoiseGitProc(sCmd);
-					});
+					postCmdList.emplace_back(IDI_RESOLVE,
+					                         IDS_PROGRS_CMD_RESOLVE,
+					                         [] {
+						                         CString sCmd;
+						                         sCmd.Format(L"/command:commit /path:\"%s\"", GitCall::m_CurrentDirStorage.c_str());
+						                         TortoiseProc::RunTortoiseGitProc(sCmd);
+					                         });
 				}
 			};
 			mergeProgress.DoModal();
@@ -820,19 +832,17 @@ void CSyncDlg::FetchComplete()
 	ShowInCommits(L"HEAD");
 }
 
-void CSyncDlg::StashComplete()
-{
+
+void CSyncDlg::StashComplete() {
 	EnableControlButton(true);
-	INT_PTR entry = m_ctrlStash.GetCurrentEntry();
+	const INT_PTR entry = m_ctrlStash.GetCurrentEntry();
 	if (entry != 1 && entry != 2)
 		return;
 
 	SwitchToInput();
-	if (m_GitCmdStatus)
-	{
+	if (m_GitCmdStatus) {
 		const int hasConflicts = g_Git.HasWorkingTreeConflicts();
-		if (hasConflicts < 0)
-		{
+		if (hasConflicts < 0) {
 			m_ctrlCmdOut.SetSel(-1, -1);
 			m_ctrlCmdOut.ReplaceSel(g_Git.GetGitLastErr(L"Checking for conflicts failed.", TGitH::GIT_CMD_CHECKCONFLICTS));
 
@@ -840,29 +850,26 @@ void CSyncDlg::StashComplete()
 			return;
 		}
 
-		if (hasConflicts)
-		{
+		if (hasConflicts) {
 			m_ConflictFileList.Clear();
 			m_ConflictFileList.GetStatus(nullptr, true);
 			m_ConflictFileList.Show(CTGitPath::LOGACTIONS_UNMERGED, CTGitPath::LOGACTIONS_UNMERGED);
 
 			ShowTab(IDC_IN_CONFLICT);
-		}
-		else
+		} else {
 			ShowTab(IDC_CMD_LOG);
+		}
 	}
 }
 
-void CSyncDlg::OnBnClickedButtonPush()
-{
+
+void CSyncDlg::OnBnClickedButtonPush() {
 	const bool bShift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
 	this->UpdateData();
 	UpdateCombox();
 
-	if (bShift)
-	{
-		if (m_ctrlPush.GetCurrentEntry() == 0)
-		{
+	if (bShift) {
+		if (m_ctrlPush.GetCurrentEntry() == 0) {
 			CAppUtils::Push(GetSafeHwnd(), g_Git.FixBranchName(m_strLocalBranch));
 			FillNewRefMap();
 			FetchOutList(true);
@@ -873,21 +880,19 @@ void CSyncDlg::OnBnClickedButtonPush()
 	m_ctrlCmdOut.SetWindowText(L"");
 	m_LogText.Empty();
 
-	if(this->m_strURL.IsEmpty())
-	{
+	if (this->m_strURL.IsEmpty()) {
 		CMessageBox::Show(GetSafeHwnd(), IDS_PROC_GITCONFIG_URLEMPTY, IDS_APPNAME, MB_OK | MB_ICONERROR);
 		return;
 	}
 
-	if (!IsURL() && m_ctrlPush.GetCurrentEntry() == 0 && CRegDWORD(L"Software\\TortoiseGit\\AskSetTrackedBranch", TRUE) == TRUE)
-	{
+	if (!IsURL() && m_ctrlPush.GetCurrentEntry() == 0 && CRegDWORD(L"Software\\TortoiseGit\\AskSetTrackedBranch", TRUE) == TRUE) {
 		if (!AskSetTrackedBranch())
 			return;
 	}
 
 	this->m_regPushButton = static_cast<DWORD>(this->m_ctrlPush.GetCurrentEntry());
 	this->SwitchToRun();
-	this->m_bAbort=false;
+	this->m_bAbort = false;
 	this->m_GitCmdList.clear();
 
 	ShowTab(IDC_CMD_LOG);
@@ -897,19 +902,21 @@ void CSyncDlg::OnBnClickedButtonPush()
 	CString error;
 	DWORD exitcode = 0xFFFFFFFF;
 	Hooks::CHooks::SetProjectProperties(CTGitPath(GitCall::m_CurrentDirStorage.native()), m_ProjectProperties);
-	if (Hooks::CHooks::PrePush(GetSafeHwnd(), CString(GitCall::m_CurrentDirStorage.c_str()), exitcode, error))
-	{
-		if (exitcode)
-		{
+	if (Hooks::CHooks::PrePush(GetSafeHwnd(), CString(GitCall::m_CurrentDirStorage.c_str()), exitcode, error)) {
+		if (exitcode) {
 			CString sErrorMsg;
 			sErrorMsg.Format(IDS_HOOK_ERRORMSG, error);
-			CTaskDialog taskdlg(sErrorMsg, CString(MAKEINTRESOURCE(IDS_HOOKFAILED_TASK2)), L"TortoiseGit", 0, TDF_ENABLE_HYPERLINKS | TDF_USE_COMMAND_LINKS | TDF_ALLOW_DIALOG_CANCELLATION | TDF_POSITION_RELATIVE_TO_WINDOW | TDF_SIZE_TO_CONTENT);
+			CTaskDialog taskdlg(sErrorMsg,
+			                    CString(MAKEINTRESOURCE(IDS_HOOKFAILED_TASK2)),
+			                    L"TortoiseGit",
+			                    0,
+			                    TDF_ENABLE_HYPERLINKS | TDF_USE_COMMAND_LINKS | TDF_ALLOW_DIALOG_CANCELLATION | TDF_POSITION_RELATIVE_TO_WINDOW |
+			                    TDF_SIZE_TO_CONTENT);
 			taskdlg.AddCommandControl(101, CString(MAKEINTRESOURCE(IDS_HOOKFAILED_TASK3)));
 			taskdlg.AddCommandControl(102, CString(MAKEINTRESOURCE(IDS_HOOKFAILED_TASK4)));
 			taskdlg.SetDefaultCommandControl(101);
 			taskdlg.SetMainIcon(TD_ERROR_ICON);
-			if (taskdlg.DoModal(GetSafeHwnd()) != 102)
-			{
+			if (taskdlg.DoModal(GetSafeHwnd()) != 102) {
 				SwitchToInput();
 				EnableControlButton();
 				return;
@@ -918,8 +925,7 @@ void CSyncDlg::OnBnClickedButtonPush()
 	}
 
 	CString refName = g_Git.FixBranchName(m_strLocalBranch);
-	switch (m_ctrlPush.GetCurrentEntry())
-	{
+	switch (m_ctrlPush.GetCurrentEntry()) {
 	case 1:
 		cmd.emplace_back(L"--tags");
 		break;
@@ -928,7 +934,7 @@ void CSyncDlg::OnBnClickedButtonPush()
 		break;
 	}
 
-	if(this->m_bForce)
+	if (this->m_bForce)
 		cmd.emplace_back(L"--force");
 
 	if (!m_strRemoteBranch.IsEmpty() && m_ctrlPush.GetCurrentEntry() != 2)
@@ -946,8 +952,8 @@ void CSyncDlg::OnBnClickedButtonPush()
 	StartWorkerThread();
 }
 
-void CSyncDlg::ShowProgressCtrl(bool bShow)
-{
+
+void CSyncDlg::ShowProgressCtrl(bool bShow) {
 	const int b = bShow ? SW_NORMAL : SW_HIDE;
 	this->m_ctrlAnimate.ShowWindow(b);
 	this->m_ctrlProgress.ShowWindow(b);
@@ -958,8 +964,9 @@ void CSyncDlg::ShowProgressCtrl(bool bShow)
 	else
 		this->m_ctrlAnimate.Stop();
 }
-void CSyncDlg::ShowInputCtrl(bool bShow)
-{
+
+
+void CSyncDlg::ShowInputCtrl(bool bShow) {
 	const int b = bShow ? SW_NORMAL : SW_HIDE;
 	this->m_ctrlURL.ShowWindow(b);
 	this->m_ctrlLocalBranch.ShowWindow(b);
@@ -976,8 +983,9 @@ void CSyncDlg::ShowInputCtrl(bool bShow)
 	this->GetDlgItem(IDC_CHECK_FORCE)->ShowWindow(b);
 	this->GetDlgItem(IDC_STATIC_REMOTE_URL)->ShowWindow(b);
 }
-BOOL CSyncDlg::OnInitDialog()
-{
+
+
+BOOL CSyncDlg::OnInitDialog() {
 	CResizableStandAloneDialog::OnInitDialog();
 	wil::MFC::MarkWindowAsUnpinnable(m_hWnd);
 
@@ -985,12 +993,11 @@ BOOL CSyncDlg::OnInitDialog()
 	// do this, Explorer would be unable to send that message to our window if we
 	// were running elevated. It's OK to make the call all the time, since if we're
 	// not elevated, this is a no-op.
-	CHANGEFILTERSTRUCT cfs = { sizeof(CHANGEFILTERSTRUCT) };
+	CHANGEFILTERSTRUCT cfs = { .cbSize = sizeof(CHANGEFILTERSTRUCT) };
 	using ChangeWindowMessageFilterExDFN = BOOL(STDAPICALLTYPE)(HWND hWnd, UINT message, DWORD action, PCHANGEFILTERSTRUCT pChangeFilterStruct);
-	CAutoLibrary hUser = AtlLoadSystemLibraryUsingFullPath(L"user32.dll");
-	if (hUser)
-	{
-		auto pfnChangeWindowMessageFilterEx = reinterpret_cast<ChangeWindowMessageFilterExDFN*>(GetProcAddress(hUser, "ChangeWindowMessageFilterEx"));
+	const CAutoLibrary hUser = AtlLoadSystemLibraryUsingFullPath(L"user32.dll");
+	if (hUser) {
+		const auto pfnChangeWindowMessageFilterEx = reinterpret_cast<ChangeWindowMessageFilterExDFN*>(GetProcAddress(hUser, "ChangeWindowMessageFilterEx"));
 		if (pfnChangeWindowMessageFilterEx)
 			pfnChangeWindowMessageFilterEx(m_hWnd, StandAloneDlg::TaskBarButtonCreated, MSGFLT_ALLOW, &cfs);
 	}
@@ -1005,27 +1012,25 @@ BOOL CSyncDlg::OnInitDialog()
 	*/
 
 	// ------------------ Create Tabctrl -----------
-	CWnd *pwnd=this->GetDlgItem(IDC_BUTTON_TABCTRL);
+	const CWnd* pwnd = this->GetDlgItem(IDC_BUTTON_TABCTRL);
 	CRect rectDummy;
 	pwnd->GetWindowRect(&rectDummy);
 	this->ScreenToClient(rectDummy);
 
 	if (CTheme::Instance().IsDarkTheme())
 		CMFCVisualManager::SetDefaultManager(RUNTIME_CLASS(CThemeMFCVisualManager));
-	if (!m_ctrlTabCtrl.Create(CTheme::Instance().IsDarkTheme() ? CMFCTabCtrl::STYLE_3D : CMFCTabCtrl::STYLE_FLAT, rectDummy, this, IDC_SYNC_TAB))
-	{
+	if (!m_ctrlTabCtrl.Create(CTheme::Instance().IsDarkTheme() ? CMFCTabCtrl::STYLE_3D : CMFCTabCtrl::STYLE_FLAT, rectDummy, this, IDC_SYNC_TAB)) {
 		TRACE0("Failed to create output tab window\n");
-		return FALSE;      // fail to create
+		return FALSE; // fail to create
 	}
 	m_ctrlTabCtrl.SetResizeMode(CMFCTabCtrl::RESIZE_NO);
 
 	// -------------Create Command Log Ctrl ---------
-	DWORD dwStyle = ES_MULTILINE | ES_READONLY | WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL | ES_AUTOVSCROLL |WS_VSCROLL;
+	DWORD dwStyle = ES_MULTILINE | ES_READONLY | WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL | ES_AUTOVSCROLL | WS_VSCROLL;
 
-	if( !m_ctrlCmdOut.Create(dwStyle,rectDummy,&m_ctrlTabCtrl,IDC_CMD_LOG))
-	{
+	if (!m_ctrlCmdOut.Create(dwStyle, rectDummy, &m_ctrlTabCtrl, IDC_CMD_LOG)) {
 		TRACE0("Failed to create Log commits window\n");
-		return FALSE;      // fail to create
+		return FALSE; // fail to create
 	}
 
 	// set the font to use in the log message view, configured in the settings dialog
@@ -1034,15 +1039,14 @@ BOOL CSyncDlg::OnInitDialog()
 	m_ctrlCmdOut.SetFont(&m_logFont);
 	m_ctrlTabCtrl.InsertTab(&m_ctrlCmdOut, CString(MAKEINTRESOURCE(IDS_LOG)), -1);
 	// make the log message rich edit control send a message when the mouse pointer is over a link
-	m_ctrlCmdOut.SendMessage(EM_SETEVENTMASK, NULL, ENM_LINK | ENM_SCROLL);
+	std::ignore = m_ctrlCmdOut.SendMessage(EM_SETEVENTMASK, NULL, ENM_LINK | ENM_SCROLL);
 
 	//----------  Create in coming list ctrl -----------
-	dwStyle =LVS_REPORT | LVS_SHOWSELALWAYS | LVS_ALIGNLEFT | LVS_OWNERDATA | WS_BORDER | WS_TABSTOP | WS_CHILD | WS_VISIBLE;;
+	dwStyle = LVS_REPORT | LVS_SHOWSELALWAYS | LVS_ALIGNLEFT | LVS_OWNERDATA | WS_BORDER | WS_TABSTOP | WS_CHILD | WS_VISIBLE;;
 
-	if( !m_InLogList.Create(dwStyle,rectDummy,&m_ctrlTabCtrl,IDC_IN_LOGLIST))
-	{
+	if (!m_InLogList.Create(dwStyle, rectDummy, &m_ctrlTabCtrl, IDC_IN_LOGLIST)) {
 		TRACE0("Failed to create output commits window\n");
-		return FALSE;      // fail to create
+		return FALSE; // fail to create
 	}
 	// for some unknown reason, the SetExtendedStyle in OnCreate/PreSubclassWindow is not working here
 	m_InLogList.SetStyle();
@@ -1051,47 +1055,50 @@ BOOL CSyncDlg::OnInitDialog()
 
 	m_InLogList.m_ColumnRegKey = L"SyncIn";
 	m_InLogList.InsertGitColumn();
-	m_InLogList.SetActions(&LogListActions::Default);	// cherry-pick/rebase/combine/show-branches: ILogListActions
+	m_InLogList.SetActions(&LogListActions::Default); // cherry-pick/rebase/combine/show-branches: ILogListActions
 
 	//----------- Create In Change file list -----------
 	dwStyle = LVS_REPORT | LVS_SHOWSELALWAYS | LVS_ALIGNLEFT | WS_BORDER | WS_TABSTOP | WS_CHILD | WS_VISIBLE;
 
-	if( !m_InChangeFileList.Create(dwStyle,rectDummy,&m_ctrlTabCtrl,IDC_IN_CHANGELIST))
-	{
+	if (!m_InChangeFileList.Create(dwStyle, rectDummy, &m_ctrlTabCtrl, IDC_IN_CHANGELIST)) {
 		TRACE0("Failed to create output change files window\n");
-		return FALSE;      // fail to create
+		return FALSE; // fail to create
 	}
 	m_ctrlTabCtrl.InsertTab(&m_InChangeFileList, CString(MAKEINTRESOURCE(IDS_PROC_SYNC_INCHANGELIST)), -1);
 
-	m_InChangeFileList.Init(GITSLC_COLEXT | GITSLC_COLSTATUS |GITSLC_COLADD|GITSLC_COLDEL, L"InSyncDlg",
-							(CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_COMPARETWOREVISIONS) |
-							CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_GNUDIFF2REVISIONS)), false, false, GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL);
+	m_InChangeFileList.Init(GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL,
+	                        L"InSyncDlg",
+	                        (CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_COMPARETWOREVISIONS) |
+		                        CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_GNUDIFF2REVISIONS)),
+	                        false,
+	                        false,
+	                        GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL);
 
 
 	//---------- Create Conflict List Ctrl -----------------
 	dwStyle = LVS_REPORT | LVS_SHOWSELALWAYS | LVS_ALIGNLEFT | WS_BORDER | WS_TABSTOP | WS_CHILD | WS_VISIBLE;
 
-	if( !m_ConflictFileList.Create(dwStyle,rectDummy,&m_ctrlTabCtrl,IDC_IN_CONFLICT))
-	{
+	if (!m_ConflictFileList.Create(dwStyle, rectDummy, &m_ctrlTabCtrl, IDC_IN_CONFLICT)) {
 		TRACE0("Failed to create output change files window\n");
-		return FALSE;      // fail to create
+		return FALSE; // fail to create
 	}
 	m_ctrlTabCtrl.InsertTab(&m_ConflictFileList, CString(MAKEINTRESOURCE(IDS_PROC_SYNC_CONFLICTS)), -1);
 
-	m_ConflictFileList.Init(GITSLC_COLEXT | GITSLC_COLSTATUS |GITSLC_COLADD|GITSLC_COLDEL, L"ConflictSyncDlg",
-							(GITSLC_POPEXPLORE | GITSLC_POPOPEN | GITSLC_POPSHOWLOG |
-							GITSLC_POPCONFLICT|GITSLC_POPRESOLVE),false);
-	m_ConflictFileList.SetActions(&StatusListActions::Default);	// edit-conflict/resolve: IStatusListActions (the in/out lists request none)
+	m_ConflictFileList.Init(GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL,
+	                        L"ConflictSyncDlg",
+	                        (GITSLC_POPEXPLORE | GITSLC_POPOPEN | GITSLC_POPSHOWLOG |
+		                        GITSLC_POPCONFLICT | GITSLC_POPRESOLVE),
+	                        false);
+	m_ConflictFileList.SetActions(&StatusListActions::Default); // edit-conflict/resolve: IStatusListActions (the in/out lists request none)
 
 
 	//----------  Create Commit Out List Ctrl---------------
 
-	dwStyle =LVS_REPORT | LVS_SHOWSELALWAYS | LVS_ALIGNLEFT | LVS_OWNERDATA | WS_BORDER | WS_TABSTOP | WS_CHILD | WS_VISIBLE;;
+	dwStyle = LVS_REPORT | LVS_SHOWSELALWAYS | LVS_ALIGNLEFT | LVS_OWNERDATA | WS_BORDER | WS_TABSTOP | WS_CHILD | WS_VISIBLE;;
 
-	if( !m_OutLogList.Create(dwStyle,rectDummy,&m_ctrlTabCtrl,IDC_OUT_LOGLIST))
-	{
+	if (!m_OutLogList.Create(dwStyle, rectDummy, &m_ctrlTabCtrl, IDC_OUT_LOGLIST)) {
 		TRACE0("Failed to create output commits window\n");
-		return FALSE;      // fail to create
+		return FALSE; // fail to create
 
 	}
 	// for some unknown reason, the SetExtendedStyle in OnCreate/PreSubclassWindow is not working here
@@ -1101,28 +1108,30 @@ BOOL CSyncDlg::OnInitDialog()
 
 	m_OutLogList.m_ColumnRegKey = L"SyncOut";
 	m_OutLogList.InsertGitColumn();
-	m_OutLogList.SetActions(&LogListActions::Default);	// cherry-pick/rebase/combine/show-branches: ILogListActions
+	m_OutLogList.SetActions(&LogListActions::Default); // cherry-pick/rebase/combine/show-branches: ILogListActions
 
 	//------------- Create Change File List Control ----------------
 
 	dwStyle = LVS_REPORT | LVS_SHOWSELALWAYS | LVS_ALIGNLEFT | WS_BORDER | WS_TABSTOP | WS_CHILD | WS_VISIBLE;
 
-	if( !m_OutChangeFileList.Create(dwStyle,rectDummy,&m_ctrlTabCtrl,IDC_OUT_CHANGELIST))
-	{
+	if (!m_OutChangeFileList.Create(dwStyle, rectDummy, &m_ctrlTabCtrl, IDC_OUT_CHANGELIST)) {
 		TRACE0("Failed to create output change files window\n");
-		return FALSE;      // fail to create
+		return FALSE; // fail to create
 	}
 	m_ctrlTabCtrl.InsertTab(&m_OutChangeFileList, CString(MAKEINTRESOURCE(IDS_PROC_SYNC_OUTCHANGELIST)), -1);
 
-	m_OutChangeFileList.Init(GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL, L"OutSyncDlg",
-							(CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_COMPARETWOREVISIONS) |
-							CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_GNUDIFF2REVISIONS)), false, false, GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL);
+	m_OutChangeFileList.Init(GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL,
+	                         L"OutSyncDlg",
+	                         (CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_COMPARETWOREVISIONS) |
+		                         CGitStatusListCtrl::GetContextMenuBit(CGitStatusListCtrl::IDGITLC_GNUDIFF2REVISIONS)),
+	                         false,
+	                         false,
+	                         GITSLC_COLEXT | GITSLC_COLSTATUS | GITSLC_COLADD | GITSLC_COLDEL);
 
 	dwStyle = LVS_REPORT | LVS_SHOWSELALWAYS | LVS_ALIGNLEFT | WS_BORDER | WS_TABSTOP | LVS_SINGLESEL | WS_CHILD | WS_VISIBLE;
-	if (!m_GitProgressList.Create(dwStyle | LVS_OWNERDATA, rectDummy, &m_ctrlTabCtrl, IDC_CMD_GIT_PROG))
-	{
+	if (!m_GitProgressList.Create(dwStyle | LVS_OWNERDATA, rectDummy, &m_ctrlTabCtrl, IDC_CMD_GIT_PROG)) {
 		TRACE0("Failed to create Git Progress List Window\n");
-		return FALSE;      // fail to create
+		return FALSE; // fail to create
 	}
 	m_ctrlTabCtrl.InsertTab(&m_GitProgressList, CString(MAKEINTRESOURCE(IDS_LOG)), -1);
 	m_GitProgressList.m_pAnimate = &m_ctrlAnimate;
@@ -1135,8 +1144,7 @@ BOOL CSyncDlg::OnInitDialog()
 	DWORD exStyle = LVS_EX_HEADERDRAGDROP | LVS_EX_DOUBLEBUFFER | LVS_EX_INFOTIP;
 	if (CRegDWORD(L"Software\\TortoiseGit\\FullRowSelect", TRUE))
 		exStyle |= LVS_EX_FULLROWSELECT;
-	if (g_Git.m_IsUseLibGit2)
-	{
+	if (g_Git.m_IsUseLibGit2) {
 		m_refList.Create(dwStyle, rectDummy, &m_ctrlTabCtrl, IDC_REFLIST);
 		m_refList.SetExtendedStyle(exStyle);
 		m_refList.Init();
@@ -1151,25 +1159,25 @@ BOOL CSyncDlg::OnInitDialog()
 
 	AdjustControlSize(IDC_CHECK_FORCE);
 
-	AddAnchor(IDC_SYNC_TAB,TOP_LEFT,BOTTOM_RIGHT);
+	AddAnchor(IDC_SYNC_TAB, TOP_LEFT, BOTTOM_RIGHT);
 
-	AddAnchor(IDC_GROUP_INFO,TOP_LEFT,TOP_RIGHT);
-	AddAnchor(IDC_COMBOBOXEX_URL,TOP_LEFT,TOP_RIGHT);
-	AddAnchor(IDC_BUTTON_MANAGE,TOP_RIGHT);
-	AddAnchor(IDC_BUTTON_PULL,BOTTOM_LEFT);
-	AddAnchor(IDC_BUTTON_PUSH,BOTTOM_LEFT);
-	AddAnchor(IDC_BUTTON_SUBMODULE,BOTTOM_LEFT);
-	AddAnchor(IDC_BUTTON_STASH,BOTTOM_LEFT);
-	AddAnchor(IDC_PROGRESS_SYNC,TOP_LEFT,TOP_RIGHT);
-	AddAnchor(IDOK,BOTTOM_RIGHT);
-	AddAnchor(IDHELP,BOTTOM_RIGHT);
+	AddAnchor(IDC_GROUP_INFO, TOP_LEFT, TOP_RIGHT);
+	AddAnchor(IDC_COMBOBOXEX_URL, TOP_LEFT, TOP_RIGHT);
+	AddAnchor(IDC_BUTTON_MANAGE, TOP_RIGHT);
+	AddAnchor(IDC_BUTTON_PULL, BOTTOM_LEFT);
+	AddAnchor(IDC_BUTTON_PUSH, BOTTOM_LEFT);
+	AddAnchor(IDC_BUTTON_SUBMODULE, BOTTOM_LEFT);
+	AddAnchor(IDC_BUTTON_STASH, BOTTOM_LEFT);
+	AddAnchor(IDC_PROGRESS_SYNC, TOP_LEFT, TOP_RIGHT);
+	AddAnchor(IDOK, BOTTOM_RIGHT);
+	AddAnchor(IDHELP, BOTTOM_RIGHT);
 	AddAnchor(IDC_STATIC_STATUS, BOTTOM_LEFT, BOTTOM_RIGHT);
-	AddAnchor(IDC_ANIMATE_SYNC,TOP_LEFT);
-	AddAnchor(IDC_BUTTON_COMMIT,BOTTOM_LEFT);
+	AddAnchor(IDC_ANIMATE_SYNC, TOP_LEFT);
+	AddAnchor(IDC_BUTTON_COMMIT, BOTTOM_LEFT);
 	AddAnchor(IDC_LOG, BOTTOM_LEFT);
 
 	// do not use BRANCH_COMBOX_ADD_ANCHOR here, we want to have different stylings
-	AddAnchor(IDC_COMBOBOXEX_LOCAL_BRANCH, TOP_LEFT,TOP_CENTER);
+	AddAnchor(IDC_COMBOBOXEX_LOCAL_BRANCH, TOP_LEFT, TOP_CENTER);
 	AddAnchor(IDC_COMBOBOXEX_REMOTE_BRANCH, TOP_CENTER, TOP_RIGHT);
 	AddAnchor(IDC_BUTTON_LOCAL_BRANCH, TOP_CENTER);
 	AddAnchor(IDC_BUTTON_REMOTE_BRANCH, TOP_RIGHT);
@@ -1205,7 +1213,7 @@ BOOL CSyncDlg::OnInitDialog()
 
 	WorkingDir.Replace(L':', L'_');
 
-	CString regkey ;
+	CString regkey;
 	regkey.Format(L"Software\\TortoiseGit\\TortoiseProc\\Sync\\%s", WorkingDir);
 
 	this->m_regPullButton = CRegDWORD(regkey + L"\\Pull", 0);
@@ -1226,10 +1234,8 @@ BOOL CSyncDlg::OnInitDialog()
 	this->m_ctrlURL.LoadHistory(L"Software\\TortoiseGit\\History\\SyncURL\\" + WorkingDir, L"url");
 
 	m_remotelist.clear();
-	if(!g_Git.GetRemoteList(m_remotelist))
-	{
-		for (unsigned int i = 0; i < m_remotelist.size(); ++i)
-		{
+	if (!g_Git.GetRemoteList(m_remotelist)) {
+		for (unsigned int i = 0; i < m_remotelist.size(); ++i) {
 			m_ctrlURL.AddString(m_remotelist[i].c_str());
 		}
 	}
@@ -1238,29 +1244,27 @@ BOOL CSyncDlg::OnInitDialog()
 
 	this->LoadBranchInfo();
 
-	this->m_bInited=true;
+	this->m_bInited = true;
 	FetchOutList();
 
-	m_ctrlTabCtrl.ShowTab(IDC_CMD_LOG-1,false);
-	m_ctrlTabCtrl.ShowTab(IDC_IN_LOGLIST-1,false);
-	m_ctrlTabCtrl.ShowTab(IDC_IN_CHANGELIST-1,false);
-	m_ctrlTabCtrl.ShowTab(IDC_IN_CONFLICT-1,false);
-	m_ctrlTabCtrl.ShowTab(IDC_CMD_GIT_PROG-1, false);
-	m_ctrlTabCtrl.ShowTab(IDC_REFLIST-1, false);
+	m_ctrlTabCtrl.ShowTab(IDC_CMD_LOG - 1, false);
+	m_ctrlTabCtrl.ShowTab(IDC_IN_LOGLIST - 1, false);
+	m_ctrlTabCtrl.ShowTab(IDC_IN_CHANGELIST - 1, false);
+	m_ctrlTabCtrl.ShowTab(IDC_IN_CONFLICT - 1, false);
+	m_ctrlTabCtrl.ShowTab(IDC_CMD_GIT_PROG - 1, false);
+	m_ctrlTabCtrl.ShowTab(IDC_REFLIST - 1, false);
 	m_ctrlTabCtrl.ShowTab(IDC_TAGCOMPARELIST - 1, false);
 
 	m_ctrlRemoteBranch.m_bWantReturn = TRUE;
 	m_ctrlURL.m_bWantReturn = TRUE;
 
-	if (m_seq > 0 && static_cast<DWORD>(CRegDWORD(L"Software\\TortoiseGit\\SyncDialogRandomPos")))
-	{
+	if (m_seq > 0 && static_cast<DWORD>(CRegDWORD(L"Software\\TortoiseGit\\SyncDialogRandomPos"))) {
 		m_seq %= 5;
 		RECT rect;
 		GetWindowRect(&rect);
 		rect.top -= m_seq * 30;
 		rect.bottom -= m_seq * 30;
-		if (rect.top < 0)
-		{
+		if (rect.top < 0) {
 			rect.top += CDPIAware::Instance().ScaleY(GetSafeHwnd(), 150);
 			rect.bottom += CDPIAware::Instance().ScaleY(GetSafeHwnd(), 150);
 		}
@@ -1269,18 +1273,18 @@ BOOL CSyncDlg::OnInitDialog()
 
 	SetTheme(CTheme::Instance().IsDarkTheme());
 
-	return TRUE;  // return TRUE unless you set the focus to a control
+	return TRUE; // return TRUE unless you set the focus to a control
 	// EXCEPTION: OCX Property Pages should return FALSE
 }
 
-void CSyncDlg::OnBnClickedButtonManage()
-{
+
+void CSyncDlg::OnBnClickedButtonManage() {
 	CAppUtils::LaunchRemoteSetting();
 	Refresh();
 }
 
-void CSyncDlg::Refresh()
-{
+
+void CSyncDlg::Refresh() {
 	AfxGetApp()->DoWaitCursor(1);
 
 	const int lastSelected = m_ctrlURL.GetCurSel();
@@ -1294,17 +1298,14 @@ void CSyncDlg::Refresh()
 
 	bool found = false;
 	m_remotelist.clear();
-	if (!g_Git.GetRemoteList(m_remotelist))
-	{
-		for (size_t i = 0; i < m_remotelist.size(); ++i)
-		{
+	if (!g_Git.GetRemoteList(m_remotelist)) {
+		for (size_t i = 0; i < m_remotelist.size(); ++i) {
 			m_ctrlURL.AddString(m_remotelist[i].c_str());
 			if (m_remotelist[i] == tgit::str::StringView(url))
 				found = true;
 		}
 	}
-	if (lastSelected >= 0 && !found)
-	{
+	if (lastSelected >= 0 && !found) {
 		m_ctrlURL.SetCurSel(0);
 		m_ctrlURL.GetWindowText(url);
 	}
@@ -1325,42 +1326,38 @@ void CSyncDlg::Refresh()
 	AfxGetApp()->DoWaitCursor(-1);
 }
 
-BOOL CSyncDlg::PreTranslateMessage(MSG* pMsg)
-{
-	if (pMsg->message == WM_KEYDOWN)
-	{
-		switch (pMsg->wParam)
-		{
-		case VK_F5:
-			{
-				if (m_bBlock)
-					return CResizableStandAloneDialog::PreTranslateMessage(pMsg);
-				Refresh();
-			}
+
+BOOL CSyncDlg::PreTranslateMessage(MSG* pMsg) {
+	if (pMsg->message == WM_KEYDOWN) {
+		switch (pMsg->wParam) {
+		case VK_F5: {
+			if (m_bBlock)
+				return CResizableStandAloneDialog::PreTranslateMessage(pMsg);
+			Refresh();
+		}
 		break;
 
 		/* Avoid TAB control destroy but dialog exist*/
 		case VK_ESCAPE:
-		case VK_CANCEL:
-			{
-				wchar_t buff[129];
-				::GetClassName(pMsg->hwnd, buff, _countof(buff) - 1);
+		case VK_CANCEL: {
+			wchar_t buff[129];
+			::GetClassName(pMsg->hwnd, buff, _countof(buff) - 1);
 
-				/* Use MSFTEDIT_CLASS http://msdn.microsoft.com/en-us/library/bb531344.aspx */
-				if (_wcsnicmp(buff, MSFTEDIT_CLASS, _countof(buff) - 1) == 0 ||	//Unicode and MFC 2012 and later
-					_wcsnicmp(buff, RICHEDIT_CLASS, _countof(buff) - 1) == 0 ||	//ANSI or MFC 2010
-					_wcsnicmp(buff, L"SysListView32", _countof(buff) - 1) == 0)
-				{
-					this->PostMessage(WM_KEYDOWN,VK_ESCAPE,0);
-					return TRUE;
-				}
+			/* Use MSFTEDIT_CLASS http://msdn.microsoft.com/en-us/library/bb531344.aspx */
+			if (_wcsnicmp(buff, MSFTEDIT_CLASS, _countof(buff) - 1) == 0 || //Unicode and MFC 2012 and later
+				_wcsnicmp(buff, RICHEDIT_CLASS, _countof(buff) - 1) == 0 || //ANSI or MFC 2010
+				_wcsnicmp(buff, L"SysListView32", _countof(buff) - 1) == 0) {
+				this->PostMessage(WM_KEYDOWN,VK_ESCAPE, 0);
+				return TRUE;
 			}
+		}
 		}
 	}
 	return __super::PreTranslateMessage(pMsg);
 }
-void CSyncDlg::FetchOutList(bool force)
-{
+
+
+void CSyncDlg::FetchOutList(bool force) {
 	if (!m_bInited || m_bWantToExit)
 		return;
 	m_OutChangeFileList.Clear();
@@ -1377,56 +1374,46 @@ void CSyncDlg::FetchOutList(bool force)
 	CGitHash remotebranchHash;
 	g_Git.GetHash(remotebranchHash, remotebranch);
 
-	if(IsURL())
-	{
+	if (IsURL()) {
 		CString str;
 		str.LoadString(IDS_PROC_SYNC_PUSH_UNKNOWN);
 		m_OutLogList.ShowText(str);
-		this->m_ctrlTabCtrl.ShowTab(m_OutChangeFileList.GetDlgCtrlID()-1,FALSE);
+		this->m_ctrlTabCtrl.ShowTab(m_OutChangeFileList.GetDlgCtrlID() - 1,FALSE);
 		m_OutLocalBranch.Empty();
 		m_OutRemoteBranch.Empty();
 
-		return ;
+		return;
 
-	}
-	else if(remotebranchHash.IsEmpty())
-	{
+	} else if (remotebranchHash.IsEmpty()) {
 		CString str;
 		str.Format(IDS_PROC_SYNC_PUSH_UNKNOWNBRANCH, remotebranch);
 		m_OutLogList.ShowText(str);
-		this->m_ctrlTabCtrl.ShowTab(m_OutChangeFileList.GetDlgCtrlID()-1,FALSE);
+		this->m_ctrlTabCtrl.ShowTab(m_OutChangeFileList.GetDlgCtrlID() - 1,FALSE);
 		m_OutLocalBranch.Empty();
 		m_OutRemoteBranch.Empty();
 
-		return ;
-	}
-	else
-	{
+		return;
+	} else {
 		CString localbranch;
-		localbranch=this->m_ctrlLocalBranch.GetString();
+		localbranch = this->m_ctrlLocalBranch.GetString();
 
-		if(localbranch != m_OutLocalBranch || m_OutRemoteBranch != remotebranch || force)
-		{
+		if (localbranch != m_OutLocalBranch || m_OutRemoteBranch != remotebranch || force) {
 			m_OutLogList.ClearText();
 
 			CGitHash base, localBranchHash;
 			const bool isFastForward = g_Git.IsFastForward(remotebranch, localbranch, &base);
 
-			if (g_Git.GetHash(localBranchHash, localbranch))
-			{
+			if (g_Git.GetHash(localBranchHash, localbranch)) {
 				MessageBox(g_Git.GetGitLastErr(L"Could not get hash of \"" + localbranch + L"\"."), L"TortoiseGit", MB_ICONERROR);
 				return;
 			}
-			if (remotebranchHash == localBranchHash)
-			{
+			if (remotebranchHash == localBranchHash) {
 				CString str;
 				str.FormatMessage(IDS_PROC_SYNC_COMMITSAHEAD, 0, remotebranch);
 				m_OutLogList.ShowText(str);
 				this->m_ctrlStatus.SetWindowText(str);
-				this->m_ctrlTabCtrl.ShowTab(m_OutChangeFileList.GetDlgCtrlID()-1,FALSE);
-					}
-			else if (isFastForward || m_bForce)
-			{
+				this->m_ctrlTabCtrl.ShowTab(m_OutChangeFileList.GetDlgCtrlID() - 1,FALSE);
+			} else if (isFastForward || m_bForce) {
 				CString range;
 				range.Format(L"%s..%s", g_Git.FixBranchName(remotebranch), g_Git.FixBranchName(localbranch));
 				//fast forward
@@ -1435,46 +1422,43 @@ void CSyncDlg::FetchOutList(bool force)
 				str.FormatMessage(IDS_PROC_SYNC_COMMITSAHEAD, m_OutLogList.GetItemCount(), remotebranch);
 				this->m_ctrlStatus.SetWindowText(str);
 
-				if (isFastForward)
+				if (isFastForward) {
 					AddDiffFileList(&m_OutChangeFileList, &m_arOutChangeList, localBranchHash, remotebranchHash);
-				else
-				{
+				} else {
 					AddDiffFileList(&m_OutChangeFileList, &m_arOutChangeList, localBranchHash, base);
 				}
 
-				this->m_ctrlTabCtrl.ShowTab(m_OutChangeFileList.GetDlgCtrlID()-1,TRUE);
-			}
-			else
-			{
+				this->m_ctrlTabCtrl.ShowTab(m_OutChangeFileList.GetDlgCtrlID() - 1,TRUE);
+			} else {
 				CString str;
 				str.FormatMessage(IDS_PROC_SYNC_NOFASTFORWARD, localbranch, remotebranch);
 				m_OutLogList.ShowText(str);
 				this->m_ctrlStatus.SetWindowText(str);
 				this->m_ctrlTabCtrl.ShowTab(m_OutChangeFileList.GetDlgCtrlID() - 1, FALSE);
-					}
+			}
 		}
-		this->m_OutLocalBranch=localbranch;
-		this->m_OutRemoteBranch=remotebranch;
+		this->m_OutLocalBranch = localbranch;
+		this->m_OutRemoteBranch = remotebranch;
 	}
 }
 
-bool CSyncDlg::IsURL()
-{
+
+bool CSyncDlg::IsURL() {
 	CString str;
 	this->m_ctrlURL.GetWindowText(str);
 	return str.Find(L'\\') >= 0 || str.Find(L'/') >= 0;
 }
 
-void CSyncDlg::OnCbnEditchangeComboboxex()
-{
+
+void CSyncDlg::OnCbnEditchangeComboboxex() {
 	SetTimer(IDT_INPUT, 1000, nullptr);
 	this->m_OutLogList.ShowText(CString(MAKEINTRESOURCE(IDS_PROC_SYNC_WAINTINPUT)));
 
 	//this->FetchOutList();
 }
 
-UINT CSyncDlg::ProgressThread()
-{
+
+UINT CSyncDlg::ProgressThread() {
 	m_startTick = GetTickCount64();
 	m_bDone = false;
 	std::vector<std::wstring> list;
@@ -1483,31 +1467,28 @@ UINT CSyncDlg::ProgressThread()
 	return 0;
 }
 
-LRESULT CSyncDlg::OnProgressUpdateUI(WPARAM wParam,LPARAM lParam)
-{
+
+LRESULT CSyncDlg::OnProgressUpdateUI(WPARAM wParam, LPARAM lParam) {
 	if (m_bWantToExit)
 		return 0;
-	if(wParam == MSG_PROGRESSDLG_START)
-	{
+	if (wParam == MSG_PROGRESSDLG_START) {
 		if (CRegDWORD(L"Software\\TortoiseGit\\DownloadAnimation", TRUE) == TRUE)
 			m_ctrlAnimate.Play(0, UINT_MAX, UINT_MAX);
 		this->m_ctrlProgress.SetPos(0);
-		if (m_pTaskbarList)
-		{
-			m_pTaskbarList->SetProgressState(m_hWnd, TBPF_NORMAL);
-			m_pTaskbarList->SetProgressValue(m_hWnd, 0, 100);
+		if (m_pTaskbarList) {
+			std::ignore = m_pTaskbarList->SetProgressState(m_hWnd, TBPF_NORMAL);
+			std::ignore = m_pTaskbarList->SetProgressValue(m_hWnd, 0, 100);
 		}
 		SetTimer(REFRESHTIMER, 125, nullptr);
 		return 0;
 	}
 
-	if(wParam == MSG_PROGRESSDLG_END || wParam == MSG_PROGRESSDLG_FAILED)
-	{
+	if (wParam == MSG_PROGRESSDLG_END || wParam == MSG_PROGRESSDLG_FAILED) {
 		KillTimer(REFRESHTIMER);
 		CProgressDlg::UpdateCmdOutput(m_cliOutputParser, m_ctrlCmdOut, m_ctrlProgress, GetSafeHwnd(), m_pTaskbarList);
 
-		ULONGLONG tickSpent = GetTickCount64() - m_startTick;
-		CString strEndTime = CLoglistUtils::FormatDateAndTime(CTime::GetCurrentTime(), DATE_SHORTDATE, true, false);
+		const ULONGLONG tickSpent = GetTickCount64() - m_startTick;
+		const CString strEndTime = CLoglistUtils::FormatDateAndTime(CTime::GetCurrentTime(), DATE_SHORTDATE, true, false);
 
 		m_cliOutputParser.Reset();
 
@@ -1516,41 +1497,34 @@ LRESULT CSyncDlg::OnProgressUpdateUI(WPARAM wParam,LPARAM lParam)
 		m_ctrlProgress.SetPos(100);
 
 		{
-			CString text;
-			m_ctrlCmdOut.GetWindowText(text);
-			text.Remove('\r');
 			if (static_cast<DWORD>(CRegStdDWORD(L"Software\\TortoiseGit\\StyleGitOutput", TRUE)) == TRUE)
-				wil::MFC::StyleWarningsErrors(text, &m_ctrlCmdOut);
-			wil::MFC::StyleURLs(text, &m_ctrlCmdOut);
+				wil::MFC::StyleWarningsErrors(m_ctrlCmdOut);
+			wil::MFC::StyleURLs(m_ctrlCmdOut);
 		}
 
-		auto exitCode = static_cast<DWORD>(lParam);
-		if (exitCode)
-		{
-			if (m_pTaskbarList)
-			{
-				m_pTaskbarList->SetProgressState(m_hWnd, TBPF_ERROR);
-				m_pTaskbarList->SetProgressValue(m_hWnd, 100, 100);
+		const auto exitCode = static_cast<DWORD>(lParam);
+		if (exitCode) {
+			if (m_pTaskbarList) {
+				std::ignore = m_pTaskbarList->SetProgressState(m_hWnd, TBPF_ERROR);
+				std::ignore = m_pTaskbarList->SetProgressValue(m_hWnd, 100, 100);
 			}
 			CString log;
 			log.Format(IDS_PROC_PROGRESS_GITUNCLEANEXIT, exitCode);
 			CString err;
 			err.Format(L"\r\n\r\n%s (%I64u ms @ %s)\r\n", log, tickSpent, strEndTime);
-			CProgressDlg::InsertColorText(this->m_ctrlCmdOut, err, RGB(255,0,0));
+			CProgressDlg::InsertColorText(this->m_ctrlCmdOut, err, RGB(255, 0, 0));
 			if (CRegDWORD(L"Software\\TortoiseGit\\NoSounds", FALSE) == FALSE)
 				PlaySound(reinterpret_cast<LPCWSTR>(SND_ALIAS_SYSTEMEXCLAMATION), nullptr, SND_ALIAS_ID | SND_ASYNC);
-		}
-		else
-		{
+		} else {
 			if (m_pTaskbarList)
-				m_pTaskbarList->SetProgressState(m_hWnd, TBPF_NOPROGRESS);
+				std::ignore = m_pTaskbarList->SetProgressState(m_hWnd, TBPF_NOPROGRESS);
 			CString temp;
 			temp.LoadString(IDS_SUCCESS);
 			CString log;
 			log.Format(L"\r\n%s (%I64u ms @ %s)\r\n", temp, tickSpent, strEndTime);
-			CProgressDlg::InsertColorText(this->m_ctrlCmdOut, log, RGB(0,0,255));
+			CProgressDlg::InsertColorText(this->m_ctrlCmdOut, log, RGB(0, 0, 255));
 		}
-		m_GitCmdStatus = exitCode;
+		m_GitCmdStatus = win32_cast(exitCode);
 
 		RunPostAction();
 		return 0;
@@ -1558,21 +1532,17 @@ LRESULT CSyncDlg::OnProgressUpdateUI(WPARAM wParam,LPARAM lParam)
 	return 0;
 }
 
-static REF_VECTOR HashMapToRefMap(MAP_HASH_NAME& map)
-{
+
+static REF_VECTOR HashMapToRefMap(const MAP_HASH_NAME& map) {
 	auto rmap = REF_VECTOR();
 	for (auto mit = map.cbegin(); mit != map.cend(); ++mit)
-	{
 		for (auto rit = mit->second.cbegin(); rit != mit->second.cend(); ++rit)
-		{
-			rmap.emplace_back(TGitRef{ std::wstring(*rit), mit->first });
-		}
-	}
+			rmap.emplace_back(TGitRef{ .name = std::wstring(*rit), .hash = mit->first });
 	return rmap;
 }
 
-void CSyncDlg::FillNewRefMap()
-{
+
+void CSyncDlg::FillNewRefMap() {
 	m_refList.Clear();
 	m_newHashMap.clear();
 
@@ -1580,28 +1550,23 @@ void CSyncDlg::FillNewRefMap()
 		return;
 
 	const wil::unique_git_repository repo(g_Git.GetGitRepository());
-	if (!repo)
-	{
+	if (!repo) {
 		CMessageBox::Show(m_hWnd, TGitH::GetLibGit2LastErr(L"Could not open repository."), L"TortoiseGit", MB_OK | MB_ICONERROR);
 		return;
 	}
 
-	if (TGitH::GetMapHashToFriendName(repo.get(), m_newHashMap))
-	{
+	if (TGitH::GetMapHashToFriendName(repo.get(), m_newHashMap)) {
 		MessageBox(TGitH::GetLibGit2LastErr(L"Could not get all refs."), L"TortoiseGit", MB_ICONERROR);
 		return;
 	}
 
-	auto oldRefMap = HashMapToRefMap(m_oldHashMap);
-	auto newRefMap = HashMapToRefMap(m_newHashMap);
-	for (auto oit = oldRefMap.cbegin(); oit != oldRefMap.cend(); ++oit)
-	{
+	const auto oldRefMap = HashMapToRefMap(m_oldHashMap);
+	const auto newRefMap = HashMapToRefMap(m_newHashMap);
+	for (auto oit = oldRefMap.cbegin(); oit != oldRefMap.cend(); ++oit) {
 		bool found = false;
-		for (auto nit = newRefMap.cbegin(); nit != newRefMap.cend(); ++nit)
-		{
+		for (auto nit = newRefMap.cbegin(); nit != newRefMap.cend(); ++nit) {
 			// changed ref
-			if (oit->name == nit->name)
-			{
+			if (oit->name == nit->name) {
 				found = true;
 				m_refList.AddEntry(repo.get(), oit->name.c_str(), &oit->hash, &nit->hash);
 				break;
@@ -1611,13 +1576,10 @@ void CSyncDlg::FillNewRefMap()
 		if (!found)
 			m_refList.AddEntry(repo.get(), oit->name.c_str(), &oit->hash, nullptr);
 	}
-	for (auto nit = newRefMap.cbegin(); nit != newRefMap.cend(); ++nit)
-	{
+	for (auto nit = newRefMap.cbegin(); nit != newRefMap.cend(); ++nit) {
 		bool found = false;
-		for (auto oit = oldRefMap.cbegin(); oit != oldRefMap.cend(); ++oit)
-		{
-			if (oit->name == nit->name)
-			{
+		for (auto oit = oldRefMap.cbegin(); oit != oldRefMap.cend(); ++oit) {
+			if (oit->name == nit->name) {
 				found = true;
 				break;
 			}
@@ -1629,22 +1591,19 @@ void CSyncDlg::FillNewRefMap()
 	m_refList.Show();
 }
 
-void CSyncDlg::RunPostAction()
-{
+
+void CSyncDlg::RunPostAction() {
 	if (m_bWantToExit)
 		return;
 
 	FillNewRefMap();
 
-	if (this->m_CurrentCmd == GIT_COMMAND_PUSH)
-	{
+	if (this->m_CurrentCmd == GIT_COMMAND_PUSH) {
 		DWORD exitcode = 0xFFFFFFFF;
 		CString error;
 		Hooks::CHooks::SetProjectProperties(CTGitPath(GitCall::m_CurrentDirStorage.native()), m_ProjectProperties);
-		if (Hooks::CHooks::PostPush(GetSafeHwnd(), CString(GitCall::m_CurrentDirStorage.c_str()), exitcode, error))
-		{
-			if (exitcode)
-			{
+		if (Hooks::CHooks::PostPush(GetSafeHwnd(), CString(GitCall::m_CurrentDirStorage.c_str()), exitcode, error)) {
+			if (exitcode) {
 				CString temp;
 				temp.Format(IDS_ERR_HOOKFAILED, error);
 				CMessageBox::Show(GetSafeHwnd(), temp, L"TortoiseGit", MB_OK | MB_ICONERROR);
@@ -1655,23 +1614,19 @@ void CSyncDlg::RunPostAction()
 		EnableControlButton(true);
 		SwitchToInput();
 		this->FetchOutList(true);
-	}
-	else if (this->m_CurrentCmd == GIT_COMMAND_PULL)
+	} else if (this->m_CurrentCmd == GIT_COMMAND_PULL) {
 		PullComplete();
-	else if (this->m_CurrentCmd == GIT_COMMAND_FETCH || this->m_CurrentCmd == GIT_COMMAND_FETCHANDREBASE)
+	} else if (this->m_CurrentCmd == GIT_COMMAND_FETCH || this->m_CurrentCmd == GIT_COMMAND_FETCHANDREBASE) {
 		FetchComplete();
-	else if (this->m_CurrentCmd == GIT_COMMAND_SUBMODULE)
-	{
+	} else if (this->m_CurrentCmd == GIT_COMMAND_SUBMODULE) {
 		//this->m_ctrlCmdOut.SetSel(-1,-1);
 		//this->m_ctrlCmdOut.ReplaceSel(L"Done\r\n");
 		//this->m_ctrlCmdOut.SetSel(-1,-1);
 		EnableControlButton(true);
 		SwitchToInput();
-	}
-	else if (this->m_CurrentCmd == GIT_COMMAND_STASH)
+	} else if (this->m_CurrentCmd == GIT_COMMAND_STASH) {
 		StashComplete();
-	else if (this->m_CurrentCmd == GIT_COMMAND_REMOTE)
-	{
+	} else if (this->m_CurrentCmd == GIT_COMMAND_REMOTE) {
 		this->FetchOutList(true);
 		EnableControlButton(true);
 		SwitchToInput();
@@ -1679,8 +1634,8 @@ void CSyncDlg::RunPostAction()
 	}
 }
 
-void CSyncDlg::OnBnClickedButtonCommit()
-{
+
+void CSyncDlg::OnBnClickedButtonCommit() {
 	CString cmd = L"/command:commit";
 	cmd += L" /path:\"";
 	cmd += GitCall::m_CurrentDirStorage.c_str();
@@ -1689,8 +1644,8 @@ void CSyncDlg::OnBnClickedButtonCommit()
 	TortoiseProc::RunTortoiseGitProc(cmd);
 }
 
-void CSyncDlg::OnOK()
-{
+
+void CSyncDlg::OnOK() {
 	UpdateCombox();
 	this->UpdateData();
 	m_ctrlURL.SaveHistory();
@@ -1699,21 +1654,19 @@ void CSyncDlg::OnOK()
 	__super::OnOK();
 }
 
-void CSyncDlg::OnCancel()
-{
+
+void CSyncDlg::OnCancel() {
 	m_bAbort = true;
 	m_GitProgressList.Cancel();
-	if (m_bDone && !m_GitProgressList.IsRunning())
-	{
+	if (m_bDone && !m_GitProgressList.IsRunning()) {
 		CResizableStandAloneDialog::OnCancel();
 		return;
 	}
 	if (m_GitProgressList.IsRunning())
 		WaitForSingleObject(m_GitProgressList.m_pThread->m_hThread, 10000);
 
-	if (GitCall::m_CurrentGitPi.hProcess)
-	{
-		DWORD dwConfirmKillProcess = CRegDWORD(L"Software\\TortoiseGit\\ConfirmKillProcess");
+	if (GitCall::m_CurrentGitPi.hProcess) {
+		const DWORD dwConfirmKillProcess = CRegDWORD(L"Software\\TortoiseGit\\ConfirmKillProcess");
 		if (dwConfirmKillProcess && CMessageBox::Show(m_hWnd, IDS_PROC_CONFIRMKILLPROCESS, IDS_APPNAME, MB_YESNO | MB_ICONQUESTION) != IDYES)
 			return;
 		if (::GenerateConsoleCtrlEvent(CTRL_C_EVENT, 0))
@@ -1722,9 +1675,8 @@ void CSyncDlg::OnCancel()
 		CProgressDlg::KillProcessTree(GitCall::m_CurrentGitPi.dwProcessId);
 	}
 
-	::WaitForSingleObject(GitCall::m_CurrentGitPi.hProcess ,10000);
-	if (m_pThread)
-	{
+	::WaitForSingleObject(GitCall::m_CurrentGitPi.hProcess, 10000);
+	if (m_pThread) {
 		if (::WaitForSingleObject(m_pThread->m_hThread, 5000) == WAIT_TIMEOUT)
 			GitCall::KillRelatedThreads(m_pThread->m_nThreadID, m_pThread->m_hThread);
 	}
@@ -1732,18 +1684,15 @@ void CSyncDlg::OnCancel()
 	CResizableStandAloneDialog::OnCancel();
 }
 
-void CSyncDlg::OnBnClickedButtonSubmodule()
-{
+
+void CSyncDlg::OnBnClickedButtonSubmodule() {
 	const bool bShift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
 	this->UpdateData();
 	UpdateCombox();
 
-	if (bShift)
-	{
-		switch (m_ctrlSubmodule.GetCurrentEntry())
-		{
+	if (bShift) {
+		switch (m_ctrlSubmodule.GetCurrentEntry()) {
 		case 0:
-			[[fallthrough]];
 		case 1:
 			TortoiseProc::RunTortoiseGitProc(std::format(L"/command:subupdate /bkpath:\"{}\"", GitCall::m_CurrentDirStorage.native()));
 			break;
@@ -1761,15 +1710,14 @@ void CSyncDlg::OnBnClickedButtonSubmodule()
 
 	this->SwitchToRun();
 
-	this->m_bAbort=false;
+	this->m_bAbort = false;
 	this->m_GitCmdList.clear();
 
 	ShowTab(IDC_CMD_LOG);
 
 	std::vector<std::wstring> cmd;
 
-	switch (m_ctrlSubmodule.GetCurrentEntry())
-	{
+	switch (m_ctrlSubmodule.GetCurrentEntry()) {
 	case 0:
 		cmd = { L"git.exe", L"submodule", L"update", L"--init", L"--recursive" };
 		if (m_bForce)
@@ -1790,14 +1738,13 @@ void CSyncDlg::OnBnClickedButtonSubmodule()
 	StartWorkerThread();
 }
 
-void CSyncDlg::OnBnClickedButtonStash()
-{
+
+void CSyncDlg::OnBnClickedButtonStash() {
 	const bool bShift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
 	UpdateData();
 	UpdateCombox();
 
-	if (bShift)
-	{
+	if (bShift) {
 		if (m_ctrlStash.GetCurrentEntry() == 0)
 			TortoiseProc::RunTortoiseGitProc(L"/command:stashsave");
 		return;
@@ -1814,12 +1761,12 @@ void CSyncDlg::OnBnClickedButtonStash()
 	ShowTab(IDC_CMD_LOG);
 
 	m_ctrlTabCtrl.ShowTab(IDC_IN_LOGLIST - 1, false);
-	m_ctrlTabCtrl.ShowTab(IDC_IN_CHANGELIST -1, false);
-	m_ctrlTabCtrl.ShowTab(IDC_IN_CONFLICT -1, false);
+	m_ctrlTabCtrl.ShowTab(IDC_IN_CHANGELIST - 1, false);
+	m_ctrlTabCtrl.ShowTab(IDC_IN_CONFLICT - 1, false);
 
 	std::vector<std::wstring> cmd;
-	switch (m_ctrlStash.GetCurrentEntry())
-	{
+	// ReSharper disable once CppDefaultCaseNotHandledInSwitchStatement
+	switch (m_ctrlStash.GetCurrentEntry()) {
 	case 0:
 		cmd = { L"git.exe", L"stash", L"save" };
 		break;
@@ -1837,10 +1784,9 @@ void CSyncDlg::OnBnClickedButtonStash()
 	StartWorkerThread();
 }
 
-void CSyncDlg::OnTimer(UINT_PTR nIDEvent)
-{
-	if( nIDEvent == IDT_INPUT)
-	{
+
+void CSyncDlg::OnTimer(UINT_PTR nIDEvent) {
+	if (nIDEvent == IDT_INPUT) {
 		KillTimer(IDT_INPUT);
 		this->FetchOutList(true);
 		m_ctrlTabCtrl.ShowTab(IDC_TAGCOMPARELIST - 1, false);
@@ -1850,21 +1796,21 @@ void CSyncDlg::OnTimer(UINT_PTR nIDEvent)
 		CProgressDlg::UpdateCmdOutput(m_cliOutputParser, m_ctrlCmdOut, m_ctrlProgress, GetSafeHwnd(), m_pTaskbarList);
 }
 
-LRESULT CSyncDlg::OnTaskbarBtnCreated(WPARAM wParam, LPARAM lParam)
-{
+
+LRESULT CSyncDlg::OnTaskbarBtnCreated(WPARAM wParam, LPARAM lParam) {
 	m_pTaskbarList.Release();
-	m_pTaskbarList.CoCreateInstance(CLSID_TaskbarList);
+	std::ignore = m_pTaskbarList.CoCreateInstance(CLSID_TaskbarList);
 	m_GitProgressList.m_pTaskbarList = m_pTaskbarList;
 	return __super::OnTaskbarButtonCreated(wParam, lParam);
 }
 
-void CSyncDlg::OnBnClickedCheckForce()
-{
+
+void CSyncDlg::OnBnClickedCheckForce() {
 	UpdateData();
 }
 
-void CSyncDlg::OnBnClickedLog()
-{
+
+void CSyncDlg::OnBnClickedLog() {
 	CString cmd = L"/command:log";
 	cmd += L" /path:\"";
 	cmd += GitCall::m_CurrentDirStorage.c_str();
@@ -1873,60 +1819,53 @@ void CSyncDlg::OnBnClickedLog()
 	TortoiseProc::RunTortoiseGitProc(cmd);
 }
 
-LRESULT CSyncDlg::OnProgCmdFinish(WPARAM /*wParam*/, LPARAM /*lParam*/)
-{
+
+LRESULT CSyncDlg::OnProgCmdFinish(WPARAM /*wParam*/, LPARAM /*lParam*/) {
 	RefreshCursor();
 	RunPostAction();
 	return 0;
 }
 
-void CSyncDlg::OnDestroy()
-{
+
+void CSyncDlg::OnDestroy() {
 	m_bWantToExit = true;
 	__super::OnDestroy();
 }
 
-void CSyncDlg::SetTheme(bool bDark)
-{
+
+void CSyncDlg::SetTheme(bool bDark) {
 	__super::SetTheme(bDark);
-	CMFCVisualManager::GetInstance()->DestroyInstance();
-	if (bDark)
-	{
+	CMFCVisualManager::DestroyInstance();
+	if (bDark) {
 		CMFCVisualManager::SetDefaultManager(RUNTIME_CLASS(CThemeMFCVisualManager));
 		m_ctrlTabCtrl.ModifyTabStyle(CMFCTabCtrl::STYLE_3D);
-	}
-	else
-	{
+	} else {
 		CMFCVisualManager::SetDefaultManager(RUNTIME_CLASS(CMFCVisualManagerWindows));
 		m_ctrlTabCtrl.ModifyTabStyle(CMFCTabCtrl::STYLE_FLAT);
 	}
 	CMFCVisualManager::RedrawAll();
 }
 
-void CSyncDlg::OnEnLinkLog(NMHDR *pNMHDR, LRESULT *pResult)
-{
+
+void CSyncDlg::OnEnLinkLog(NMHDR* pNMHDR, LRESULT* pResult) {
 	// similar code in ProgressDlg.cpp and LogDlg.cpp
-	ENLINK *pEnLink = reinterpret_cast<ENLINK *>(pNMHDR);
-	if ((pEnLink->msg == WM_LBUTTONUP) || (pEnLink->msg == WM_SETCURSOR))
-	{
+	const ENLINK* pEnLink = reinterpret_cast<ENLINK*>(pNMHDR);
+	if ((pEnLink->msg == WM_LBUTTONUP) || (pEnLink->msg == WM_SETCURSOR)) {
 		CString msg;
 		m_ctrlCmdOut.GetWindowText(msg);
 		msg.Replace(L"\r\n", L"\n");
 		CString url = msg.Mid(pEnLink->chrg.cpMin, pEnLink->chrg.cpMax - pEnLink->chrg.cpMin);
 		// check if it's an email address
-		auto atpos = url.Find(L'@');
+		const auto atpos = url.Find(L'@');
 		if ((atpos > 0) && (url.ReverseFind(L'.') > atpos) && !::PathIsURL(url))
 			url = L"mailto:" + url;
-		if (::PathIsURL(url))
-		{
-			if (pEnLink->msg == WM_LBUTTONUP)
+		if (::PathIsURL(url)) {
+			if (pEnLink->msg == WM_LBUTTONUP) {
 				ShellExecute(GetSafeHwnd(), L"open", url, nullptr, nullptr, SW_SHOWDEFAULT);
-			else
-			{
-				static RECT prevRect = { 0 };
+			} else {
+				static RECT prevRect{};
 				CWnd* pMsgView = &m_ctrlCmdOut;
-				if (pMsgView)
-				{
+				if (pMsgView) {
 					RECT rc;
 					POINTL pt;
 					pMsgView->SendMessage(EM_POSFROMCHAR, reinterpret_cast<WPARAM>(&pt), pEnLink->chrg.cpMin);
@@ -1935,8 +1874,7 @@ void CSyncDlg::OnEnLinkLog(NMHDR *pNMHDR, LRESULT *pResult)
 					pMsgView->SendMessage(EM_POSFROMCHAR, reinterpret_cast<WPARAM>(&pt), pEnLink->chrg.cpMax);
 					rc.right = pt.x;
 					rc.bottom = pt.y + 12;
-					if ((prevRect.left != rc.left) || (prevRect.top != rc.top))
-					{
+					if ((prevRect.left != rc.left) || (prevRect.top != rc.top)) {
 						m_tooltips.DelTool(pMsgView, 1);
 						m_tooltips.AddTool(pMsgView, url, &rc, 1);
 						prevRect = rc;
@@ -1948,19 +1886,18 @@ void CSyncDlg::OnEnLinkLog(NMHDR *pNMHDR, LRESULT *pResult)
 	*pResult = 0;
 }
 
-void CSyncDlg::OnEnscrollLog()
-{
+
+void CSyncDlg::OnEnscrollLog() {
 	m_tooltips.DelTool(&m_ctrlCmdOut, 1);
 }
 
-void CSyncDlg::StartWorkerThread()
-{
+
+void CSyncDlg::StartWorkerThread() {
 	if (InterlockedExchange(&m_bBlock, TRUE))
 		return;
 
 	m_pThread = AfxBeginThread(ProgressThreadEntry, this, THREAD_PRIORITY_NORMAL);
-	if (!m_pThread)
-	{
+	if (!m_pThread) {
 		InterlockedExchange(&m_bBlock, FALSE);
 		CMessageBox::Show(this->m_hWnd, IDS_ERR_THREADSTARTFAILED, IDS_APPNAME, MB_OK | MB_ICONERROR);
 		SwitchToInput();

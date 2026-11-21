@@ -13,6 +13,7 @@ module;
 // NOLINTBEGIN(*-pro-type-reinterpret-cast)
 export module ProgressDlg;
 import tgit;
+import wil.MFC;
 import TortoiseProc;
 import AppUtils.Window;
 import TGitMessageBox;
@@ -45,7 +46,7 @@ static void EnsurePostMessage(CWnd* pWnd, UINT Msg, WPARAM wParam, LPARAM lParam
 }
 
 export namespace ProgressDlg {
-// constants, not macros: SyncDlg.cpp reuses them and macros do not cross an import
+
 inline constexpr UINT MSG_PROGRESSDLG_UPDATE_UI = WM_USER + 121;
 
 // CProgressDlg dialog
@@ -457,12 +458,9 @@ LRESULT CProgressDlg::OnProgressUpdateUI(WPARAM wParam, LPARAM lParam)
 			}
 		}
 		{
-			CString text;
-			m_Log.GetWindowText(text);
-			text.Remove('\r');
-			if (static_cast<DWORD>(CRegStdDWORD(L"Software\\TortoiseGit\\StyleGitOutput", TRUE)) == TRUE)
-				wil::MFC::StyleWarningsErrors(text, &m_Log);
-			wil::MFC::StyleURLs(text, &m_Log);
+			if (wil::reg::try_get_tgit_bool(L"StyleGitOutput").value_or(true))
+				wil::MFC::StyleWarningsErrors(m_Log);
+			wil::MFC::StyleURLs(m_Log);
 		}
 
 		if (m_Animate.IsPlaying() && !m_GitStatus)

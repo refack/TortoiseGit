@@ -1,21 +1,26 @@
 ﻿export module FilterHelper;
 import std;
+import grist;
 
 class CGitLogListBase;
 
+
+
 export class CFilterHelper {
-	std::vector<std::wregex> m_patterns;
+	std::vector<std::wregex> m_patterns{};
+
+
 
 	/// sub-string matching info
-	enum class Prefix
-	{
+	enum class Prefix {
 		And,
 		Or,
 		AndNot,
 	};
 
-	struct SCondition
-	{
+
+
+	struct SCondition {
 		/// sub-strings to find; normalized to lower case
 		std::wstring subString;
 
@@ -30,8 +35,10 @@ export class CFilterHelper {
 		size_t nextOrIndex;
 	};
 
+
+
 	/// list of sub-strings to find; normalized to lower case
-	std::vector<SCondition> subStringConditions;
+	std::vector<SCondition> subStringConditions{};
 
 	// construction utility
 	void AddSubString(CString token, Prefix prefix);
@@ -54,7 +61,7 @@ public:
 	/// filter utiltiy method
 	bool Match(std::wstring& text) const;
 
-	bool CalculateFinalResult(bool result) const { return result ^ m_bNegate; }
+	bool CalculateFinalResult(const bool result) const { return result ^ m_bNegate; }
 	/// construction. A plain value: copies are deep, moves are noexcept, so a
 	/// holder can swap a whole filter in without ever exposing a half-assigned one.
 	CFilterHelper() = default;
@@ -66,7 +73,7 @@ public:
 	virtual ~CFilterHelper() = default;
 
 	/// returns a vector with all the ranges where a match was found.
-	void GetMatchRanges(std::vector<CHARRANGE>& ranges, CString text, int offset) const;
+	void GetMatchRanges(char_range_vector& ranges, CString text, int offset) const;
 
 	/// compare filter specs
 	bool operator==(const CFilterHelper& rhs) const;
@@ -76,15 +83,15 @@ public:
 	bool IsFilterActive() const { return !(m_patterns.empty() && subStringConditions.empty()); }
 
 	/// called to parse a (potentially incorrect) regex spec
-	bool ValidateRegexp(const CString& regexp_str, std::vector<std::wregex>& patterns);
+	bool ValidateRegexp(const CString& regexp_str, std::vector<std::wregex>& patterns) const noexcept;
 
 	DWORD GetSelectedFilters() const { return m_dwAttributeSelector; }
 };
 
 
+
 // filter utiltiy method
-bool CFilterHelper::Match(std::wstring& text) const
-{
+bool CFilterHelper::Match(std::wstring& text) const {
 	// empty text does not match
 	if (text.empty())
 		return false;
@@ -92,55 +99,36 @@ bool CFilterHelper::Match(std::wstring& text) const
 	if (!m_bCaseSensitive)
 		_wcslwr_s(&text.at(0), text.size() + 1); // make sure the \0 at the end is included
 
-	if (m_patterns.empty())
-	{
+	if (m_patterns.empty()) {
 		// require all strings to be present
 		bool current_value = true;
-		for (size_t i = 0, count = subStringConditions.size(); i < count; ++i)
-		{
-			const SCondition& condition = subStringConditions[i];
-			bool found = text.find(condition.subString) != std::wstring::npos;
-			switch (condition.prefix)
-			{
+		for (size_t i = 0; i < subStringConditions.size(); ++i) {
+			const auto& [subString, prefix, nextOrIndex] = subStringConditions[i];
+			bool found = text.contains(subString);
+			switch (prefix) {
 			case Prefix::AndNot:
 				found = !found;
 				[[fallthrough]];
 			case Prefix::And:
-				if (!found)
-				{
-					// not a match, so skip to the next "+"-prefixed item
-					if (condition.nextOrIndex == 0)
-						return false;
-
-					current_value = false;
-					i = condition.nextOrIndex - 1;
-				}
-				break;
-
 			case Prefix::Or:
-				current_value |= found;
-				if (!current_value)
-				{
-					// not a match, so skip to the next "+"-prefixed item
-					if (condition.nextOrIndex == 0)
-						return false;
-
-					i = condition.nextOrIndex - 1;
-				}
+				const bool matched = prefix == Prefix::And ? found : (current_value |= found);
+				if (matched)
+					break;
+				// not a match: skip to the next "+"-prefixed item
+				if (nextOrIndex == 0)
+					return false;
+				current_value = false; // no-op for Or, needed for And
+				i = nextOrIndex - 1;
 				break;
 			}
 		}
 	}
 
-	for (const auto& pattern : m_patterns)
-	{
-		try
-		{
+	for (const auto& pattern : m_patterns) {
+		try {
 			if (!std::regex_search(text, pattern, std::regex_constants::match_any))
 				return false;
-		}
-		catch (std::exception& /*e*/)
-		{
+		} catch (...) {
 			return false;
 		}
 	}
@@ -148,25 +136,22 @@ bool CFilterHelper::Match(std::wstring& text) const
 	return true;
 }
 
-void CFilterHelper::GetMatchRanges(std::vector<CHARRANGE>& ranges, CString textUTF16, int offset) const
-{
+
+void CFilterHelper::GetMatchRanges(char_range_vector& ranges, CString textUTF16, int offset) const {
 	// normalize to lower case
 	if (!m_bCaseSensitive && !textUTF16.IsEmpty())
 		textUTF16.MakeLower();
 
-	if (m_patterns.empty())
-	{
-		auto toScan = static_cast<LPCWSTR>(textUTF16);
-		for (auto iter = subStringConditions.cbegin(), end = subStringConditions.cend(); iter != end; ++iter)
-		{
+	if (m_patterns.empty()) {
+		const auto* toScan = static_cast<LPCWSTR>(textUTF16);
+		for (auto iter = subStringConditions.cbegin(), end = subStringConditions.cend(); iter != end; ++iter) {
 			if (iter->prefix == Prefix::AndNot)
 				continue;
 
 			auto toFind = iter->subString.c_str();
 			const size_t toFindLength = iter->subString.size();
 			auto pFound = wcsstr(toScan, toFind);
-			while (pFound)
-			{
+			while (pFound) {
 				CHARRANGE range;
 				range.cpMin = static_cast<LONG>(pFound - toScan) + offset;
 				range.cpMax = static_cast<LONG>(range.cpMin + toFindLength);
@@ -174,16 +159,12 @@ void CFilterHelper::GetMatchRanges(std::vector<CHARRANGE>& ranges, CString textU
 				pFound = wcsstr(pFound + 1, toFind);
 			}
 		}
-	}
-	else
-	{
-		for (auto it = m_patterns.cbegin(); it != m_patterns.cend(); ++it)
-		{
-			const std::wcregex_iterator end;
-			for (std::wcregex_iterator it2(textUTF16, static_cast<LPCWSTR>(textUTF16) + textUTF16.GetLength(), *it); it2 != end; ++it2)
-			{
+	} else {
+		const std::wcregex_iterator end;
+		for (auto& it : m_patterns) {
+			for (std::wcregex_iterator it2(textUTF16, static_cast<LPCWSTR>(textUTF16) + textUTF16.GetLength(), it); it2 != end; ++it2) {
 				const ptrdiff_t matchposID = it2->position(0);
-				CHARRANGE range = { static_cast<LONG>(matchposID) + offset, static_cast<LONG>(matchposID + (*it2)[0].str().size()) + offset };
+				CHARRANGE range = { .cpMin = static_cast<LONG>(matchposID) + offset, .cpMax = static_cast<LONG>(matchposID + (*it2)[0].str().size()) + offset };
 				ranges.push_back(range);
 			}
 		}
@@ -192,44 +173,38 @@ void CFilterHelper::GetMatchRanges(std::vector<CHARRANGE>& ranges, CString textU
 	if (ranges.empty())
 		return;
 
-	auto begin = ranges.begin();
-	auto end = ranges.end();
+	std::ranges::sort(ranges, {}, &CHARRANGE::cpMin);
 
-	std::sort(begin, end, [](const CHARRANGE& lhs, const CHARRANGE& rhs) -> bool { return lhs.cpMin < rhs.cpMin; });
-
-	// once we are at it, merge adjacent and / or overlapping ranges
-	auto target = begin;
-	for (auto source = begin + 1; source != end; ++source)
-	{
-		if (target->cpMax < source->cpMin)
-			*(++target) = *source;
-		else
-			target->cpMax = std::max(target->cpMax, source->cpMax);
+	// merge adjacent and / or overlapping ranges
+	auto target = ranges.begin();
+	for (auto source : ranges | std::views::drop(1)) {
+		if (target->cpMax < source.cpMin) {
+			++target;
+			*target = source;
+		} else {
+			target->cpMax = std::max(target->cpMax, source.cpMax);
+		}
 	}
-	ranges.erase(++target, end);
+	ranges.erase(target + 1, ranges.end());
 }
 
-// called to parse a (potentially incorrect) regex spec
-bool CFilterHelper::ValidateRegexp(const CString& regexp_str, std::vector<std::wregex>& patterns)
-{
-	try
-	{
-		std::regex_constants::syntax_option_type type = m_bCaseSensitive ? (std::regex_constants::ECMAScript) : (std::regex_constants::ECMAScript | std::regex_constants::icase);
 
-		auto pat = std::wregex(regexp_str, type);
+// called to parse a (potentially incorrect) regex spec
+bool CFilterHelper::ValidateRegexp(const CString& regexp_str, std::vector<std::wregex>& patterns) const noexcept {
+	try {
+		const auto regexStyle = std::regex_constants::ECMAScript | m_bCaseSensitive ? 0U : std::regex_constants::icase;
+
+		auto pat = std::wregex(regexp_str, regexStyle);
 		patterns.push_back(pat);
 		return true;
-	}
-	catch (std::exception&)
-	{
-	}
+	} catch (...) {}
 
 	return false;
 }
 
+
 // construction utility
-void CFilterHelper::AddSubString(CString token, Prefix prefix)
-{
+void CFilterHelper::AddSubString(CString token, const Prefix prefix) {
 	if (token.IsEmpty())
 		return;
 
@@ -242,10 +217,8 @@ void CFilterHelper::AddSubString(CString token, Prefix prefix)
 
 	// update previous conditions
 	const size_t newPos = subStringConditions.size() - 1;
-	if (prefix == Prefix::Or)
-	{
-		for (size_t i = newPos; i > 0; --i)
-		{
+	if (prefix == Prefix::Or) {
+		for (size_t i = newPos; i > 0; --i) {
 			if (subStringConditions[i - 1].nextOrIndex > 0)
 				break;
 
@@ -254,16 +227,15 @@ void CFilterHelper::AddSubString(CString token, Prefix prefix)
 	}
 }
 
-CFilterHelper::CFilterHelper(const CString& filter, bool filterWithRegex, DWORD selectedFilter, bool caseSensitive)
-	: m_dwAttributeSelector(selectedFilter)
-	, m_bCaseSensitive(caseSensitive)
-{
+
+CFilterHelper::CFilterHelper(const CString& filter, const bool filterWithRegex, const DWORD selectedFilter, const bool caseSensitive) :
+	m_dwAttributeSelector(selectedFilter)
+	, m_bCaseSensitive(caseSensitive) {
 	// decode string matching spec
 	CString filterText = filter;
 
 	// if the first char is '!', negate the filter
-	if (filter.GetLength() && filter[0] == L'!')
-	{
+	if (filter.GetLength() && filter[0] == L'!') {
 		m_bNegate = true;
 		filterText = filterText.Mid(static_cast<int>(wcslen(L"!")));
 	}
@@ -272,25 +244,19 @@ CFilterHelper::CFilterHelper(const CString& filter, bool filterWithRegex, DWORD 
 
 	if (useRegex)
 		useRegex = ValidateRegexp(filterText, m_patterns);
-	else
-	{
+	else {
 		// now split the search string into words so we can search for each of them
 		int curPos = 0;
 		const int length = filterText.GetLength();
 
-		while (curPos < length && curPos >= 0)
-		{
+		while (curPos < length && curPos >= 0) {
 			// skip spaces
-			for (; (curPos < length) && (filterText[curPos] == L' '); ++curPos)
-			{
-			}
+			for (; (curPos < length) && (filterText[curPos] == L' '); ++curPos) {}
 
 			// has it a prefix?
 			Prefix prefix = Prefix::And;
-			if (curPos < length)
-			{
-				switch (filterText[curPos])
-				{
+			if (curPos < length) {
+				switch (filterText[curPos]) {
 				case L'-':
 					prefix = Prefix::AndNot;
 					++curPos;
@@ -304,33 +270,25 @@ CFilterHelper::CFilterHelper(const CString& filter, bool filterWithRegex, DWORD 
 			}
 
 			// escaped string?
-			if (curPos < length && filterText[curPos] == L'"')
-			{
+			if (curPos < length && filterText[curPos] == L'"') {
 				CString subString;
-				while (++curPos < length)
-				{
-					if (filterText[curPos] == L'"')
-					{
+				while (++curPos < length) {
+					if (filterText[curPos] == L'"') {
 						// double double quotes?
-						if (++curPos < length && filterText[curPos] == L'"')
-						{
+						if (++curPos < length && filterText[curPos] == L'"') {
 							// keep one and continue within sub-string
 							subString.AppendChar(L'"');
-						}
-						else
-						{
+						} else {
 							// end of sub-string?
 							if (curPos >= length || filterText[curPos] == L' ')
 								break;
-							else
-							{
+							else {
 								// add to sub-string & continue within it
 								subString.AppendChar(L'"');
 								subString.AppendChar(filterText[curPos]);
 							}
 						}
-					}
-					else
+					} else
 						subString.AppendChar(filterText[curPos]);
 				}
 
@@ -344,8 +302,8 @@ CFilterHelper::CFilterHelper(const CString& filter, bool filterWithRegex, DWORD 
 	}
 }
 
-bool CFilterHelper::operator==(const CFilterHelper& rhs) const
-{
+
+bool CFilterHelper::operator==(const CFilterHelper& rhs) const {
 	if (this == &rhs)
 		return true;
 
@@ -361,8 +319,8 @@ bool CFilterHelper::operator==(const CFilterHelper& rhs) const
 	if (subStringConditions.size() != rhs.subStringConditions.size())
 		return false;
 
-	for (auto lhsIt = subStringConditions.cbegin(), lhsEnd = subStringConditions.cend(), rhsIt = rhs.subStringConditions.cbegin(); lhsIt != lhsEnd; ++rhsIt, ++lhsIt)
-	{
+	for (auto lhsIt = subStringConditions.cbegin(), lhsEnd = subStringConditions.cend(), rhsIt = rhs.subStringConditions.cbegin(); lhsIt != lhsEnd; ++rhsIt, ++
+	     lhsIt) {
 		if (lhsIt->subString != rhsIt->subString || lhsIt->prefix != rhsIt->prefix || lhsIt->nextOrIndex != rhsIt->nextOrIndex)
 			return false;
 	}
@@ -371,7 +329,7 @@ bool CFilterHelper::operator==(const CFilterHelper& rhs) const
 	return true;
 }
 
-bool CFilterHelper::operator!=(const CFilterHelper& rhs) const
-{
+
+bool CFilterHelper::operator!=(const CFilterHelper& rhs) const {
 	return !operator==(rhs);
 }

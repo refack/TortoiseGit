@@ -348,42 +348,57 @@ wil::unique_git_repository OpenGitRepository(const std::wstring_view gitDir) {
 /// otherwise (GIT_ENOTFOUND for a missing key). GetConfigBOOL takes Win32's BOOL,
 /// i.e. int, and like GetConfigBool leaves \a value untouched on any error, so a
 /// caller's preset default survives.
-int GetConfigBOOL(const git_config* const config, const std::wstring_view key, int& value) {
-	if (!config)
-		return -1;
-	return git_config_get_bool(&value, config, CUnicodeUtils::StdGetUTF8(key).c_str());
+std::expected<bool, int> TryGetConfigBool(const git_config* const config, const str::IsTCompString auto& key) {
+	int val{};
+	auto&& ret = git_config_get_bool(&val, config, str::WStringToUTF8(key).c_str());
+	if (ret != git_error_code::GIT_OK)
+		return std::unexpected{ret};
+	return val != 0;
 }
-
 
 int GetConfigBool(const git_config* const config, const std::wstring_view key, bool& value) {
-	int out = 0;
-	if (const int ret = GetConfigBOOL(config, key, out); ret < 0)
-		return ret;
-	value = out != 0;
-	return 0;
-}
-
-
-/// \a value is emptied on a libgit2 error and left untouched without a config.
-/// TOut is anything that assigns from a const wchar_t* - a CStringW or a std::wstring.
-template <typename TOut>
-int GetConfigString(const git_config* const config, const std::wstring_view key, TOut& value) {
 	if (!config)
 		return -1;
-	wil::unique_git_buf buf;
-	if (const int ret = git_config_get_string_buf(&buf, config, CUnicodeUtils::StdGetUTF8(key).c_str()); ret) {
-		value = L"";
-		return ret;
-	}
-	value = CUnicodeUtils::GetUnicode<std::wstring>(std::string_view(buf.ptr, buf.size)).c_str();
-	return 0;
+	auto&& ret = TryGetConfigBool(config, key);
+	if (!ret)
+		return ret.error();
+	value = ret.value();
+	return git_error_code::GIT_OK;
 }
 
 
-/// A CStringW key - the MFC UI's. Constrained, so a literal binds the view one.
-template <tgit::str::IsATLCStringDuck TKey, typename TOut>
-int GetConfigString(const git_config* const config, const TKey& key, TOut& value) {
-	return GetConfigString(config, std::wstring_view(tgit::str::StringView{ key }), value);
+std::expected<std::wstring, int> TryGetConfigString(const git_config* const config, const str::IsTCompString auto& key) {
+	wil::unique_git_buf buf;
+	if (const int ret = git_config_get_string_buf(&buf, config, str::WStringToUTF8(key).c_str()); ret != git_error_code::GIT_OK)
+		return std::unexpected{ret};
+
+	auto&& value = str::UTF8ToWString(std::string_view(buf.ptr, buf.size));
+	return value;
+}
+
+
+template <typename TOut>
+int GetConfigString(const git_config* const config, const str::IsTCompString auto& key, TOut& value) {
+	if (!config)
+		return git_error_code::GIT_ERROR;
+	const auto ret = TryGetConfigString(config, key);
+	if (!ret)
+		return ret.error();
+	value = str::StringViewTraits<TOut>::out(ret.value());
+	return git_error_code::GIT_OK;
+}
+
+
+std::expected<long, int> TryGetConfigLong(const git_config* const config, const str::IsTCompString auto& key) {
+	wil::unique_git_buf buf;
+	if (const int ret = git_config_get_string_buf(&buf, config, str::WStringToUTF8(key).c_str()); ret != git_error_code::GIT_OK)
+		return std::unexpected{ret};
+
+	long value{};
+	auto [end, ec] = std::from_chars(buf.ptr, buf.ptr + buf.size, value);
+	if (ec != std::errc{})
+		return std::unexpected{git_error_code::GIT_EINVALID};
+	return value;
 }
 
 

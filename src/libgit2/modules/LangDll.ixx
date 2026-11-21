@@ -27,7 +27,7 @@ std::wstring GetCompatibleDLLVersion(const std::wstring& appPath) {
 	CSimpleIni hotfixIniFile;
 	if (hotfixIniFile.LoadFile((appPath + L"\\hotfix.ini").data()) == SI_OK) {
 		if (const auto* langpackversion = hotfixIniFile.GetValue(L"tortoisegit", L"versionstringlanguagepacks"); langpackversion) {
-			const auto in_narrow = str::WStringToUTF8(langpackversion);
+			const auto in_narrow = str::WStringToUTF8({langpackversion, std::dynamic_extent});
 			if (
 				const auto versionComponents = tgit::str::version_tok(in_narrow);
 				versionComponents.size() == 4 &&
@@ -90,7 +90,7 @@ std::vector<lang_buf_pair> GetInstalledLanguages(bool includeNative = false, boo
  * Helper class to load language dependent resource dlls.
  */
 class CLangDll {
-	CAutoLibrary m_hInstance;
+	CAutoLibrary m_hInstance{};
 	DWORD m_langId = s_defaultLang;
 
 public:

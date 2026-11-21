@@ -1,0 +1,6 @@
+InheritParentConfig: true
+Checks:
+  - -*-virtual-class-destructor
+  - -*-signed-bitwise
+  - -*-init-variables
+  - -*-convert-member-functions-to-static

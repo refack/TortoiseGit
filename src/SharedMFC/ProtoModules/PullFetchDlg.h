@@ -27,11 +27,31 @@ import Registry;
 
 class CPullFetchDlg : public CHorizontalResizableStandAloneDialog
 {
+public:
+
 	DECLARE_DYNAMIC(CPullFetchDlg)
 
-public:
-	CPullFetchDlg(CWnd* pParent = nullptr);   // standard constructor
-	virtual ~CPullFetchDlg();
+
+	explicit CPullFetchDlg(CWnd* pParent = nullptr)
+	: CHorizontalResizableStandAloneDialog(CPullFetchDlg::IDD, pParent)
+	, m_IsPull(TRUE)
+	, m_bRebase(BST_UNCHECKED)
+	, m_bRebasePreserveMerges(false)
+	, m_bRebaseActivatedInConfigForPull(false)
+	, m_bPrune(BST_INDETERMINATE)
+	, m_bSquash(BST_UNCHECKED)
+	, m_bNoFF(BST_UNCHECKED)
+	, m_bFFonly(BST_UNCHECKED)
+	, m_bFetchTags(BST_INDETERMINATE)
+	, m_bNoCommit(BST_UNCHECKED)
+	, m_bDepth(BST_UNCHECKED)
+	, m_nDepth(1)
+	, m_bAllRemotes(BST_UNCHECKED)
+	, m_bNamedRemoteFetchAll(wil::reg::try_get_tgit_bool(L"NamedRemoteFetchAll").value_or(true))
+	{}
+
+
+	virtual ~CPullFetchDlg() override = default;
 
 // Dialog Data
 	enum { IDD = IDD_PULLFETCH };
@@ -42,9 +62,9 @@ protected:
 	CHistoryCombo	m_Other;
 	CHistoryCombo	m_RemoteBranch;
 	BOOL OnInitDialog() override;
-	CRegString	m_RemoteReg;
-	CRegDWORD	m_regRebase;
-	CRegDWORD	m_regFFonly;
+	CRegString	m_RemoteReg{};
+	CRegDWORD	m_regRebase{};
+	CRegDWORD	m_regFFonly{};
 
 	DECLARE_MESSAGE_MAP()
 public:
@@ -72,7 +92,7 @@ protected:
 
 	CHyperLink	m_RemoteManage;
 
-	bool		m_bNamedRemoteFetchAll;
+	bool		m_bNamedRemoteFetchAll{};
 
 	afx_msg void OnCbnSelchangeRemote();
 	afx_msg void OnBnClickedRd();
