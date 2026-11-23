@@ -12,7 +12,6 @@ import grist;
 import GitRevLoglist;
 import FindDlg;
 import FilterHelper;
-import RIAA;
 import GitMailmap;
 import TGitMessageBox;
 import ProjectProperties;

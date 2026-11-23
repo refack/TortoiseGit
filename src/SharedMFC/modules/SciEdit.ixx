@@ -1224,7 +1224,7 @@ void CSciEdit::OnContextMenu(CWnd* /*pWnd*/, CPoint point) {
 
 
 bool CSciEdit::StyleEnteredText(const Sci_Position startstylepos, const Sci_Position endstylepos) const {
-	constexpr auto char2style_map = std::array{ std::pair{'*', STYLE_BOLD}, std::pair{'^', STYLE_ITALIC}, std::pair{'_', STYLE_UNDERLINED} };
+	constexpr auto char2style_map = std::array{ {'*', STYLE_BOLD}, {'^', STYLE_ITALIC}, {'_', STYLE_UNDERLINED} };
 
 	bool has_style = false;
 	const auto line_0 = static_cast<int>(Call(SCI_LINEFROMPOSITION, startstylepos));
@@ -1672,4 +1672,6 @@ BOOL CSciEdit::AdjustThemeProc(const HWND hwnd, LPARAM /*lParam*/) {
 
 	return TRUE;
 }
+export using namespace Scintilla;
+
 // NOLINTEND(*-use-nodiscard)

@@ -20,7 +20,6 @@
 
 #include "Utils/SysImageList.h"
 import TGitPath;
-import RIAA;
 
 // CString here is MFC's, from the header's afxwin.h: this source is in the MFC library only.
 #include <commctrl.h>

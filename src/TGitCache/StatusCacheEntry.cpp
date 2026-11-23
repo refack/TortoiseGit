@@ -20,7 +20,7 @@
 #include "stdafx.h"
 #include "StatusCacheEntry.h"
 import TGitStatus;
-import TGitCache.CacheInterface;
+import TGitCache;
 import Registry;
 
 #define CACHEVERION 8

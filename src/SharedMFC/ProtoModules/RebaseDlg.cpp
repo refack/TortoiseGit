@@ -38,7 +38,7 @@ import CommitDlg;		// CCommitDlg: edit/squash steps commit through it
 
 import tgit.Hooks;
 import DPIAware;
-import TGitCache.CacheInterface;
+import TGitCache;
 import StandAloneDlg;
 import StatusListActions;	// the stock IStatusListActions for the status list
 import LogListActions;		// the stock ILogListActions for the commit list

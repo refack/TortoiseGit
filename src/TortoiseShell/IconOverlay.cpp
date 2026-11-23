@@ -22,7 +22,7 @@
 #include "ShellExt.h"
 #include "ShellState.h"
 import PreserveChdir;
-import TGitCache.CacheInterface;
+import TGitCache;
 import TGitPath;	// GitAdminDir lives in the TGitPath module
 
 // "The Shell calls IShellIconOverlayIdentifier::GetOverlayInfo to request the

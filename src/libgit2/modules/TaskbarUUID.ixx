@@ -7,7 +7,6 @@ export module TaskbarUUID;
 
 import std;
 import Registry;
-import RIAA;
 import CmdLineParser;
 import wil;		// com_ptr_nothrow, what CComPtr was
 

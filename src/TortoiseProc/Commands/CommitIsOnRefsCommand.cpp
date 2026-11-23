@@ -19,9 +19,10 @@
 #include "stdafx.h"
 #include "std.h"
 
-#include "CommitIsOnRefsCommand.h"
-#include "ProtoModules/CommitIsOnRefsDlg.h"
+import Dialogs.CommitIsOnRefsDlg;
 import TortoiseProc;
+
+#include "CommitIsOnRefsCommand.h"
 
 bool CommitIsOnRefsCommand::Execute()
 {

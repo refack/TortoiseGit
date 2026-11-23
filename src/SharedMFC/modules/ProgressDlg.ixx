@@ -2,6 +2,7 @@ module;
 #include "stdafx.h"
 
 #include <Tlhelp32.h>
+// TODO: what is up with this
 #include <wil/win32_helpers.h>	// textual std inside: must precede LogFile.h's imports
 
 #include "ProtoModules/LoglistUtils.h"
@@ -22,7 +23,7 @@ import IconMenu;
 import StandAloneDlg;
 import MenuButton;
 import SysProgressDlg;
-import TGitCache.CacheInterface;
+import TGitCache;
 export import ProgressTypes;	// GitProgressAutoClose, PostCmd*: part of CProgressDlg's interface
 
 using namespace tgit;

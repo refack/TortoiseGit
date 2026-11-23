@@ -774,7 +774,7 @@ void CRegStringCommon<Base>::InternalRead(HKEY hKey, typename Base::StringT& val
 		const auto pStr = std::make_unique<wchar_t[]>(size);
 		Base::m_lastError = RegQueryValueEx(hKey, Base::GetPlainString(Base::m_key), nullptr, &type, reinterpret_cast<BYTE*>(pStr.get()), &size);
 		if (Implies(Base::m_lastError == ERROR_SUCCESS, type == REG_SZ || type == REG_EXPAND_SZ))
-			value = Base::StringT(pStr.get());
+			value = typename Base::StringT(pStr.get());
 	}
 }
 

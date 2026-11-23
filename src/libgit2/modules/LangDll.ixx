@@ -8,7 +8,6 @@ import std;
 import wil;
 
 import DirFileEnum;	// GetInstalledLanguages; it was TORTOISEGITPROC-only, a per-consumer macro a module never sees
-import RIAA;
 import Registry;
 import PathUtils;
 import str_utils;

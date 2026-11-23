@@ -22,7 +22,6 @@
 import std;
 import wil;
 import TGitPath;
-import RIAA;
 import GitIndex;	// git_wc_status_kind / git_wc_status2_t
 import TGitStatus;
 import std;

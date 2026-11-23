@@ -6,8 +6,12 @@
       "hidden": true,
       "generator": "Ninja",
       "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "environment": {
+          "VC_TOOLS_DIR": "C:/bin/dev/Microsoft/2026Community/VC/Tools/MSVC/14.51.36231"
+      },
       "cacheVariables": {
-        "CMAKE_MAKE_PROGRAM": "${sourceDir}/contrib/ninja-sarif.cmd"
+        "VCPKG_MANIFEST_INSTALL": "OFF",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       }
     },
     {
@@ -20,9 +24,8 @@
         "redirect": "CMakeTrace.txt"
       },
       "cacheVariables": {
+        "CMAKE_MAKE_PROGRAM": "${sourceDir}/contrib/ninja-sarif.cmd",
         "CMAKE_BUILD_TYPE": "Debug",
-        "VCPKG_MANIFEST_INSTALL": "OFF",
-        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
         "CMAKE_C_COMPILER_LAUNCHER": "pwsh;-NoProfile;-NonInteractive;-ExecutionPolicy;Bypass;-File;${sourceDir}/contrib/cl-shim.ps1",
         "CMAKE_CXX_COMPILER_LAUNCHER": "pwsh;-NoProfile;-NonInteractive;-ExecutionPolicy;Bypass;-File;${sourceDir}/contrib/cl-shim.ps1"
       }
@@ -34,9 +37,7 @@
       "description": "No cl-shim (SARIF/logging is a dev-loop tool, and its /showIncludes filter makes header deps inexact); manifest install ON because a fresh tree has no vcpkg_installed of its own.",
       "binaryDir": "build/release",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
-        "VCPKG_MANIFEST_INSTALL": "OFF",
-        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+        "CMAKE_BUILD_TYPE": "Release"
       }
     },
     {
@@ -53,10 +54,7 @@
         "CXX": "clang-cl"
       },
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "VCPKG_MANIFEST_INSTALL": "OFF",
-        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "CMAKE_CXX_STDLIB_MODULES_JSON": "C:/bin/dev/Microsoft/2026Community/VC/Tools/MSVC/14.51.36231/modules/modules.json"
+        "CMAKE_BUILD_TYPE": "Debug"
       }
     }
   ]

@@ -8,14 +8,6 @@ import std;
 using std::operator""sv;
 
 
-export namespace tgit::invarients {
-
-constexpr auto OID_MAX_SIZE = GIT_OID_MAX_SIZE;
-constexpr auto HASH_MAX_HEXSIZE = GIT_OID_MAX_HEXSIZE;
-
-constexpr auto XMESSAGEBOX_APPREGPATH = "Software\\TortoiseGit\\";
-constexpr auto REGSTRING_DARKTHEME = L"Software\\TortoiseGit\\DarkTheme";
-
 
 // ~~~~~~ DEADEND ~~~~~~
 // extern "C" namespace {
@@ -59,11 +51,12 @@ constexpr auto REGSTRING_DARKTHEME = L"Software\\TortoiseGit\\DarkTheme";
 // keep the values in sync with git's hash_algo_by_ptr(), see gitdll.c's git_get_hash_algo()
 // https://github.com/git-for-windows/git-snapshots/blob/6f712333fa3ba704c18c3be45d6a088648b9fea7/hash.h#L178-L203
 enum class GitObjectFormat : int {
-	SHA1 = 1,
-	SHA256 = 2,
+    SHA1 = 1,
+    SHA256 = 2,
 };
-}
 
+
+namespace {
 /*
  * The process-level object format: ONE definition, with module linkage.
  *
@@ -74,22 +67,32 @@ enum class GitObjectFormat : int {
  * deliberately non-inline (not constexpr) so their single out-of-line definitions
  * live in invarients.ixx.obj and every importer calls them.
  */
-tgit::invarients::GitObjectFormat g_gitObjectFormat = tgit::invarients::GitObjectFormat::SHA1;
+auto g_gitObjectFormat = GitObjectFormat::SHA1; // NOLINT(*-avoid-non-const-global-variables)
+}
+
 
 export namespace tgit::invarients {
-constexpr bool Is256(const GitObjectFormat _val) noexcept {
-	return _val == GitObjectFormat::SHA256;
-}
+
+
+constexpr auto OID_MAX_SIZE = GIT_OID_MAX_SIZE;
+constexpr auto HASH_MAX_HEXSIZE = GIT_OID_MAX_HEXSIZE;
+
+constexpr auto XMESSAGEBOX_APPREGPATH = "Software\\TortoiseGit\\";
+constexpr auto REGSTRING_DARKTHEME = L"Software\\TortoiseGit\\DarkTheme";
+
+
+
+constexpr bool Is256(const GitObjectFormat _val) noexcept { return _val == GitObjectFormat::SHA256; }
 
 
 /* The latched format. Runtime state: see LatchObjectFormat. */
 GitObjectFormat GetObjectFormat() noexcept {
-	return g_gitObjectFormat;
+    return g_gitObjectFormat;
 }
 
 
 bool Is256() noexcept {
-	return Is256(GetObjectFormat());
+    return Is256(GetObjectFormat());
 }
 
 
@@ -99,13 +102,13 @@ bool Is256() noexcept {
  * Fixed buffers use OID_MAX_SIZE.
  */
 size_t HashSize() noexcept {
-	return Is256() ? GIT_OID_SHA256_SIZE : GIT_OID_SHA1_SIZE;
+    return Is256() ? GIT_OID_SHA256_SIZE : GIT_OID_SHA1_SIZE;
 }
 
 
 /* Display name of the active object format, for UI labels. */
 std::wstring_view ObjectFormatName() noexcept {
-	return Is256() ? L"SHA256"sv : L"SHA1"sv;
+    return Is256() ? L"SHA256"sv : L"SHA1"sv;
 }
 
 
@@ -118,7 +121,7 @@ std::wstring_view ObjectFormatName() noexcept {
  * arrive tagged; ones we build ourselves from hex or raw bytes have to set it.
  */
 git_oid_t ActiveOidType() noexcept {
-	return Is256() ? GIT_OID_SHA256 : GIT_OID_SHA1;
+    return Is256() ? GIT_OID_SHA256 : GIT_OID_SHA1;
 }
 
 
@@ -133,9 +136,9 @@ git_oid_t ActiveOidType() noexcept {
  * if it were a real revision, which answers "fatal: bad object 000...".
  */
 std::wstring_view ZeroRevSV() noexcept {
-	static constexpr auto zeroSha1 = L"0000000000000000000000000000000000000000"sv;
-	static constexpr auto zeroSha256 = L"0000000000000000000000000000000000000000000000000000000000000000"sv;
-	return Is256() ? zeroSha256 : zeroSha1;
+    static constexpr auto zeroSha1 = L"0000000000000000000000000000000000000000"sv;
+    static constexpr auto zeroSha256 = L"0000000000000000000000000000000000000000000000000000000000000000"sv;
+    return Is256() ? zeroSha256 : zeroSha1;
 }
 
 
@@ -144,12 +147,12 @@ std::wstring_view ZeroRevSV() noexcept {
  * so the libgit2 side does not have to know about git's hash_algo indices.
  */
 void LatchObjectFormat(const git_oid_t oidType) noexcept {
-	g_gitObjectFormat = oidType == GIT_OID_SHA256 ? GitObjectFormat::SHA256 : GitObjectFormat::SHA1;
+    g_gitObjectFormat = oidType == GIT_OID_SHA256 ? GitObjectFormat::SHA256 : GitObjectFormat::SHA1;
 }
 
 
 void LatchObjectFormat(const GitObjectFormat inType) noexcept {
-	g_gitObjectFormat = Is256(inType) ? GitObjectFormat::SHA256 : GitObjectFormat::SHA1;
+    g_gitObjectFormat = Is256(inType) ? GitObjectFormat::SHA256 : GitObjectFormat::SHA1;
 }
 
 
@@ -159,11 +162,11 @@ void LatchObjectFormat(const GitObjectFormat inType) noexcept {
  * functions above under the name CGitHash and GitRev reach for.
  */
 namespace GitFormatHolder {
-	git_oid_t get() noexcept { return ActiveOidType(); }
-	void set(const git_oid_t oidType) noexcept { LatchObjectFormat(oidType); }
-	size_t GitHashSize() noexcept { return HashSize(); }
-	git_oid_t GitActiveOidType() noexcept { return ActiveOidType(); }
-	const wchar_t* GitObjectFormatName() noexcept { return ObjectFormatName().data(); }	// a literal: NUL-terminated
+git_oid_t get() noexcept { return ActiveOidType(); }
+void set(const git_oid_t oidType) noexcept { LatchObjectFormat(oidType); }
+size_t GitHashSize() noexcept { return HashSize(); }
+git_oid_t GitActiveOidType() noexcept { return ActiveOidType(); }
+const wchar_t* GitObjectFormatName() noexcept { return ObjectFormatName().data(); } // a literal: NUL-terminated
 }
 
 

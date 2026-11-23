@@ -45,10 +45,10 @@ target_link_libraries(tgitlib
         crypt32
 )
 
-if(CMAKE_CXX_MODULE_STD EQUAL OFF)
+if(NOT CMAKE_C_COMPILER_ID STREQUAL "MSVC")
     target_link_libraries(tgitlib
         PUBLIC
-            std_module_shim
+            tgit_std
     )
 endif ()
 
@@ -79,7 +79,6 @@ target_sources(tgitlib
         modules/Libraries.ixx
         modules/PathUtils.ixx
         modules/PersonalDictionary.ixx
-        modules/RIAA.ixx
         modules/RegistryDep.ixx
         modules/RollingFile.ixx
         modules/ShellCache.ixx	# MFC-free; TortoiseShell, TortoiseProc and TGitCache (no SharedMFC) import it

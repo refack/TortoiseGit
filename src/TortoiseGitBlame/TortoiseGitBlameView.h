@@ -24,16 +24,15 @@
 
 
 #pragma once
-#include <Scintilla/Scintilla.h>
-#include <MiscUI/SciEdit.h>
+
+import tgit;
+import Tooltip;
+import SciEdit;
+import LogDataVector;
+
 #include "GitBlameLogList.h"
 #include "TortoiseGitBlameData.h"
 #include "TortoiseGitBlameDoc.h"
-
-import Tooltip;
-import GitRev;
-import Registry;
-using namespace RegistryDep;
 
 constexpr COLORREF black = RGB(0,0,0);
 constexpr COLORREF white = RGB(0xff,0xff,0xff);
@@ -43,8 +42,8 @@ constexpr COLORREF darkGreen = RGB(0, 0x80, 0);
 constexpr COLORREF darkBlue = RGB(0, 0, 0x80);
 constexpr COLORREF lightBlue = RGB(0xA6, 0xCA, 0xF0);
 
-#define BLAMESPACE 5
-#define LOCATOR_WIDTH 10
+constexpr auto BLAMESPACE = 5;
+constexpr auto LOCATOR_WIDTH = 10;
 
 class CSciEditBlame: public CSciEdit
 {
@@ -71,35 +70,23 @@ protected:
 
 class CTortoiseGitBlameView : public CView
 {
-	enum: byte
-	{
-	// needs to start with 1, since 0 is the return value if *nothing* is clicked on in the context menu
-	ID_BLAMEPREVIOUS = 1,
-	ID_COMPAREWITHPREVIOUS,
-	ID_SHOWLOG,
-	ID_COPYHASHTOCLIPBOARD,
-	ID_COPYLOGTOCLIPBOARD
-	};
-
-protected: // create from serialization only
-	CTortoiseGitBlameView();
-	DECLARE_DYNCREATE(CTortoiseGitBlameView)
-
-// Attributes
 public:
 	// ReSharper disable once CppHidingFunction
 	CTortoiseGitBlameDoc* GetDocument() const;
 	int GetEncode(unsigned char * buffer, int size, int *bomoffset);
 
-// Overrides
+	// Overrides
 	afx_msg BOOL OnEraseBkgnd(CDC* pDC);
-protected:
-	afx_msg void OnDraw(CDC* pDC) override;  // overridden to draw this view
-	BOOL PreCreateWindow(CREATESTRUCT& cs) override;
-	ULONG GetGestureStatus(CPoint ptTouch) override;
 
-// Implementation
-public:
+	enum: byte {
+		// needs to start with 1, since 0 is the return value if *nothing* is clicked on in the context menu
+		ID_BLAMEPREVIOUS = 1,
+		ID_COMPAREWITHPREVIOUS,
+		ID_SHOWLOG,
+		ID_COPYHASHTOCLIPBOARD,
+		ID_COPYLOGTOCLIPBOARD,
+	};
+
 	~CTortoiseGitBlameView() override;
 #ifdef _DEBUG
 	void AssertValid() const override;
@@ -107,8 +94,76 @@ public:
 #endif
 	BOOL PreTranslateMessage(MSG* pMsg) override;
 
-// Generated message map functions
-protected:
+	void ParseBlame();
+	void MapLineToLogIndex();
+	void UpdateInfo(int encode = 0);
+	CString ResolveCommitFile(int line);
+	CString ResolveCommitFile(const CString& path);
+	void FocusOn(std::unordered_set<CGitHash>&& pRevs, GitRevLoglist* selected);
+
+	CSciEditBlame		m_TextView;
+	CToolTips			m_ToolTip;
+	CString				m_sLastFilename;
+
+	HINSTANCE hInstance = nullptr;
+	HINSTANCE hResource = nullptr;
+	HWND currentDialog = nullptr;
+
+	BOOL bIgnoreEOL = FALSE;
+	BOOL bIgnoreSpaces = FALSE;
+	BOOL bIgnoreAllSpaces = FALSE;
+
+	BOOL m_bShowLogID = FALSE;
+	BOOL m_bShowAuthor = FALSE;
+	BOOL m_bShowDate = FALSE;
+	BOOL m_bShowFilename = FALSE;
+	BOOL m_bShowOriginalLineNumber = FALSE;
+	DWORD m_dwDetectMovedOrCopiedLines = 0;
+	BOOL m_bIgnoreWhitespace = FALSE;
+	BOOL m_bShowCompleteLog = FALSE;
+	BOOL m_bOnlyFirstParent = FALSE;
+	BOOL m_bFollowRenames = FALSE;
+	BOOL m_bBlameOutputContainsOtherFilenames = FALSE;
+
+	LRESULT SendEditor(UINT Msg, WPARAM wParam=0, LPARAM lParam=0);
+
+	void SetAStyle(int style, COLORREF fore, COLORREF back = ::GetSysColor(COLOR_WINDOW), int size = -1, const char* face = nullptr);
+
+	void InitialiseEditor();
+	LONG GetBlameWidth();
+	void DrawBlame(HDC hDC);
+	void DrawLocatorBar(HDC hDC);
+	void SetTheme(bool bDark);
+	void CopyToClipboard();
+	bool DoSearch(CTortoiseGitBlameData::SearchDirection direction);
+	bool GotoLine(int line);
+	bool ScrollToLine(long line);
+
+	void SetSelectedLine(const int line) { m_SelectedLine = line; }
+
+	int						m_MouseLine = -1;
+	std::unordered_set<CGitHash>	m_selectedHashes;
+	bool					m_colorage = false;
+	bool					m_bLexer = false;
+	bool					m_bWrapLongLines = false;
+
+	CTortoiseGitBlameData	m_data;
+	std::vector<int>		m_lineToLogIndex;
+
+	CLogDataVector *		GetLogData();
+
+	BOOL m_bShowLine = TRUE;
+
+
+protected: // create from serialization only
+	CTortoiseGitBlameView();
+	DECLARE_DYNCREATE(CTortoiseGitBlameView)
+
+	afx_msg void OnDraw(CDC* pDC) override;  // overridden to draw this view
+	BOOL PreCreateWindow(CREATESTRUCT& cs) override;
+	ULONG GetGestureStatus(CPoint ptTouch) override;
+
+	// Generated message map functions
 	afx_msg void OnSysColorChange();
 	afx_msg void OnDestroy();
 	afx_msg void OnChangeEncode(UINT nID);
@@ -174,68 +229,7 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 	static UINT m_FindDialogMessage;
-public:
-	void ParseBlame();
-	void MapLineToLogIndex();
-	void UpdateInfo(int encode = 0);
-	CString ResolveCommitFile(int line);
-	CString ResolveCommitFile(const CString& path);
-	void FocusOn(std::unordered_set<CGitHash>&& pRevs, GitRevLoglist* selected);
 
-	CSciEditBlame		m_TextView;
-	CToolTips			m_ToolTip;
-	CString				m_sLastFilename;
-
-	HINSTANCE hInstance = nullptr;
-	HINSTANCE hResource = nullptr;
-	HWND currentDialog = nullptr;
-
-	BOOL bIgnoreEOL = FALSE;
-	BOOL bIgnoreSpaces = FALSE;
-	BOOL bIgnoreAllSpaces = FALSE;
-
-	BOOL m_bShowLogID = FALSE;
-	BOOL m_bShowAuthor = FALSE;
-	BOOL m_bShowDate = FALSE;
-	BOOL m_bShowFilename = FALSE;
-	BOOL m_bShowOriginalLineNumber = FALSE;
-	DWORD m_dwDetectMovedOrCopiedLines = 0;
-	BOOL m_bIgnoreWhitespace = FALSE;
-	BOOL m_bShowCompleteLog = FALSE;
-	BOOL m_bOnlyFirstParent = FALSE;
-	BOOL m_bFollowRenames = FALSE;
-	BOOL m_bBlameOutputContainsOtherFilenames = FALSE;
-
-	LRESULT SendEditor(UINT Msg, WPARAM wParam=0, LPARAM lParam=0);
-
-	void SetAStyle(int style, COLORREF fore, COLORREF back = ::GetSysColor(COLOR_WINDOW), int size = -1, const char* face = nullptr);
-
-	void InitialiseEditor();
-	LONG GetBlameWidth();
-	void DrawBlame(HDC hDC);
-	void DrawLocatorBar(HDC hDC);
-	void SetTheme(bool bDark);
-	void CopyToClipboard();
-	bool DoSearch(CTortoiseGitBlameData::SearchDirection direction);
-	bool GotoLine(int line);
-	bool ScrollToLine(long line);
-
-	void SetSelectedLine(const int line) { m_SelectedLine = line; }
-
-	int						m_MouseLine = -1;
-	std::unordered_set<CGitHash>	m_selectedHashes;
-	bool					m_colorage = false;
-	bool					m_bLexer = false;
-	bool					m_bWrapLongLines = false;
-
-	CTortoiseGitBlameData	m_data;
-	std::vector<int>		m_lineToLogIndex;
-
-	CLogDataVector *		GetLogData();
-
-	BOOL m_bShowLine = TRUE;
-
-protected:
 	void CreateFont();
 	void CreateNewFont(bool resize);
 	void SetupColoring();

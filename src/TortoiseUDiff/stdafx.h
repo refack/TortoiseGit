@@ -41,12 +41,4 @@ using std::min;
 // tgitlib-level modules only: `tgit` is SharedMFC's MFC-side aggregate, and UDiff links tgitlib alone.
 // The .cpp files import what they use themselves (ThemeAPI, Registry, str_utils, DarkModeHelper, ...);
 // this header supplies only what every UDiff TU leans on: wil:: helpers and RIAA's CAutoIcon/CAutoFile.
-import std;
-import wil;
-import RIAA;
-
-#ifdef _WIN64
-#   define APP_X64_STRING "x64"
-#else
-#   define APP_X64_STRING ""
-#endif
+import tgit;

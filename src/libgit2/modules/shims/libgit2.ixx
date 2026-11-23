@@ -1,16 +1,66 @@
 module;
+#include <wil/resource.h>
 #include <git2/config.h>
 #include <git2/errors.h>
 #include <git2/index.h>
 #include <git2/sys/errors.h>
 #include <git2/sys/transport.h>
+#include <git2/sys/filter.h>
+
 #include <git2.h>
-
-
-
 export module libgit2;
+
+
 import std;
+import til;
 import str_utils;
+import invarients;
+
+
+export namespace wil {
+
+
+// Owners for libgit2 handles. Every one is wil's, so there is no class to get
+// wrong - the hand-rolled ones they replaced re-exposed a conversion operator
+// through a using-declaration that MSVC refuses across a module boundary (C2248).
+// No implicit conversion to the raw pointer: pass .get(), and .put() (or &x,
+// which frees first) for an out-parameter.
+template <typename T, void Free(T*)>
+using unique_git = wil::unique_any<T*, decltype(Free), Free>;
+
+using unique_git_object = unique_git<git_object, git_object_free>;
+using unique_git_commit = unique_git<git_commit, git_commit_free>;
+using unique_git_tree = unique_git<git_tree, git_tree_free>;
+using unique_git_blob = unique_git<git_blob, git_blob_free>;
+using unique_git_tag = unique_git<git_tag, git_tag_free>;
+using unique_git_tree_entry = unique_git<git_tree_entry, git_tree_entry_free>;
+using unique_git_reference = unique_git<git_reference, git_reference_free>;
+using unique_git_repository = unique_git<git_repository, git_repository_free>;
+using unique_git_config = unique_git<git_config, git_config_free>;
+using unique_git_config_entry = unique_git<git_config_entry, git_config_entry_free>;
+using unique_git_index = unique_git<git_index, git_index_free>;
+using unique_git_submodule = unique_git<git_submodule, git_submodule_free>;
+using unique_git_diff = unique_git<git_diff, git_diff_free>;
+using unique_git_patch = unique_git<git_patch, git_patch_free>;
+using unique_git_diff_stats = unique_git<git_diff_stats, git_diff_stats_free>;
+using unique_git_remote = unique_git<git_remote, git_remote_free>;
+using unique_git_reflog = unique_git<git_reflog, git_reflog_free>;
+using unique_git_revwalk = unique_git<git_revwalk, git_revwalk_free>;
+using unique_git_branch_iterator = unique_git<git_branch_iterator, git_branch_iterator_free>;
+using unique_git_reference_iterator = unique_git<git_reference_iterator, git_reference_iterator_free>;
+using unique_git_describe_result = unique_git<git_describe_result, git_describe_result_free>;
+using unique_git_status_list = unique_git<git_status_list, git_status_list_free>;
+using unique_git_note = unique_git<git_note, git_note_free>;
+using unique_git_signature = unique_git<git_signature, git_signature_free>;
+using unique_git_mailmap = unique_git<git_mailmap, git_mailmap_free>;
+using unique_git_worktree = unique_git<git_worktree, git_worktree_free>;
+
+// Structs libgit2 fills in place and disposes of by address; unique_struct
+// derives from the struct, so &buf is a git_buf* and buf.ptr just works.
+using unique_git_buf = wil::unique_struct<git_buf, decltype(&git_buf_dispose), git_buf_dispose>;
+using unique_git_strarray = wil::unique_struct<git_strarray, decltype(&git_strarray_dispose), git_strarray_dispose>;
+
+}
 
 
 // NOLINTBEGIN(*-pro-type-vararg, bugprone-suspicious-stringview-data-usage)
@@ -24,30 +74,30 @@ constexpr auto TGIT_INDEX_ENTRY_SKIP_WORKTREE = GIT_INDEX_ENTRY_SKIP_WORKTREE;
 
 
 void SetLibGit2SearchPath(const int level, const CStringW& value) {
-	const auto valueA = str::WStringToUTF8(value);
-	git_libgit2_opts(GIT_OPT_SET_SEARCH_PATH, level, valueA.c_str());
+    const auto valueA = str::WStringToUTF8(value);
+    git_libgit2_opts(GIT_OPT_SET_SEARCH_PATH, level, valueA.c_str());
 }
 
 
 void SetLibGit2SearchPath(const int level, const std::string_view value) {
-	git_libgit2_opts(GIT_OPT_SET_SEARCH_PATH, level, value.data());
+    git_libgit2_opts(GIT_OPT_SET_SEARCH_PATH, level, value.data());
 }
 
 
 void SetLibGit2TemplatePath(const CStringW& value) {
-	const auto valueA = CUnicodeUtils::StdGetUTF8(value);
-	git_libgit2_opts(GIT_OPT_SET_TEMPLATE_PATH, valueA.c_str());
+    const auto valueA = CUnicodeUtils::StdGetUTF8(value);
+    git_libgit2_opts(GIT_OPT_SET_TEMPLATE_PATH, valueA.c_str());
 }
 
 
-void libgit2_transport_register(const std::string_view prefix, git_smart_subtransport_cb callback) {
-	static auto def = git_smart_subtransport_definition{ .callback = callback };
-	git_transport_register(prefix.data(), git_transport_smart, &def);
+void libgit2_transport_register(const std::string_view prefix, const git_smart_subtransport_cb& callback) {
+    static auto def = git_smart_subtransport_definition{.callback = callback};
+    git_transport_register(prefix.data(), git_transport_smart, &def);
 }
 
 
 void SetLibGit2UserAgent() {
-	git_libgit2_opts(GIT_OPT_SET_USER_AGENT, "TortoiseGit libgit2");
+    git_libgit2_opts(GIT_OPT_SET_USER_AGENT, "TortoiseGit libgit2");
 }
 
 
@@ -94,17 +144,22 @@ using ::git_config;
 using ::git_config_add_file_ondisk;
 using ::git_config_delete_entry;
 using ::git_config_entry;
+using ::git_config_foreach_cb;
 using ::git_config_foreach_match;
 using ::git_config_get_entry;
+using ::git_config_get_multivar_foreach;
 using ::git_config_level_t;
 using ::git_config_new;
 using ::git_config_set_bool;
 using ::git_config_set_string;
+using ::git_config_snapshot;
 using ::git_credential;
 using ::git_credential_userpass_plaintext_new;
+using ::git_delta_t;
 using ::git_diff_delta;
 using ::git_diff_find_options;
 using ::git_diff_find_similar;
+using ::git_diff_options;
 using ::git_diff_num_deltas;
 using ::git_diff_tree_to_tree;
 using ::git_error;
@@ -115,12 +170,15 @@ using ::git_error_set_str;
 using ::git_error_t;
 using ::git_fetch_prune_t;
 using ::git_filemode_t;
+using ::git_filter_lookup;
+using ::git_filter_register;
 using ::git_graph_ahead_behind;
 using ::git_index;
 using ::git_index_add;
 using ::git_index_add_bypath;
 using ::git_index_conflict_get;
 using ::git_index_entry;
+using ::git_index_entrycount;
 using ::git_index_find;
 using ::git_index_get_byindex;
 using ::git_index_get_bypath;
@@ -225,26 +283,56 @@ using ::git_oid_equal;
 
 
 // Reigning in MACROS
-	constexpr auto GIT_CHECKOUT_OPTIONS_INIT_V = git_checkout_options GIT_CHECKOUT_OPTIONS_INIT;
-	constexpr auto GIT_FETCH_OPTIONS_INIT_V = git_fetch_options GIT_FETCH_OPTIONS_INIT;
-	constexpr auto GIT_WORKTREE_PRUNE_OPTIONS_INIT_V = git_worktree_prune_options GIT_WORKTREE_PRUNE_OPTIONS_INIT;
-	constexpr auto GIT_CLONE_OPTIONS_INIT_V = git_clone_options GIT_CLONE_OPTIONS_INIT;
-	constexpr auto GIT_REPOSITORY_INIT_OPTIONS_INIT_V = git_repository_init_options GIT_REPOSITORY_INIT_OPTIONS_INIT;
-
+// NOLINTBEGIN(*-invalid-enum-default-initialization)
+constexpr auto GIT_CHECKOUT_OPTIONS_INIT_V = git_checkout_options GIT_CHECKOUT_OPTIONS_INIT;
+constexpr auto GIT_FETCH_OPTIONS_INIT_V = git_fetch_options GIT_FETCH_OPTIONS_INIT;
+constexpr auto GIT_WORKTREE_PRUNE_OPTIONS_INIT_V = git_worktree_prune_options GIT_WORKTREE_PRUNE_OPTIONS_INIT;
+constexpr auto GIT_CLONE_OPTIONS_INIT_V = git_clone_options GIT_CLONE_OPTIONS_INIT;
+constexpr auto GIT_REPOSITORY_INIT_OPTIONS_INIT_V = git_repository_init_options GIT_REPOSITORY_INIT_OPTIONS_INIT;
+constexpr auto GIT_DIFF_OPTIONS_INIT_V = git_diff_options GIT_DIFF_OPTIONS_INIT;
+// NOLINTEND(*-invalid-enum-default-initialization)
+static_assert(GIT_FILTER_CRLF_PRIORITY == 0);
+static_assert(GIT_FILTER_IDENT_PRIORITY == 100);
+static_assert(GIT_FILTER_DRIVER_PRIORITY == 200);
+#undef GIT_FILTER_CRLF_PRIORITY
+#undef GIT_FILTER_IDENT_PRIORITY
+#undef GIT_FILTER_DRIVER_PRIORITY
+constexpr auto GIT_FILTER_CRLF_PRIORITY = 0;
+constexpr auto GIT_FILTER_IDENT_PRIORITY = 100;
+constexpr auto GIT_FILTER_DRIVER_PRIORITY = 200;
 
 // boundary; this is its value, visible unqualified like the C names above.
-}	// inline namespace c_api
+} // inline namespace c_api
 
 // Overload
 int git_config_add_file_ondisk(
-	git_config *cfg,
-	const std::filesystem::path& path,
-	const git_config_level_t level,
-	const git_repository *repo,
-	const int force
+    git_config* cfg,
+    const std::filesystem::path& path,
+    const git_config_level_t level,
+    const git_repository* repo,
+    const int force
 ) {
-	return ::git_config_add_file_ondisk(cfg, path.string().c_str(), level, repo, force);
+    return ::git_config_add_file_ondisk(cfg, path.string().c_str(), level, repo, force);
 }
+
+
+auto OpenGitRepository(const wil::zstring_view gitDirUtf8) {
+    wil::unique_git_repository repo;
+    if (!git_repository_open(repo.put(), gitDirUtf8.c_str()))
+        tgit::invarients::LatchObjectFormat(git_repository_oid_type(repo.get()));
+    return repo;
+}
+
+
+constexpr bool is_mode_tree(const int filemode) {
+    return filemode & git_filemode_t::GIT_FILEMODE_TREE;
+}
+constexpr bool is_not_mode_tree(const int filemode) {
+    return filemode && !is_mode_tree(filemode);
+}
+
+
+using libgit2_token = til::scoped_lib<git_libgit2_init, git_libgit2_shutdown>;
 
 
 }

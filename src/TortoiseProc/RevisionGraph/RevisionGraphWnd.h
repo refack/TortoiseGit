@@ -21,7 +21,7 @@
 #pragma once
 import Colors;
 import Graphviz;
-#include "../../SharedMFC/Utils/LogDataVector.h"
+import LogDataVector;
 import ProgressDlg;
 #include "MiscUI/SVG.h"
 #include <Future.h>

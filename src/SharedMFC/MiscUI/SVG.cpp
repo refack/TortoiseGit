@@ -22,7 +22,6 @@
 #include "MiscUI/SVG.h"
 
 import tgit;
-import RIAA;
 
 
 SVG::SVG()

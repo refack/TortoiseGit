@@ -3,8 +3,6 @@ cmake_minimum_required(VERSION 4.4)
 # before project() — the gate is read when the CXX toolchain is discovered
 set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "f35a9ac6-8463-4d38-8eec-5d6008153e7d")
 
-set(CMAKE_C_STANDARD 23)
-set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS ON)
@@ -53,35 +51,41 @@ add_compile_options(
     $<$<COMPILE_LANGUAGE:CXX>:-wd4996>  # depracation TODO: later
 )
 
+add_library(tgit_std STATIC)
+target_sources(tgit_std PUBLIC
+	FILE_SET CXX_MODULES
+	BASE_DIRS "$ENV{VCToolsInstallDir}/modules"
+	FILES     "$ENV{VCToolsInstallDir}/modules/std.ixx"     # add std.compat.ixx if you use it
+)
 # `import std;` for every target.
 # * CMake finds MSVC's std.ixx by itself; for clang-cl it only knows libc++ and libstdc++
 # * SARIF tumbstone
 if(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
-    set(CMAKE_CXX_MODULE_STD ON)
-    add_compile_options( -external:anglebrackets )
-
-    # just a mock until CMAKE_CXX_MODULE_STD works for clang-cl
-    add_library(std_module_shim STATIC ext/gitdll/version.h)
+    if(CMAKE_VERSION VERSION_LESS 4.5)
+        set(CMAKE_CXX_MODULE_STD ON)             # pre-4.5: don't ask for the experimental std
+    else()
+	    set(CMAKE_CXX_STDLIB_MODULES_JSON "")     # 4.5+: suppress automatic import std
+    endif()
+    add_compile_options(
+            -external:anglebrackets
+#            "-experimental:log${CMAKE_BINARY_DIR}/CMakeFiles/$<TARGET_PROPERTY:NAME>.dir/"
+    )
 
     #    add_compile_options("-experimental:log<OBJECT>.sarif")     # broken
     #    string(APPEND CMAKE_CXX_COMPILE_OBJECT " -experimental:log<OBJECT>.sarif")     # obsolete by shim
 
 else ()
-
-    cmake_path(CONVERT "$ENV{VCToolsInstallDir}" TO_CMAKE_PATH_LIST VC_TOOLS_DIR)
-
-    add_library(std_module STATIC)
-
-    target_sources(std_module PUBLIC
-        FILE_SET CXX_MODULES
-        BASE_DIRS "${VC_TOOLS_DIR}/modules"
-        FILES "${VC_TOOLS_DIR}/modules/std.ixx"
+    target_compile_options(tgit_std
+            PRIVATE
+            "-Winclude-angled-in-module-purview"
     )
-
+    # Just some compile de-noise
     add_compile_options(
             -Wno-unused-command-line-argument
             -Wno-reserved-module-identifier
             -Wno-include-angled-in-module-purview
+            -Wno-reserved-module-identifier   # clang: "std" is reserved
+            -Wno-non-pod-varargs
     )
 endif()
 

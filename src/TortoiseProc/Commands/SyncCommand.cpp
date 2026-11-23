@@ -20,10 +20,11 @@
 #include "stdafx.h"
 #include "std.h"
 
-#include "ProtoModules/SyncDlg.h"
+import SyncDlg;
+import TortoiseProc;
+
 #include "SyncCommand.h"
 
-import TortoiseProc;
 
 bool SyncCommand::Execute()
 {

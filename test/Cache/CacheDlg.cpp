@@ -22,7 +22,7 @@
 #include "CacheDlg.h"
 import std;
 import DirFileEnum;
-import TGitCache.CacheInterface;
+import TGitCache;
 import PathUtils;
 
 #ifdef _DEBUG

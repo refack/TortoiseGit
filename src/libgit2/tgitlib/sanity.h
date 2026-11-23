@@ -1,5 +1,6 @@
 #pragma once
 
+// NOLINTBEGIN(*-macro-usage)
 #include <gsl/assert>
 
 #define Implies(A,B) (Ensures(!(A) || (B)), (A))
@@ -28,3 +29,5 @@ struct scope_exit_maker {
 
 // Not yet 2026, but good enough;
 // #define SCOPE_EXIT auto _ = wil::scope_guard() << [&]
+
+// NOLINTEND(*-macro-usage)

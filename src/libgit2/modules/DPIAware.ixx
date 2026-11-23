@@ -1,6 +1,7 @@
 ﻿module;
 #include <Windows.h>
 #include <winbase.h>
+#include <wil/win32_helpers.h>		// GetProcAddressByFunctionDeclaration is a MACRO
 
 
 export module DPIAware;
@@ -187,10 +188,10 @@ private:
 			auto hUser = ::GetModuleHandle(L"user32.dll");
 			if (hUser)
 			{
-				pfnGetDpiForWindow = reinterpret_cast<GetDpiForWindowFN*>(GetProcAddress(hUser, "GetDpiForWindow"));
-				pfnGetDpiForSystem = reinterpret_cast<GetDpiForSystemFN*>(GetProcAddress(hUser, "GetDpiForSystem"));
-				pfnGetSystemMetricsForDpi = reinterpret_cast<GetSystemMetricsForDpiFN*>(GetProcAddress(hUser, "GetSystemMetricsForDpi"));
-				pfnSystemParametersInfoForDpi = reinterpret_cast<SystemParametersInfoForDpiFN*>(GetProcAddress(hUser, "SystemParametersInfoForDpi"));
+				pfnGetDpiForWindow = GetProcAddressByFunctionDeclaration(hUser, GetDpiForWindow);
+				pfnGetDpiForSystem = GetProcAddressByFunctionDeclaration(hUser, GetDpiForSystem);
+				pfnGetSystemMetricsForDpi = GetProcAddressByFunctionDeclaration(hUser, GetSystemMetricsForDpi);
+				pfnSystemParametersInfoForDpi = GetProcAddressByFunctionDeclaration(hUser, SystemParametersInfoForDpi);
 			}
 
 			if (pfnGetDpiForSystem)
@@ -225,16 +226,10 @@ private:
 		return MulDiv(::GetSystemMetrics(nIndex), 96, m_dpi);
 	}
 
-private:
-	using GetDpiForWindowFN = UINT(STDAPICALLTYPE)(HWND hWnd);
-	using GetDpiForSystemFN = UINT(STDAPICALLTYPE)();
-	using GetSystemMetricsForDpiFN = UINT(STDAPICALLTYPE)(int nIndex, UINT dpi);
-	using SystemParametersInfoForDpiFN = UINT(STDAPICALLTYPE)(UINT uiAction,UINT uiParam, PVOID pvParam, UINT fWinIni, UINT dpi);
-
-	GetDpiForWindowFN* pfnGetDpiForWindow = nullptr;
-	GetDpiForSystemFN* pfnGetDpiForSystem = nullptr;
-	GetSystemMetricsForDpiFN* pfnGetSystemMetricsForDpi = nullptr;
-	SystemParametersInfoForDpiFN* pfnSystemParametersInfoForDpi = nullptr;
+	decltype(::GetDpiForWindow)* pfnGetDpiForWindow = nullptr;
+	decltype(::GetDpiForSystem)* pfnGetDpiForSystem = nullptr;
+	decltype(::GetSystemMetricsForDpi)* pfnGetSystemMetricsForDpi = nullptr;
+	decltype(::SystemParametersInfoForDpi)* pfnSystemParametersInfoForDpi = nullptr;
 
 	// Member variable indicating whether the class has been initialized
 	bool m_fInitialized = false;

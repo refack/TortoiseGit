@@ -33,7 +33,7 @@ import PathUtils;
 import CmdLineParser;
 import wil;
 import TGitPath;
-import TGitCache.CacheInterface;
+import TGitCache;
 import IconBitmapUtils;
 import str_utils;	// CUnicodeUtils::{MultibyteToWide,WideToMultibyte}, tgit::str::EscapeCmdValue
 import invarients;	// tgit::invarients::{HashSize,HASH_MAX_HEXSIZE}

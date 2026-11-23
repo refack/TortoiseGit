@@ -28,11 +28,10 @@
 #include <dbt.h>
 import GitIndex;
 import Registry;
-import RIAA;
 import str_utils;
 #include <wrl/client.h>
 
-import TGitCache.CacheInterface;
+import TGitCache;
 #include "GitStatusCache.h"
 #include "resource.h"
 

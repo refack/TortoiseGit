@@ -26,7 +26,6 @@
 // TortoiseGitBlame and the unit tests, which each have their own resource.h
 #include <Resources/LoglistCommonResource.h>
 #include "Utils/FileTextLines.h"
-import RIAA;
 
 #include <gsl/narrow>
 #include <Shlwapi.h>

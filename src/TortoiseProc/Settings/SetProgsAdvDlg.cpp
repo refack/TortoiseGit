@@ -23,7 +23,7 @@
 import TortoiseProc;
 #include "ToolAssocDlg.h"
 #include "SetProgsAdvDlg.h"
-#include "../../SharedMFC/Utils/LogDataVector.h"
+import LogDataVector;
 import AppUtils.Launch;
 
 // CRegistryKey reports into std::vector<std::wstring> now; this page keeps its

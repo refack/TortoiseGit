@@ -21,7 +21,7 @@
 
 extern ULONGLONG cachetimeout;
 
-import TGitCache.CacheInterface;
+import TGitCache;
 import GitIndex;	// git_wc_status_kind / git_wc_status2_t
 /**
  * \ingroup TGitCache

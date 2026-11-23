@@ -18,4 +18,8 @@ export namespace Scintilla {
 	using Scintilla::Position;
 #undef SCN_GETBKCOLOR
 	constexpr auto SCN_GETBKCOLOR = 5000;
+#undef SCI_AUTOCACTIVE
+	constexpr auto SCI_AUTOCACTIVE = 2102;
+#undef SCI_CALLTIPACTIVE
+	constexpr auto SCI_CALLTIPACTIVE = 2202;
 }

@@ -13,7 +13,7 @@ module;
 export module CommitDlg;
 import tgit;
 import wil.MFC;
-import TGitCache.CacheInterface;
+import TGitCache;
 import CShellUpdater;
 import TortoiseProc;
 import TGitMessageBox;

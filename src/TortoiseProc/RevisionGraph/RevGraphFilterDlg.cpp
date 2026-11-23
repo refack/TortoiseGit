@@ -21,23 +21,22 @@
 #include "std.h"
 
 #include "RevGraphFilterDlg.h"
+import BrowseRefsDlg;
 
 
 IMPLEMENT_DYNAMIC(CRevGraphFilterDlg, CStandAloneDialog)
 
-CRevGraphFilterDlg::CRevGraphFilterDlg(CWnd* pParent /*=nullptr*/)
-	: CStandAloneDialog(CRevGraphFilterDlg::IDD, pParent)
+
+CRevGraphFilterDlg::CRevGraphFilterDlg(CWnd* pParent /*=nullptr*/) :
+	CStandAloneDialog(CRevGraphFilterDlg::IDD, pParent)
 	, m_bCurrentBranch(FALSE)
-	, m_bLocalBranches(FALSE)
-{
-}
+	, m_bLocalBranches(FALSE) {}
 
-CRevGraphFilterDlg::~CRevGraphFilterDlg()
-{
-}
 
-void CRevGraphFilterDlg::DoDataExchange(CDataExchange* pDX)
-{
+CRevGraphFilterDlg::~CRevGraphFilterDlg() {}
+
+
+void CRevGraphFilterDlg::DoDataExchange(CDataExchange* pDX) {
 	CStandAloneDialog::DoDataExchange(pDX);
 	DDX_Text(pDX, IDC_FROMREV, m_sFromRev);
 	DDX_Text(pDX, IDC_TOREV, m_sToRev);
@@ -47,6 +46,7 @@ void CRevGraphFilterDlg::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_TOREV, m_ctrlToRev);
 }
 
+
 BEGIN_MESSAGE_MAP(CRevGraphFilterDlg, CStandAloneDialog)
 	ON_BN_CLICKED(IDC_REV1BTN1, &CRevGraphFilterDlg::OnBnClickedRev1btn1)
 	ON_BN_CLICKED(IDC_REV1BTN2, &CRevGraphFilterDlg::OnBnClickedRev1btn2)
@@ -55,8 +55,8 @@ BEGIN_MESSAGE_MAP(CRevGraphFilterDlg, CStandAloneDialog)
 	ON_BN_CLICKED(IDC_LOCAL_BRANCHES, &CRevGraphFilterDlg::OnBnClickedLocalBranches)
 END_MESSAGE_MAP()
 
-BOOL CRevGraphFilterDlg::OnInitDialog()
-{
+
+BOOL CRevGraphFilterDlg::OnInitDialog() {
 	CStandAloneDialog::OnInitDialog();
 	this->m_ctrlFromRev.Init();
 	this->m_ctrlToRev.Init();
@@ -68,33 +68,28 @@ BOOL CRevGraphFilterDlg::OnInitDialog()
 	m_ctrlFromRev.AddSearchString(L"HEAD");
 	m_ctrlToRev.AddSearchString(L"HEAD");
 
-	for (size_t i = 0; i < list.size(); ++i)
-	{
-		CString str=list[i].c_str();
+	for (size_t i = 0; i < list.size(); ++i) {
+		CString str = list[i].c_str();
 
 		m_ctrlFromRev.AddSearchString(str);
 		m_ctrlToRev.AddSearchString(str);
 
-		if (StringUtils::StartsWith(str, L"refs/"))
-		{
+		if (StringUtils::StartsWith(str, L"refs/")) {
 			m_ctrlFromRev.AddSearchString(str.Mid(static_cast<int>(wcslen(L"refs/"))));
 			m_ctrlToRev.AddSearchString(str.Mid(static_cast<int>(wcslen(L"refs/"))));
 		}
 
-		if (StringUtils::StartsWith(str, L"refs/heads/"))
-		{
+		if (StringUtils::StartsWith(str, L"refs/heads/")) {
 			m_ctrlFromRev.AddSearchString(str.Mid(static_cast<int>(wcslen(L"refs/heads/"))));
 			m_ctrlToRev.AddSearchString(str.Mid(static_cast<int>(wcslen(L"refs/heads/"))));
 		}
 
-		if (StringUtils::StartsWith(str, L"refs/remotes/"))
-		{
+		if (StringUtils::StartsWith(str, L"refs/remotes/")) {
 			m_ctrlFromRev.AddSearchString(str.Mid(static_cast<int>(wcslen(L"refs/remotes/"))));
 			m_ctrlToRev.AddSearchString(str.Mid(static_cast<int>(wcslen(L"refs/remotes/"))));
 		}
 
-		if (StringUtils::StartsWith(str, L"refs/tags/"))
-		{
+		if (StringUtils::StartsWith(str, L"refs/tags/")) {
 			m_ctrlFromRev.AddSearchString(str.Mid(static_cast<int>(wcslen(L"refs/tags/"))));
 			m_ctrlToRev.AddSearchString(str.Mid(static_cast<int>(wcslen(L"refs/tags/"))));
 		}
@@ -107,43 +102,42 @@ BOOL CRevGraphFilterDlg::OnInitDialog()
 }
 
 
-void CRevGraphFilterDlg::GetRevisionRange(CString& minrev, CString& maxrev) const
-{
+void CRevGraphFilterDlg::GetRevisionRange(CString& minrev, CString& maxrev) const {
 	minrev = m_sFromRev;
 	maxrev = m_sToRev;
 }
 
-void CRevGraphFilterDlg::SetRevisionRange(const CString& minrev, const CString& maxrev)
-{
+
+void CRevGraphFilterDlg::SetRevisionRange(const CString& minrev, const CString& maxrev) {
 	m_sFromRev = minrev;
 	m_sToRev = maxrev;
 }
 
-void CRevGraphFilterDlg::OnOK()
-{
+
+void CRevGraphFilterDlg::OnOK() {
 	CStandAloneDialog::OnOK();
 }
 
-void CRevGraphFilterDlg::OnBnClickedRev1btn1()
-{
-	CString str = CBrowseRefsDlg::PickRef(false, L"", gPickRef_All, true, false);
-	if(str.IsEmpty())
+
+void CRevGraphFilterDlg::OnBnClickedRev1btn1() {
+	const CString str = CBrowseRefsDlg::PickRef(false, L"", gPickRef_All, true, false);
+	if (str.IsEmpty())
 		return;
 
 	m_ctrlFromRev.SetWindowText(str);
 }
 
-void CRevGraphFilterDlg::OnBnClickedRev1btn2()
-{
-	CString str = CBrowseRefsDlg::PickRef(false, L"", gPickRef_All, true, false);
-	if(str.IsEmpty())
+
+void CRevGraphFilterDlg::OnBnClickedRev1btn2() {
+	const CString str = CBrowseRefsDlg::PickRef(false, L"", gPickRef_All, true, false);
+	if (str.IsEmpty())
 		return;
 
 	m_ctrlToRev.SetWindowText(str);
 }
 
-void CRevGraphFilterDlg::OnBnClickedResetfilter()
-{
+
+void CRevGraphFilterDlg::OnBnClickedResetfilter() {
 	m_sFromRev.Empty();
 	m_sToRev.Empty();
 	m_bCurrentBranch = FALSE;
@@ -152,46 +146,38 @@ void CRevGraphFilterDlg::OnBnClickedResetfilter()
 	CStandAloneDialog::OnOK();
 }
 
-void CRevGraphFilterDlg::OnBnClickedCurrentBranch()
-{
+
+void CRevGraphFilterDlg::OnBnClickedCurrentBranch() {
 	UpdateData();
-	if (m_bCurrentBranch)
-	{
+	if (m_bCurrentBranch) {
 		m_bLocalBranches = FALSE;
 		GetDlgItem(IDC_LOCAL_BRANCHES)->EnableWindow(FALSE);
 		GetDlgItem(IDC_REV1BTN2)->EnableWindow(FALSE);
 		GetDlgItem(IDC_TOREV)->EnableWindow(FALSE);
 		m_sToRev.Empty();
 		UpdateData(FALSE);
-	}
-	else
-	{
+	} else {
 		GetDlgItem(IDC_LOCAL_BRANCHES)->EnableWindow(TRUE);
-		if (!m_bLocalBranches)
-		{
+		if (!m_bLocalBranches) {
 			GetDlgItem(IDC_REV1BTN2)->EnableWindow(TRUE);
 			GetDlgItem(IDC_TOREV)->EnableWindow(TRUE);
 		}
 	}
 }
 
-void CRevGraphFilterDlg::OnBnClickedLocalBranches()
-{
+
+void CRevGraphFilterDlg::OnBnClickedLocalBranches() {
 	UpdateData();
-	if (m_bLocalBranches)
-	{
+	if (m_bLocalBranches) {
 		m_bCurrentBranch = FALSE;
 		GetDlgItem(IDC_CURRENT_BRANCH)->EnableWindow(FALSE);
 		GetDlgItem(IDC_REV1BTN2)->EnableWindow(FALSE);
 		GetDlgItem(IDC_TOREV)->EnableWindow(FALSE);
 		m_sToRev.Empty();
 		UpdateData(FALSE);
-	}
-	else
-	{
+	} else {
 		GetDlgItem(IDC_CURRENT_BRANCH)->EnableWindow(TRUE);
-		if (!m_bCurrentBranch)
-		{
+		if (!m_bCurrentBranch) {
 			GetDlgItem(IDC_REV1BTN2)->EnableWindow(TRUE);
 			GetDlgItem(IDC_TOREV)->EnableWindow(TRUE);
 		}

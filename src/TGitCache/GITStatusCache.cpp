@@ -23,7 +23,7 @@
 #include <ShlObj.h>
 import TGitPath;	// GitAdminDir lives in the TGitPath module
 import TGitStatus;
-import TGitCache.CacheInterface;
+import TGitCache;
 import PathUtils;
 
 using namespace RegistryDep;

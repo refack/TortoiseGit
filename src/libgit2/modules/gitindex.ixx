@@ -21,7 +21,6 @@ import ReaderWriterLock;
 import DebugOutput;
 import GitHash;
 import PathUtils;
-import RIAA;
 import Registry;
 import str_utils;
 import TGitPath;
@@ -45,7 +44,7 @@ export namespace GitIndex {
 
 // From tgittypes (moved verbatim). GitIndex is the lowest module that uses them,
 // and TGitStatus imports GitIndex. The enumerator order and the UINT8 width are
-// the wire format TGitCache.CacheInterface's static_assert checks: append only.
+// the wire format TGitCache's static_assert checks: append only.
 enum git_wc_status_kind {
 	git_wc_status_none,
 	git_wc_status_unversioned,

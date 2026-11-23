@@ -17,29 +17,32 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 
+// ReSharper disable CppUseInternalLinkage
 #include "stdafx.h"
 import RepositoryFixtures;
-#include "LogDataVector.h"
+import LogDataVector;
 
-class CLogDataVectorCBasicGitWithTestRepoFixture : public CBasicGitWithTestRepoFixture
-{
-};
 
-class CLogDataVectorCBasicGitWithEmptyRepositoryFixturee : public CBasicGitWithEmptyRepositoryFixture
-{
-};
 
-class CLogDataVectorCBasicGitWithTestRepoBareFixture : public CBasicGitWithTestRepoBareFixture
-{
-};
+class CLogDataVectorCBasicGitWithTestRepoFixture : public CBasicGitWithTestRepoFixture {};
 
-class CLogDataVectorCBasicGitWithEmptyBareRepositoryFixturee : public CBasicGitWithEmptyBareRepositoryFixture
-{
-};
 
-class CLogDataVectorCBasicGitWithSha256TestRepoFixture : public CBasicGitWithSha256TestRepoFixture
-{
-};
+
+class CLogDataVectorCBasicGitWithEmptyRepositoryFixturee : public CBasicGitWithEmptyRepositoryFixture {};
+
+
+
+class CLogDataVectorCBasicGitWithTestRepoBareFixture : public CBasicGitWithTestRepoBareFixture {};
+
+
+
+class CLogDataVectorCBasicGitWithEmptyBareRepositoryFixturee : public CBasicGitWithEmptyBareRepositoryFixture {};
+
+
+
+class CLogDataVectorCBasicGitWithSha256TestRepoFixture : public CBasicGitWithSha256TestRepoFixture {};
+
+
 
 INSTANTIATE_TEST_SUITE_P(CLogDataVector, CLogDataVectorCBasicGitWithTestRepoFixture, testing::Values(LIBGIT));
 INSTANTIATE_TEST_SUITE_P(CLogDataVector, CLogDataVectorCBasicGitWithTestRepoBareFixture, testing::Values(LIBGIT));
@@ -47,8 +50,7 @@ INSTANTIATE_TEST_SUITE_P(CLogDataVector, CLogDataVectorCBasicGitWithEmptyReposit
 INSTANTIATE_TEST_SUITE_P(CLogDataVector, CLogDataVectorCBasicGitWithEmptyBareRepositoryFixturee, testing::Values(LIBGIT));
 INSTANTIATE_TEST_SUITE_P(CLogDataVector, CLogDataVectorCBasicGitWithSha256TestRepoFixture, testing::Values(LIBGIT));
 
-TEST(CLogDataVector, Empty)
-{
+TEST(CLogDataVector, Empty) {
 	CLogDataVector logDataVector;
 	logDataVector.m_logOrderBy = CGit::LOG_ORDER_TOPOORDER;
 
@@ -56,25 +58,25 @@ TEST(CLogDataVector, Empty)
 	EXPECT_EQ(0U, logDataVector.m_HashMap.size());
 }
 
-TEST(CLogCache, GetCacheData)
-{
+
+TEST(CLogCache, GetCacheData) {
 	CLogCache logCache;
 	EXPECT_EQ(0U, logCache.m_HashMap.size());
-	CGitHash hash1= CGitHash::FromHexStr(L"4c5c93d2a0b368bc4570d5ec02ab03b9c4334d44");
+	CGitHash hash1 = CGitHash::FromHexStr(L"4c5c93d2a0b368bc4570d5ec02ab03b9c4334d44");
 	GitRevLoglist* pRev = logCache.GetCacheData(hash1);
 	ASSERT_TRUE(pRev);
 	EXPECT_EQ(hash1, pRev->m_CommitHash);
 	EXPECT_EQ(1U, logCache.m_HashMap.size());
 
-	CGitHash hash2= CGitHash::FromHexStr(L"dead91b4aedeaddeaddead2a56d3c473c705dead");
+	CGitHash hash2 = CGitHash::FromHexStr(L"dead91b4aedeaddeaddead2a56d3c473c705dead");
 	pRev = logCache.GetCacheData(hash2);
 	ASSERT_TRUE(pRev);
 	EXPECT_EQ(hash2, pRev->m_CommitHash);
 	EXPECT_EQ(2U, logCache.m_HashMap.size());
 }
 
-TEST(CLogCache, ClearAllParent)
-{
+
+TEST(CLogCache, ClearAllParent) {
 	CLogCache logCache;
 	CGitHash hash1 = CGitHash::FromHexStr(L"4c5c93d2a0b368bc4570d5ec02ab03b9c4334d44");
 	GitRevLoglist* pRev = logCache.GetCacheData(hash1);
@@ -106,8 +108,8 @@ TEST(CLogCache, ClearAllParent)
 	EXPECT_EQ(0U, pRev->m_Lanes.size());
 }
 
-TEST(CLogCache, ClearAllLanes)
-{
+
+TEST(CLogCache, ClearAllLanes) {
 	CLogCache logCache;
 	CGitHash hash1 = CGitHash::FromHexStr(L"4c5c93d2a0b368bc4570d5ec02ab03b9c4334d44");
 	GitRevLoglist* pRev = logCache.GetCacheData(hash1);
@@ -139,8 +141,8 @@ TEST(CLogCache, ClearAllLanes)
 	EXPECT_EQ(0U, pRev->m_Lanes.size());
 }
 
-static void ParserFromLogTests()
-{
+
+static void ParserFromLogTests() {
 	CLogCache logCache;
 	CLogDataVector logDataVector;
 	logDataVector.m_logOrderBy = CGit::LOG_ORDER_TOPOORDER;
@@ -237,7 +239,7 @@ static void ParserFromLogTests()
 
 	// check whether libgit ref_cache is correctly invalidated
 	CString output;
-	EXPECT_EQ(0, g_Git.Run(L"git.exe branch -D simple-conflict", &output))); // normal ref in refs/heads
+	EXPECT_EQ(0, g_Git.Run(L"git.exe branch -D simple-conflict", &output)); // normal ref in refs/heads
 	EXPECT_STRNE(L"", output);
 	logCache.m_HashMap.clear();
 	logDataVector.ClearAll();
@@ -253,7 +255,7 @@ static void ParserFromLogTests()
 	EXPECT_TRUE(logDataVector.m_HashMap.find(CGitHash::FromHexStr(L"c5b89de0335fd674e2e421ac4543098cb2f22cde")) == logDataVector.m_HashMap.end());
 	EXPECT_TRUE(logCache.m_HashMap.find(CGitHash::FromHexStr(L"c5b89de0335fd674e2e421ac4543098cb2f22cde")) == logCache.m_HashMap.end());
 	output.Empty();
-	EXPECT_EQ(0, g_Git.Run(L"git.exe branch -D forconflict", &output))); // ref in packed-refs
+	EXPECT_EQ(0, g_Git.Run(L"git.exe branch -D forconflict", &output)); // ref in packed-refs
 	EXPECT_STRNE(L"", output);
 	logCache.m_HashMap.clear();
 	logDataVector.ClearAll();
@@ -270,18 +272,18 @@ static void ParserFromLogTests()
 	EXPECT_TRUE(logCache.m_HashMap.find(CGitHash::FromHexStr(L"10385764a4d42d7428bbeb245015f8f338fc1e40")) == logCache.m_HashMap.end());
 }
 
-TEST_P(CLogDataVectorCBasicGitWithTestRepoFixture, ParserFromLog)
-{
+
+TEST_P(CLogDataVectorCBasicGitWithTestRepoFixture, ParserFromLog) {
 	ParserFromLogTests();
 }
 
-TEST_P(CLogDataVectorCBasicGitWithTestRepoBareFixture, ParserFromLog)
-{
+
+TEST_P(CLogDataVectorCBasicGitWithTestRepoBareFixture, ParserFromLog) {
 	ParserFromLogTests();
 }
 
-static void ParserFromLogTests_EmptyRepo()
-{
+
+static void ParserFromLogTests_EmptyRepo() {
 	CLogCache logCache;
 	CLogDataVector logDataVector;
 	logDataVector.m_logOrderBy = CGit::LOG_ORDER_TOPOORDER;
@@ -292,18 +294,18 @@ static void ParserFromLogTests_EmptyRepo()
 	EXPECT_EQ(0U, logCache.m_HashMap.size());
 }
 
-TEST_P(CLogDataVectorCBasicGitWithEmptyRepositoryFixturee, ParserFromLog)
-{
+
+TEST_P(CLogDataVectorCBasicGitWithEmptyRepositoryFixturee, ParserFromLog) {
 	ParserFromLogTests_EmptyRepo();
 }
 
-TEST_P(CLogDataVectorCBasicGitWithEmptyBareRepositoryFixturee, ParserFromLog)
-{
+
+TEST_P(CLogDataVectorCBasicGitWithEmptyBareRepositoryFixturee, ParserFromLog) {
 	ParserFromLogTests_EmptyRepo();
 }
 
-static void FillTests()
-{
+
+static void FillTests() {
 	CLogCache logCache;
 	CLogDataVector logDataVector;
 	logDataVector.m_logOrderBy = CGit::LOG_ORDER_TOPOORDER;
@@ -341,8 +343,7 @@ static void FillTests()
 // Meta-test: walk the log of a repository created with --object-format=sha256.
 // Every assertion here is really about hash *width* -- a build that still
 // assumes 20-byte/40-char ids fails these rather than silently truncating.
-TEST_P(CLogDataVectorCBasicGitWithSha256TestRepoFixture, ParserFromLog_Sha256)
-{
+TEST_P(CLogDataVectorCBasicGitWithSha256TestRepoFixture, ParserFromLog_Sha256) {
 	// CheckAndInitDll latches the format from the repo being opened, and the
 	// fixture clears m_IsGitDllInited per test, so this reflects *this* repo
 	// even when SHA1 tests ran first in the same process.
@@ -383,12 +384,12 @@ TEST_P(CLogDataVectorCBasicGitWithSha256TestRepoFixture, ParserFromLog_Sha256)
 	EXPECT_EQ(0U, root.m_ParentHash.size());
 }
 
-TEST_P(CLogDataVectorCBasicGitWithTestRepoFixture, Fill)
-{
+
+TEST_P(CLogDataVectorCBasicGitWithTestRepoFixture, Fill) {
 	FillTests();
 }
 
-TEST_P(CLogDataVectorCBasicGitWithTestRepoBareFixture, Fill)
-{
+
+TEST_P(CLogDataVectorCBasicGitWithTestRepoBareFixture, Fill) {
 	FillTests();
 }

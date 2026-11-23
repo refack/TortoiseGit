@@ -22,7 +22,7 @@
 #include "ShellExt.h"
 #include <tgitlib/CreateProcessHelper.h>
 
-import TGitCache.CacheInterface;
+import TGitCache;
 import TGitPath;
 import PathUtils;
 

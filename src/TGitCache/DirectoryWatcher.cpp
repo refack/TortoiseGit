@@ -22,7 +22,6 @@
 #include "GitStatusCache.h"
 #include "DirectoryWatcher.h"
 import GitIndex;
-import RIAA;
 
 #include <list>
 

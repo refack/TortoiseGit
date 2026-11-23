@@ -21,12 +21,14 @@
 #include "stdafx.h"
 #include "std.h"
 
-#include "PrevDiffCommand.h"
-#include "ProtoModules/GitDiff.h"
-#include "../../SharedMFC/Utils/LogDataVector.h"
-#include "ProtoModules/FileDiffDlg.h"
+import LogDataVector;
+import FileDiffDlg;
 import TGitMessageBox;
 import TortoiseProc;
+import TGitCache;
+
+#include "PrevDiffCommand.h"
+#include "ProtoModules/GitDiff.h"
 
 bool PrevDiffCommand::Execute()
 {

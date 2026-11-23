@@ -1079,11 +1079,16 @@ using has_const_assert_constexpr_msg = std::integral_constant<
 	bool,
 #if __cpp_static_assert >= 202306L
 	true
-#endif
+#else
 	false
+#endif
 >;
 
+#if !defined(__clang__) && __cpp_static_assert >= 202306L
 static_assert(!has_const_assert_constexpr_msg::value, "\n\n##### finally P2741: User-generated static_assert messages (C++26) #####");
+#else
+static_assert(has_const_assert_constexpr_msg::value, "\n\n##### finally P2741: User-generated static_assert messages (C++26) #####");
+#endif
 
 // auto toy_fake() -> void{
 // 	if constexpr(has_const_assert_constexpr_msg::value) {

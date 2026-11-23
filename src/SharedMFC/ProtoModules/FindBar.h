@@ -17,7 +17,6 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 #pragma once
-import RIAA;
 import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 class CFindBar : public CStandAloneDialog

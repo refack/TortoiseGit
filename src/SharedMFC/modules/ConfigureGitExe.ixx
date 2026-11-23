@@ -11,7 +11,7 @@ import wil;
 import str_utils;
 import git_h;
 import TGitMessageBox;
-import TGitCache.CacheInterface;
+import TGitCache;
 import PathUtils;
 import Registry;
 

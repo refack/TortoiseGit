@@ -99,11 +99,6 @@ using std::min;
 
 // #include <afxdhtml.h>	// unused
 
-#ifdef _WIN64
-#	define APP_X64_STRING	"x64"
-#else
-#	define APP_X64_STRING ""
-#endif
 
 #include <winrt/base.h>	// before the imports too: the wil shim's fragment includes it, and
 						// RegisterWin11ContextMenu's later winrt/*.h would redefine it (C2766)

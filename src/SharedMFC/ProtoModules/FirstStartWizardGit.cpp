@@ -25,7 +25,7 @@ import tgit;
 import ThemeAPI;
 import AppUtils.Launch;
 import AppUtils.Window;
-import TGitCache.CacheInterface;
+import TGitCache;
 import TortoiseProc;
 import ConfigureGitExe;
 

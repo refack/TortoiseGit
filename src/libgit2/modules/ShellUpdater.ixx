@@ -5,10 +5,9 @@ module;
 export module CShellUpdater;
 import git_h;
 import str_utils;
-import RIAA;
 import TGitPath;
 import DebugOutput;
-import TGitCache.CacheInterface;
+import TGitCache;
 
 using tgit::str::StringView;
 

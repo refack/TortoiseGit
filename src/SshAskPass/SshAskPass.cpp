@@ -20,7 +20,18 @@
 // SshAskPass.cpp : Defines the entry point for the application.
 //
 
-#include "stdafx.h"
+
+// some CString constructors will be explicit
+#define _ATL_CSTRING_EXPLICIT_CONSTRUCTORS
+
+// turns off MFC's hiding of some common and often safely ignored warning messages
+#define _AFX_ALL_WARNINGS
+
+#include <afxwin.h>         // MFC core and standard components
+#include <SDKDDKVer.h>
+#include <string>
+#include <memory>	// std::make_unique; textual std stays above the imports
+
 
 #include <afxtaskdialog.h>
 #include <commctrl.h>
@@ -32,7 +43,6 @@ import DarkModeHelper;
 import DPIAware;
 import Registry;
 #include "resource.h"
-import RIAA;
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(linker, "\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
@@ -124,7 +134,7 @@ static void MarkWindowAsUnpinnable(HWND hWnd)
 {
 	using SHGPSFW = HRESULT(WINAPI*)(HWND hwnd, REFIID riid, void** ppv);
 
-	CAutoLibrary hShell = AtlLoadSystemLibraryUsingFullPath(L"Shell32.dll");
+	RIAA::CAutoLibrary hShell = AtlLoadSystemLibraryUsingFullPath(L"Shell32.dll");
 
 	if (hShell) {
 		auto pfnSHGPSFW = reinterpret_cast<SHGPSFW>(::GetProcAddress(hShell, "SHGetPropertyStoreForWindow"));
