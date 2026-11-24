@@ -1,25 +1,19 @@
-// The log dialog's interface: the CLogDlg class, which every revision picker constructs
-// (CommitDlg, ChooseVersion, BisectStartDlg, FileDiffDlg, ...).
-//
-// Its member bodies live in the implementation unit Utils/LogDlg.cpp. They wire the log list
-// and the changed-files list to the stock LogListActions/StatusListActions, which open
-// CommitDlg and CommitIsOnRefsDlg, and those construct a CLogDlg. So only the class is
-// here, and only what the class body names is imported.
 module;
 #include "stdafx.h"
-#include "MiscUI/FilterEdit.h"				// CFilterEdit, IFilterEditValidator
 #include "MiscUI/SplitterControl.h"			// CSplitterControl
 #include "ProtoModules/GravatarPictureBox.h"	// CGravatar
 #include "ProtoModules/HyperLink.h"			// CHyperLink
 #include "ProtoModules/PatchViewDlg.h"		// CPatchViewDlg, IHasPatchView
-
 export module LogDlg;
+
+
 import tgit;				// CTGitPath, CGitHash, CRegDWORD, wil::CRegHistory, misc_constants
 import StandAloneDlg;		// CResizableStandAloneDialog, CGestureEnabledControlTmpl
 import GitLogListBase;		// CGitLogListBase::s_bThreadRunning
 import GitLogList;			// m_LogList
 import GitStatusListCtrl;	// m_ChangedFileListCtrl
 import MenuButton;			// m_ctrlView, m_ctrlWalkBehavior
+import FilterEdit;			// CFilterEdit, IFilterEditValidator
 
 
 enum class AllBranchType

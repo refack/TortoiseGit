@@ -15,6 +15,4 @@
 #include <Shlwapi.h>
 #include <shellapi.h>
 
-import tgit;
-
 

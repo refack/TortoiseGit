@@ -1,7 +1,7 @@
 ﻿// ReSharper disable CppParameterMayBeConst
 // ReSharper disable CppFunctionResultShouldBeUsed
 // ReSharper disable CppDeclaratorNeverUsed
-// NOLINTBEGIN(bugprone-branch-clone, modernize-use-nodiscard, *-pro-type-reinterpret-cast, *-magic-numbers)
+// NOLINTBEGIN(bugprone-branch-clone, modernize-use-nodiscard, *-pro-type-reinterpret-cast, *-magic-numbers, *-signed-bitwise,*-no-int-to-ptr)
 module;
 // windows.h first: in SharedMFC the PCH used to supply it before these; tgitlib
 // has no PCH, and Uxtheme.h/commctrl.h parse only with the base headers in.
@@ -11,7 +11,10 @@ module;
 #include <richedit.h>
 #include <gdiplus.h>
 #include <tgitlib/sanity.h>
+
+#include <algorithm>
 export module ThemeAPI;
+
 
 import std;
 import wil;
@@ -24,6 +27,8 @@ import DPIAware;
 
 using std::uint32_t;
 
+using unique_htheme = wil::unique_any<HTHEME, decltype(&::CloseThemeData), ::CloseThemeData>;
+
 
 
 export namespace ThemeAPI {
@@ -32,6 +37,214 @@ using ThemeChangeCallback = std::function<void()>;
 
 constexpr auto WM_MENUBAR_DRAWMENU = 0x0091; // lParam is MENUBAR_MENU
 constexpr auto WM_MENUBAR_DRAWMENUITEM = 0x0092; // lParam is MENUBAR_DRAWMENUITEM
+
+
+struct t_point_t {
+    uint32_t cx;
+    uint32_t cy;
+};
+
+
+
+// describes the sizes of the menu bar or menu item
+union MenubarMenuitemmetrics {
+    std::array<t_point_t, 2> rgSizeBar;
+    std::array<t_point_t, 4> rgSizePopup{};
+};
+
+
+
+struct MenubarMenupopupmetrics {
+    std::array<uint32_t, 4> rgCx{};
+    uint32_t fUpdateMaxWidths : 2{};
+};
+static_assert(sizeof(MenubarMenupopupmetrics) == 20);
+
+
+struct MenubarMenu {
+    HMENU hMenu; // main window menu
+    HDC hdc;
+    uint32_t dwFlags;
+};
+
+
+
+struct MenubarMenuitem {
+    int iPosition{}; // 0-based position
+    MenubarMenuitemmetrics umIm{};
+    MenubarMenupopupmetrics umpm{};
+};
+
+
+
+struct MenubarDrawmenuitem {
+    DRAWITEMSTRUCT dis{}; // itemID looks uninitialized
+    MenubarMenu um{};
+    MenubarMenuitem umi{};
+};
+
+
+
+struct [[maybe_unused]] MenubarMeasuremenuitem {
+    MEASUREITEMSTRUCT mis{};
+    MenubarMenu um{};
+    MenubarMenuitem umi{};
+};
+
+
+
+constexpr auto SubclassID = 1234;
+
+
+auto OpenThemeData(HWND hwnd, LPCWSTR pszClassList) { return std::move(unique_htheme{ ::OpenThemeData(hwnd, pszClassList) }); }
+
+
+BOOL DetermineGlowSize(int* piSize, LPCWSTR pszClassIdList = nullptr) {
+    if (!piSize) {
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+
+    if (!pszClassIdList)
+        pszClassIdList = L"CompositedWindow::Window";
+
+    if (const auto hThemeWindow = OpenThemeData(nullptr, pszClassIdList); hThemeWindow) {
+        SUCCEEDED(GetThemeInt(hThemeWindow.get(), 0, 0, TMT_TEXTGLOWSIZE, piSize));
+        return TRUE;
+    }
+
+    SetLastError(ERROR_FILE_NOT_FOUND);
+    return FALSE;
+}
+
+
+// NOLINTNEXTLINE(*-function-cognitive-complexity)
+int GetStateFromBtnState(const LONG_PTR dwStyle, const BOOL bHot, const BOOL bFocus, const LRESULT dwCheckState, const int iPartId, const BOOL bHasMouseCap) {
+    int iState{};
+    switch (iPartId) {
+    case BP_PUSHBUTTON:
+        iState = PBS_NORMAL;
+        if (dwStyle & WS_DISABLED) {
+            iState = PBS_DISABLED;
+        } else {
+            if (dwStyle & BS_DEFPUSHBUTTON)
+                iState = PBS_DEFAULTED;
+
+            if (bHasMouseCap && bHot)
+                iState = PBS_PRESSED;
+            else if (bHasMouseCap || bHot)
+                iState = PBS_HOT;
+        }
+        break;
+    case BP_GROUPBOX:
+        iState = (dwStyle & WS_DISABLED) ? GBS_DISABLED : GBS_NORMAL;
+        break;
+
+    case BP_RADIOBUTTON:
+        switch (dwCheckState) {
+        case BST_CHECKED:
+            if (dwStyle & WS_DISABLED)
+                iState = RBS_CHECKEDDISABLED;
+            else if (bFocus)
+                iState = RBS_CHECKEDPRESSED;
+            else if (bHot)
+                iState = RBS_CHECKEDHOT;
+            else
+                iState = RBS_CHECKEDNORMAL;
+            break;
+        case BST_UNCHECKED:
+            if (dwStyle & WS_DISABLED)
+                iState = RBS_UNCHECKEDDISABLED;
+            else if (bFocus)
+                iState = RBS_UNCHECKEDPRESSED;
+            else if (bHot)
+                iState = RBS_UNCHECKEDHOT;
+            else
+                iState = RBS_UNCHECKEDNORMAL;
+            break;
+
+        default:
+            break;
+
+        }
+        break;
+
+    case BP_CHECKBOX:
+        switch (dwCheckState) {
+        case BST_CHECKED:
+            if (dwStyle & WS_DISABLED)
+                iState = CBS_CHECKEDDISABLED;
+            else if (bFocus)
+                iState = CBS_CHECKEDPRESSED;
+            else if (bHot)
+                iState = CBS_CHECKEDHOT;
+            else
+                iState = CBS_CHECKEDNORMAL;
+            break;
+        case BST_INDETERMINATE:
+            if (dwStyle & WS_DISABLED)
+                iState = CBS_MIXEDDISABLED;
+            else if (bFocus)
+                iState = CBS_MIXEDPRESSED;
+            else if (bHot)
+                iState = CBS_MIXEDHOT;
+            else
+                iState = CBS_MIXEDNORMAL;
+            break;
+        case BST_UNCHECKED:
+            if (dwStyle & WS_DISABLED)
+                iState = CBS_UNCHECKEDDISABLED;
+            else if (bFocus)
+                iState = CBS_UNCHECKEDPRESSED;
+            else if (bHot)
+                iState = CBS_UNCHECKEDHOT;
+            else
+                iState = CBS_UNCHECKEDNORMAL;
+            break;
+
+        default:
+            break;
+        }
+        break;
+
+    default:
+        std::unreachable();
+    }
+
+    return iState;
+}
+
+
+void GetRoundRectPath(Gdiplus::GraphicsPath* pPath, const Gdiplus::Rect& r, int dia) {
+    // diameter can't exceed width or height
+    dia = std::min(dia, r.Width);
+    dia = std::min(dia, r.Height);
+
+    // define a corner
+    Gdiplus::Rect Corner(r.X, r.Y, dia, dia);
+
+    // begin path
+    pPath->Reset();
+    pPath->StartFigure();
+
+    // top left
+    pPath->AddArc(Corner, 180, 90);
+
+    // top right
+    Corner.X += (r.Width - dia - 1);
+    pPath->AddArc(Corner, 270, 90);
+
+    // bottom right
+    Corner.Y += (r.Height - dia - 1);
+    pPath->AddArc(Corner, 0, 90);
+
+    // bottom left
+    Corner.X -= (r.Width - dia - 1);
+    pPath->AddArc(Corner, 90, 90);
+
+    // end path
+    pPath->CloseFigure();
+}
 
 
 
@@ -119,68 +332,6 @@ private:
 };
 
 
-
-struct t_point_t {
-    uint32_t cx;
-    uint32_t cy;
-};
-
-
-
-// describes the sizes of the menu bar or menu item
-union MenubarMenuitemmetrics {
-    std::array<t_point_t, 2> rgSizeBar;
-    std::array<t_point_t, 4> rgSizePopup{};
-};
-
-
-
-struct MenubarMenupopupmetrics {
-    std::array<uint32_t, 4> rgCx{};
-    uint32_t fUpdateMaxWidths : 2{};
-};
-static_assert(sizeof(MenubarMenupopupmetrics) == 20);
-
-
-struct MenubarMenu {
-    HMENU hMenu; // main window menu
-    HDC hdc;
-    uint32_t dwFlags;
-};
-
-
-
-struct MenubarMenuitem {
-    int iPosition{}; // 0-based position
-    MenubarMenuitemmetrics umIm{};
-    MenubarMenupopupmetrics umpm{};
-};
-
-
-
-struct MenubarDrawmenuitem {
-    DRAWITEMSTRUCT dis{}; // itemID looks uninitialized
-    MenubarMenu um{};
-    MenubarMenuitem umi{};
-};
-
-
-
-struct [[maybe_unused]] MenubarMeasuremenuitem {
-    MEASUREITEMSTRUCT mis{};
-    MenubarMenu um{};
-    MenubarMenuitem umi{};
-};
-
-
-
-constexpr auto SubclassID = 1234;
-
-int GetStateFromBtnState(LONG_PTR dwStyle, BOOL bHot, BOOL bFocus, LRESULT dwCheckState, int iPartId, BOOL bHasMouseCapture);
-void GetRoundRectPath(Gdiplus::GraphicsPath* pPath, const Gdiplus::Rect& r, int dia);
-BOOL DetermineGlowSize(int* piSize, LPCWSTR pszClassIdList = nullptr);
-
-
 CTheme& CTheme::Instance() {
     static CTheme instance;
     if (!instance.m_bLoaded)
@@ -212,7 +363,7 @@ COLORREF CTheme::GetThemeColor(const COLORREF clr, const bool fixed /*= false*/)
             // too dark and too bright colors.
             // this is because in dark mode, contrast is
             // much more visible.
-            l = std::clamp(l, 5.0f, 90.0f);
+            l = std::clamp(l, 5.0F, 90.0F);
         }
         return CTheme::HSLtoRGB(h, s, l);
     }
@@ -274,12 +425,13 @@ void CTheme::Load() {
 }
 
 
+// NOLINTNEXTLINE(*-function-cognitive-complexity)
 BOOL CTheme::AdjustThemeForChildrenProc(HWND hWnd, const LPARAM lParam) {
     DarkModeHelper::Instance().AllowDarkModeForWindow(hWnd, static_cast<BOOL>(lParam));
-    wchar_t szWndClassName[MAX_PATH] = {};
-    GetClassName(hWnd, szWndClassName, _countof(szWndClassName));
+    auto szWndClassName = std::array<wchar_t, MAX_PATH>{};
+    GetClassName(hWnd, std::ranges::data(szWndClassName), std::ranges::ssize(szWndClassName));
     if (lParam) {
-        if ((wcscmp(szWndClassName, WC_LISTVIEW) == 0) || (wcscmp(szWndClassName, WC_LISTBOX) == 0)) {
+        if ((wcscmp(szWndClassName.data(), WC_LISTVIEW) == 0) || (wcscmp(szWndClassName.data(), WC_LISTBOX) == 0)) {
             // the theme "ItemsView" draws the scrollbars not in dark mode.
             // but with the Detours lib we can intercept opening the theme and force
             // "explorer" for the scrollbars, which then will be drawn in dark mode
@@ -295,9 +447,9 @@ BOOL CTheme::AdjustThemeForChildrenProc(HWND hWnd, const LPARAM lParam) {
                 SetWindowTheme(hTT, L"Explorer", nullptr);
             }
             SetWindowSubclass(hWnd, ListViewSubclassProc, SubclassID, reinterpret_cast<DWORD_PTR>(&s_backBrush));
-        } else if (wcscmp(szWndClassName, WC_HEADER) == 0)
+        } else if (wcscmp(szWndClassName.data(), WC_HEADER) == 0) {
             SetWindowTheme(hWnd, L"ItemsView", nullptr);
-        else if (wcscmp(szWndClassName, WC_BUTTON) == 0) {
+        } else if (wcscmp(szWndClassName.data(), WC_BUTTON) == 0) {
             SetWindowTheme(hWnd, L"Explorer", nullptr);
             const auto style = GetWindowLongPtr(hWnd, GWL_STYLE) & 0x0F;
             if ((style & BS_GROUPBOX) == BS_GROUPBOX)
@@ -305,16 +457,14 @@ BOOL CTheme::AdjustThemeForChildrenProc(HWND hWnd, const LPARAM lParam) {
             else if (style == BS_CHECKBOX || style == BS_AUTOCHECKBOX || style == BS_3STATE || style == BS_AUTO3STATE || style == BS_RADIOBUTTON || style ==
                 BS_AUTORADIOBUTTON)
                 SetWindowSubclass(hWnd, ButtonSubclassProc, SubclassID, reinterpret_cast<DWORD_PTR>(&s_backBrush));
-        } else if (wcscmp(szWndClassName, WC_STATIC) == 0)
+        } else if (wcscmp(szWndClassName.data(), WC_STATIC) == 0) {
             SetWindowTheme(hWnd, L"", L"");
-        else if (wcscmp(szWndClassName, L"SysDateTimePick32") == 0)
+        } else if (wcscmp(szWndClassName.data(), L"SysDateTimePick32") == 0) {
             SetWindowTheme(hWnd, L"Explorer", nullptr);
-        else if ((wcscmp(szWndClassName, WC_COMBOBOXEX) == 0) ||
-            (wcscmp(szWndClassName, L"ComboLBox") == 0) ||
-            (wcscmp(szWndClassName, WC_COMBOBOX) == 0)) {
+        } else if ((wcscmp(szWndClassName.data(), WC_COMBOBOXEX) == 0) || (wcscmp(szWndClassName.data(), L"ComboLBox") == 0) || (wcscmp(szWndClassName.data(), WC_COMBOBOX) == 0)) {
             SetWindowTheme(hWnd, L"Explorer", nullptr);
             HWND hCombo = hWnd;
-            if (wcscmp(szWndClassName, WC_COMBOBOXEX) == 0) {
+            if (wcscmp(szWndClassName.data(), WC_COMBOBOXEX) == 0) {
                 SendMessage(hWnd, CBEM_SETWINDOWTHEME, 0, reinterpret_cast<LPARAM>(L"Explorer"));
                 hCombo = reinterpret_cast<HWND>(SendMessage(hWnd, CBEM_GETCOMBOCONTROL, 0, 0));
             }
@@ -332,15 +482,15 @@ BOOL CTheme::AdjustThemeForChildrenProc(HWND hWnd, const LPARAM lParam) {
                     SetWindowTheme(info.hwndCombo, L"CFD", nullptr);
                 }
             }
-        } else if (wcscmp(szWndClassName, WC_TREEVIEW) == 0) {
+        } else if (wcscmp(szWndClassName.data(), WC_TREEVIEW) == 0) {
             SetWindowTheme(hWnd, L"Explorer", nullptr);
             TreeView_SetTextColor(hWnd, darkTextColor);
             TreeView_SetBkColor(hWnd, darkBkColor);
-            if (const auto hTT = TreeView_GetToolTips(hWnd)) {
+            if (auto *const hTT = TreeView_GetToolTips(hWnd)) {
                 DarkModeHelper::Instance().AllowDarkModeForWindow(hTT, static_cast<BOOL>(lParam));
                 SetWindowTheme(hTT, L"Explorer", nullptr);
             }
-        } else if (wcsncmp(szWndClassName, L"RICHEDIT", 8) == 0) {
+        } else if (wcsncmp(szWndClassName.data(), L"RICHEDIT", 8) == 0) {
             SetWindowTheme(hWnd, L"Explorer", nullptr);
             CHARFORMAT2 format = {};
             format.cbSize = sizeof(CHARFORMAT2);
@@ -349,44 +499,45 @@ BOOL CTheme::AdjustThemeForChildrenProc(HWND hWnd, const LPARAM lParam) {
             format.crBackColor = darkBkColor;
             SendMessage(hWnd, EM_SETCHARFORMAT, SCF_ALL, reinterpret_cast<LPARAM>(&format));
             SendMessage(hWnd, EM_SETBKGNDCOLOR, 0, format.crBackColor);
-        } else if (wcscmp(szWndClassName, PROGRESS_CLASS) == 0) {
+        } else if (wcscmp(szWndClassName.data(), PROGRESS_CLASS) == 0) {
             SetWindowTheme(hWnd, L"", L"");
             SendMessage(hWnd, PBM_SETBKCOLOR, 0, darkBkColor);
             SendMessage(hWnd, PBM_SETBARCOLOR, 0, RGB(50, 50, 180));
-        } else if (wcscmp(szWndClassName, REBARCLASSNAME) == 0)
+        } else if (wcscmp(szWndClassName.data(), REBARCLASSNAME) == 0) {
             SetWindowTheme(hWnd, L"DarkModeHelperNavBar", nullptr);
-        else if (wcscmp(szWndClassName, L"Auto-Suggest Dropdown") == 0) {
+        } else if (wcscmp(szWndClassName.data(), L"Auto-Suggest Dropdown") == 0) {
             SetWindowTheme(hWnd, L"Explorer", nullptr);
             SetWindowSubclass(hWnd, AutoSuggestSubclassProc, SubclassID, reinterpret_cast<DWORD_PTR>(&s_backBrush));
             EnumChildWindows(hWnd, AdjustThemeForChildrenProc, lParam);
-        } else if (wcscmp(szWndClassName, TOOLTIPS_CLASSW) == 0)
+        } else if (wcscmp(szWndClassName.data(), TOOLTIPS_CLASSW) == 0) {
             SetWindowTheme(hWnd, L"Explorer", nullptr);
-        else if (FAILED(SetWindowTheme(hWnd, L"DarkModeHelper_Explorer", nullptr)))
+        } else if (FAILED(SetWindowTheme(hWnd, L"DarkModeHelper_Explorer", nullptr))) {
             SetWindowTheme(hWnd, L"Explorer", nullptr);
+        }
     } else {
-        if (wcscmp(szWndClassName, WC_LISTVIEW) == 0) {
+        if (wcscmp(std::ranges::data(szWndClassName), WC_LISTVIEW) == 0) {
             SetWindowTheme(hWnd, L"Explorer", nullptr);
-            if (const wil::unique_htheme hTheme{OpenThemeData(nullptr, L"ItemsView")}; hTheme) {
-                COLORREF color;
+            if (const auto hTheme = OpenThemeData(nullptr, L"ItemsView"); hTheme) {
+                COLORREF color{};
                 if (SUCCEEDED(::GetThemeColor(hTheme.get(), 0, 0, TMT_TEXTCOLOR, &color)))
                     ListView_SetTextColor(hWnd, color);
             }
             const COLORREF color = GetSysColor(COLOR_WINDOW);
             ListView_SetTextBkColor(hWnd, color);
             ListView_SetBkColor(hWnd, color);
-            if (const auto hTT = ListView_GetToolTips(hWnd)) {
+            if (auto *const hTT = ListView_GetToolTips(hWnd)) {
                 DarkModeHelper::Instance().AllowDarkModeForWindow(hTT, static_cast<BOOL>(lParam));
                 SetWindowTheme(hTT, L"Explorer", nullptr);
             }
             RemoveWindowSubclass(hWnd, ListViewSubclassProc, SubclassID);
-        } else if (wcscmp(szWndClassName, WC_BUTTON) == 0) {
+        } else if (wcscmp(std::ranges::data(szWndClassName), WC_BUTTON) == 0) {
             SetWindowTheme(hWnd, L"Explorer", nullptr);
             RemoveWindowSubclass(hWnd, ButtonSubclassProc, SubclassID);
-        } else if ((wcscmp(szWndClassName, WC_COMBOBOXEX) == 0) ||
-            (wcscmp(szWndClassName, WC_COMBOBOX) == 0)) {
+        } else if ((wcscmp(std::ranges::data(szWndClassName), WC_COMBOBOXEX) == 0) ||
+            (wcscmp(std::ranges::data(szWndClassName), WC_COMBOBOX) == 0)) {
             SetWindowTheme(hWnd, L"DarkModeHelper_Explorer", nullptr);
             HWND hCombo = hWnd;
-            if (wcscmp(szWndClassName, WC_COMBOBOXEX) == 0) {
+            if (wcscmp(std::ranges::data(szWndClassName), WC_COMBOBOXEX) == 0) {
                 SendMessage(hWnd, CBEM_SETWINDOWTHEME, 0, reinterpret_cast<LPARAM>(L"DarkModeHelper_Explorer"));
                 hCombo = reinterpret_cast<HWND>(SendMessage(hWnd, CBEM_GETCOMBOCONTROL, 0, 0));
             }
@@ -402,8 +553,8 @@ BOOL CTheme::AdjustThemeForChildrenProc(HWND hWnd, const LPARAM lParam) {
                     SetWindowTheme(info.hwndItem, L"Explorer", nullptr);
                     SetWindowTheme(info.hwndCombo, L"Explorer", nullptr);
 
-                    if (const wil::unique_htheme hTheme{OpenThemeData(nullptr, L"ItemsView")}; hTheme) {
-                        COLORREF color;
+                    if (const auto hTheme = OpenThemeData(nullptr, L"ItemsView"); hTheme) {
+                        COLORREF color{};
                         if (SUCCEEDED(::GetThemeColor(hTheme.get(), 0, 0, TMT_TEXTCOLOR, &color)))
                             ListView_SetTextColor(info.hwndList, color);
                         if (SUCCEEDED(::GetThemeColor(hTheme.get(), 0, 0, TMT_FILLCOLOR, &color))) {
@@ -416,20 +567,20 @@ BOOL CTheme::AdjustThemeForChildrenProc(HWND hWnd, const LPARAM lParam) {
                 }
                 RemoveWindowSubclass(hCombo, ComboBoxSubclassProc, SubclassID);
             }
-        } else if (wcscmp(szWndClassName, WC_TREEVIEW) == 0) {
+        } else if (wcscmp(std::ranges::data(szWndClassName), WC_TREEVIEW) == 0) {
             SetWindowTheme(hWnd, L"Explorer", nullptr);
-            if (const wil::unique_htheme hTheme{OpenThemeData(nullptr, L"ItemsView")}; hTheme) {
-                COLORREF color;
+            if (const auto hTheme = OpenThemeData(nullptr, L"ItemsView"); hTheme) {
+                COLORREF color{};
                 if (SUCCEEDED(::GetThemeColor(hTheme.get(), 0, 0, TMT_TEXTCOLOR, &color)))
                     TreeView_SetTextColor(hWnd, color);
                 if (SUCCEEDED(::GetThemeColor(hTheme.get(), 0, 0, TMT_FILLCOLOR, &color)))
                     TreeView_SetBkColor(hWnd, color);
             }
-            if (const auto hTT = TreeView_GetToolTips(hWnd)) {
+            if (auto *const hTT = TreeView_GetToolTips(hWnd)) {
                 DarkModeHelper::Instance().AllowDarkModeForWindow(hTT, static_cast<BOOL>(lParam));
                 SetWindowTheme(hTT, L"Explorer", nullptr);
             }
-        } else if (wcsncmp(szWndClassName, L"RICHEDIT", 8) == 0) {
+        } else if (wcsncmp(std::ranges::data(szWndClassName), L"RICHEDIT", 8) == 0) {
             SetWindowTheme(hWnd, L"Explorer", nullptr);
             CHARFORMAT2 format = {};
             format.cbSize = sizeof(CHARFORMAT2);
@@ -438,16 +589,17 @@ BOOL CTheme::AdjustThemeForChildrenProc(HWND hWnd, const LPARAM lParam) {
             format.crBackColor = CTheme::Instance().GetThemeColor(GetSysColor(COLOR_WINDOW));
             SendMessage(hWnd, EM_SETCHARFORMAT, SCF_ALL, reinterpret_cast<LPARAM>(&format));
             SendMessage(hWnd, EM_SETBKGNDCOLOR, 0, format.crBackColor);
-        } else if (wcscmp(szWndClassName, PROGRESS_CLASS) == 0)
+        } else if (wcscmp(std::ranges::data(szWndClassName), PROGRESS_CLASS) == 0) {
             SetWindowTheme(hWnd, nullptr, nullptr);
-        else if (wcscmp(szWndClassName, REBARCLASSNAME) == 0)
+        } else if (wcscmp(std::ranges::data(szWndClassName), REBARCLASSNAME) == 0) {
             SetWindowTheme(hWnd, L"Explorer", nullptr);
-        else if (wcscmp(szWndClassName, L"Auto-Suggest Dropdown") == 0) {
+        } else if (wcscmp(std::ranges::data(szWndClassName), L"Auto-Suggest Dropdown") == 0) {
             SetWindowTheme(hWnd, L"Explorer", nullptr);
             RemoveWindowSubclass(hWnd, AutoSuggestSubclassProc, SubclassID);
             EnumChildWindows(hWnd, AdjustThemeForChildrenProc, lParam);
-        } else
+        } else {
             SetWindowTheme(hWnd, L"Explorer", nullptr);
+        }
     }
     return TRUE;
 }
@@ -457,7 +609,7 @@ LRESULT CTheme::ListViewSubclassProc(HWND hWnd, const UINT uMsg, const WPARAM wP
     switch (uMsg) {
     case WM_NOTIFY: {
         if (reinterpret_cast<LPNMHDR>(lParam)->code == NM_CUSTOMDRAW) {
-            const auto nmcd = reinterpret_cast<LPNMCUSTOMDRAW>(lParam);
+            auto *const nmcd = reinterpret_cast<LPNMCUSTOMDRAW>(lParam);
             switch (nmcd->dwDrawStage) {
             case CDDS_PREPAINT:
                 return CDRF_NOTIFYITEMDRAW;
@@ -491,8 +643,8 @@ LRESULT CTheme::ComboBoxSubclassProc(HWND hWnd, const UINT uMsg, const WPARAM wP
     case WM_CTLCOLORLISTBOX:
     case WM_CTLCOLORBTN:
     case WM_CTLCOLORSCROLLBAR: {
-        const auto hbrBkgnd = reinterpret_cast<HBRUSH*>(dwRefData);
-        const auto hdc = reinterpret_cast<HDC>(wParam);
+        auto *const hbrBkgnd = reinterpret_cast<HBRUSH*>(dwRefData);
+        auto *const hdc = reinterpret_cast<HDC>(wParam);
         SetTextColor(hdc, darkTextColor);
         SetBkColor(hdc, darkBkColor);
         if (!*hbrBkgnd)
@@ -500,18 +652,19 @@ LRESULT CTheme::ComboBoxSubclassProc(HWND hWnd, const UINT uMsg, const WPARAM wP
         return reinterpret_cast<LRESULT>(*hbrBkgnd);
     }
     case WM_DRAWITEM: {
-        const auto pDIS = reinterpret_cast<LPDRAWITEMSTRUCT>(lParam);
-        const auto hDC = pDIS->hDC;
+        auto *const pDIS = reinterpret_cast<LPDRAWITEMSTRUCT>(lParam);
+        auto *const hDC = pDIS->hDC;
         RECT rc = pDIS->rcItem;
-        wchar_t itemText[1024] = {};
+        auto itemText = std::array<wchar_t, 1024>{};
 
-        COMBOBOXEXITEM cbi = {};
-        cbi.mask = CBEIF_TEXT | CBEIF_IMAGE | CBEIF_SELECTEDIMAGE | CBEIF_OVERLAY | CBEIF_INDENT;
-        cbi.iItem = pDIS->itemID;
-        cbi.cchTextMax = _countof(itemText);
-        cbi.pszText = itemText;
+        COMBOBOXEXITEM cbi = {
+            .mask = CBEIF_TEXT | CBEIF_IMAGE | CBEIF_SELECTEDIMAGE | CBEIF_OVERLAY | CBEIF_INDENT,
+            .iItem = pDIS->itemID,
+            .pszText = std::ranges::data(itemText),
+            .cchTextMax = std::ranges::ssize(itemText),
+        };
 
-        const auto cwnd = GetParent(hWnd);
+        auto *const cwnd = GetParent(hWnd);
         if (SendMessage(cwnd, CBEM_GETITEM, 0, reinterpret_cast<LPARAM>(&cbi))) {
             rc.left += (cbi.iIndent * 10);
             const auto img = (pDIS->itemState & LVIS_SELECTED) ? cbi.iSelectedImage : cbi.iImage;
@@ -522,9 +675,10 @@ LRESULT CTheme::ComboBoxSubclassProc(HWND hWnd, const UINT uMsg, const WPARAM wP
             ::ExtTextOut(hDC, 0, 0, ETO_OPAQUE, &rc, nullptr, 0, nullptr);
 
             if (img) {
-                const auto imglist = reinterpret_cast<HIMAGELIST>(SendMessage(cwnd, CBEM_GETIMAGELIST, 0, 0));
+                auto *const imglist = reinterpret_cast<HIMAGELIST>(SendMessage(cwnd, CBEM_GETIMAGELIST, 0, 0));
                 if (imglist) {
-                    int iconX(0), iconY(0);
+                    int iconX{};
+                    int iconY{};
                     ImageList_GetIconSize(imglist, &iconX, &iconY);
                     ImageList_Draw(imglist, img, hDC, rc.left, rc.top, ILD_TRANSPARENT | INDEXTOOVERLAYMASK(cbi.iOverlay));
                     rc.left += (iconX + 2);
@@ -563,8 +717,8 @@ LRESULT CTheme::MainSubclassProc(HWND hWnd,
     case WM_CTLCOLORLISTBOX:
     case WM_CTLCOLORBTN:
     case WM_CTLCOLORSCROLLBAR: {
-        const auto hbrBkgnd = reinterpret_cast<HBRUSH*>(dwRefData);
-        const auto hdc = reinterpret_cast<HDC>(wParam);
+        auto *const hbrBkgnd = reinterpret_cast<HBRUSH*>(dwRefData);
+        auto *const hdc = reinterpret_cast<HDC>(wParam);
         SetTextColor(hdc, darkTextColor);
         SetBkColor(hdc, darkBkColor);
         if (!*hbrBkgnd)
@@ -586,12 +740,12 @@ LRESULT CTheme::AutoSuggestSubclassProc(HWND hWnd, const UINT uMsg, const WPARAM
                                         DWORD_PTR /*dwRefData*/) {
     switch (uMsg) {
     case WM_DRAWITEM: {
-        const auto pDIS = reinterpret_cast<LPDRAWITEMSTRUCT>(lParam);
-        const auto hDC = pDIS->hDC;
+        auto *const pDIS = reinterpret_cast<LPDRAWITEMSTRUCT>(lParam);
+        auto *const hDC = pDIS->hDC;
         RECT rc = pDIS->rcItem;
-        wchar_t itemText[256]{};
+        auto itemText = std::array<wchar_t, 256>{};
         // get the text from sub-items
-        ListView_GetItemText(pDIS->hwndItem, pDIS->itemID, 0, itemText, _countof(itemText));
+        ListView_GetItemText(pDIS->hwndItem, pDIS->itemID, 0, std::ranges::data(itemText), std::ranges::ssize(itemText));
 
         if (pDIS->itemState & LVIS_FOCUSED)
             ::SetBkColor(hDC, darkDisabledTextColor);
@@ -601,7 +755,7 @@ LRESULT CTheme::AutoSuggestSubclassProc(HWND hWnd, const UINT uMsg, const WPARAM
 
         SetTextColor(pDIS->hDC, darkTextColor);
         SetBkMode(hDC, TRANSPARENT);
-        DrawText(hDC, itemText, -1, &rc, DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
+        DrawText(hDC, std::ranges::data(itemText), -1, &rc, DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
     }
         return TRUE;
     case WM_DESTROY:
@@ -620,17 +774,17 @@ HBRUSH CTheme::s_backBrush = nullptr;
 HBRUSH CTheme::s_backHotBrush = nullptr;
 
 #ifndef RECTWIDTH
-#define RECTWIDTH(rc) ((rc).right - (rc).left)
+constexpr int RECTWIDTH(const RECT rc) { return rc.right - rc.left; }
 #endif
 
 #ifndef RECTHEIGHT
-#define RECTHEIGHT(rc) ((rc).bottom - (rc).top)
+constexpr int RECTHEIGHT(const RECT rc) { return rc.bottom - rc.top; }
 #endif
 
 
 BOOL GetEditBorderColor(const HWND& hWnd, COLORREF* pClr) {
     Expects(pClr);
-    if (const wil::unique_htheme hTheme{OpenThemeData(nullptr, L"Edit")}; hTheme) {
+    if (const auto hTheme = OpenThemeData(nullptr, L"Edit"); hTheme) {
         ::GetThemeColor(hTheme.get(), EP_BACKGROUNDWITHBORDER, EBWBS_NORMAL, TMT_BORDERCOLOR, pClr);
         return TRUE;
     }
@@ -691,7 +845,7 @@ void DrawFocusRect(const LPRECT& prcFocus, const HDC& hdcPaint) {
 }
 
 
-
+// NOLINTNEXTLINE(*-function-cognitive-complexity)
 LRESULT CTheme::ButtonSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR /*uIdSubclass*/, DWORD_PTR /*dwRefData*/) {
     switch (uMsg) {
     case WM_SETTEXT:
@@ -712,7 +866,7 @@ LRESULT CTheme::ButtonSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
             GetClientRect(hWnd, &rcClient);
 
             if ((dwButtonType & BS_GROUPBOX) == BS_GROUPBOX) {
-                if (const wil::unique_htheme hTheme{OpenThemeData(nullptr, L"Button")}; hTheme) {
+                if (const auto hTheme = OpenThemeData(nullptr, L"Button"); hTheme) {
                     BP_PAINTPARAMS params = {.cbSize = sizeof(BP_PAINTPARAMS)};
                     params.dwFlags = BPPF_ERASE;
 
@@ -722,7 +876,7 @@ LRESULT CTheme::ButtonSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
                     // We have to calculate the exclusion rect and therefore
                     // calculate the font height. We select the control's font
                     // into the DC and fake a drawing operation:
-                    auto hFontOld = reinterpret_cast<HFONT>(SendMessage(hWnd, WM_GETFONT, 0L, 0));
+                    auto *hFontOld = reinterpret_cast<HFONT>(SendMessage(hWnd, WM_GETFONT, 0L, 0));
                     if (hFontOld)
                         hFontOld = static_cast<HFONT>(SelectObject(hdc, hFontOld));
 
@@ -782,7 +936,7 @@ LRESULT CTheme::ButtonSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
 
                         if (iLen) {
                             iLen += 5; // 1 for terminating zero, 4 for DT_MODIFYSTRING
-                            auto szText = static_cast<LPWSTR>(LocalAlloc(LPTR, sizeof(WCHAR) * iLen));
+                            auto *szText = static_cast<LPWSTR>(LocalAlloc(LPTR, sizeof(WCHAR) * iLen));
                             if (szText) {
                                 iLen = GetWindowTextW(hWnd, szText, iLen);
                                 if (iLen) {
@@ -813,7 +967,7 @@ LRESULT CTheme::ButtonSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
                 }
             } else if (dwButtonType == BS_CHECKBOX || dwButtonType == BS_AUTOCHECKBOX || dwButtonType == BS_3STATE || dwButtonType == BS_AUTO3STATE ||
                 dwButtonType == BS_RADIOBUTTON || dwButtonType == BS_AUTORADIOBUTTON) {
-                if (const wil::unique_htheme hTheme{OpenThemeData(nullptr, L"Button")}; hTheme) {
+                if (const auto hTheme = OpenThemeData(nullptr, L"Button"); hTheme) {
                     HDC hdcPaint = nullptr;
                     BP_PAINTPARAMS params = {.cbSize = sizeof(BP_PAINTPARAMS)};
                     params.dwFlags = BPPF_ERASE;
@@ -863,11 +1017,11 @@ LRESULT CTheme::ButtonSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
                             int h = RECTHEIGHT(rcPaint);
                             rcPaint.top = (h - bmWidth) / 2;
                             rcPaint.bottom = rcPaint.top + bmWidth;
-                        } else if (dwButtonStyle & BS_TOP)
+                        } else if (dwButtonStyle & BS_TOP) {
                             rcPaint.bottom = rcPaint.top + bmWidth;
-                        else if (dwButtonStyle & BS_BOTTOM)
+                        } else if (dwButtonStyle & BS_BOTTOM) {
                             rcPaint.top = rcPaint.bottom - bmWidth;
-                        else // default: center the checkbox/radiobutton vertically
+                        } else // default: center the checkbox/radiobutton vertically
                         {
                             int h = RECTHEIGHT(rcPaint);
                             rcPaint.top = (h - bmWidth) / 2;
@@ -880,9 +1034,9 @@ LRESULT CTheme::ButtonSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
                         GetThemeBackgroundContentRect(hTheme.get(), hdcPaint, iPartId, iState, &rcPaint, &rc);
 
                         if (dwButtonStyle & BS_LEFTTEXT)
-                            rc.right -= bmWidth + 2 * GetSystemMetrics(SM_CXEDGE);
+                            rc.right -= bmWidth + (2 * GetSystemMetrics(SM_CXEDGE));
                         else
-                            rc.left += bmWidth + 2 * GetSystemMetrics(SM_CXEDGE);
+                            rc.left += bmWidth + (2 * GetSystemMetrics(SM_CXEDGE));
 
                         DTTOPTS DttOpts = {.dwSize = sizeof(DTTOPTS)};
                         DttOpts.dwFlags = DTT_COMPOSITED | DTT_GLOWSIZE;
@@ -891,14 +1045,14 @@ LRESULT CTheme::ButtonSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
 
                         DetermineGlowSize(&DttOpts.iGlowSize);
 
-                        auto hFontOld = reinterpret_cast<HFONT>(SendMessage(hWnd, WM_GETFONT, 0L, 0));
+                        auto *hFontOld = reinterpret_cast<HFONT>(SendMessage(hWnd, WM_GETFONT, 0L, 0));
                         if (hFontOld)
                             hFontOld = static_cast<HFONT>(SelectObject(hdcPaint, hFontOld));
                         int iLen = GetWindowTextLength(hWnd);
 
                         if (iLen) {
                             iLen += 5; // 1 for terminating zero, 4 for DT_MODIFYSTRING
-                            auto szText = static_cast<LPWSTR>(LocalAlloc(LPTR, sizeof(WCHAR) * iLen));
+                            auto *szText = static_cast<LPWSTR>(LocalAlloc(LPTR, sizeof(WCHAR) * iLen));
                             if (szText) {
                                 iLen = GetWindowTextW(hWnd, szText, iLen);
                                 if (iLen) {
@@ -930,8 +1084,8 @@ LRESULT CTheme::ButtonSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
                                         RECT rcdummy = rc;
                                         int height = DrawText(hdcPaint, szText, -1, &rcdummy, dwFlags | DT_WORDBREAK | DT_CALCRECT);
                                         int center_y = rc.top + (RECTHEIGHT(rc) / 2);
-                                        rc.top = center_y - height / 2;
-                                        rc.bottom = center_y + height / 2;
+                                        rc.top = center_y - (height / 2);
+                                        rc.bottom = center_y + (height / 2);
                                     }
                                     SetBkMode(hdcPaint, TRANSPARENT);
                                     if (dwStyle & WS_DISABLED)
@@ -979,8 +1133,9 @@ LRESULT CTheme::ButtonSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
             } else if (BS_PUSHBUTTON == dwButtonType || BS_DEFPUSHBUTTON == dwButtonType) {
                 // push buttons are drawn properly in dark mode without us doing anything
                 return DefSubclassProc(hWnd, uMsg, wParam, lParam);
-            } else
+            } else {
                 PaintControl(hWnd, hdc, &ps.rcPaint, false);
+}
         }
 
         EndPaint(hWnd, &ps);
@@ -1006,7 +1161,12 @@ void CTheme::OnSysColorChanged() {
     if ((hc.dwFlags & HCF_HIGHCONTRASTON) != 0) {
         m_isHighContrastMode = true;
         // check if the high contrast mode is dark
-        float h1, h2, s1, s2, l1, l2;
+        float h1{};
+        float h2{};
+        float s1{};
+        float s2{};
+        float l1{};
+        float l2{};
         RGBtoHSL(::GetSysColor(COLOR_WINDOWTEXT), h1, s1, l1);
         RGBtoHSL(::GetSysColor(COLOR_WINDOW), h2, s2, l2);
         m_isHighContrastModeDark = l2 < l1;
@@ -1065,13 +1225,14 @@ void CTheme::RGBToHSB(const COLORREF rgb, BYTE& hue, BYTE& saturation, BYTE& bri
 
     if (static_cast<BYTE>(s) != 0) {
         if (r == maxRGB)
-            h = 0 + 43 * static_cast<double>(g - b) / delta;
+            h = 0 + (43 * static_cast<double>(g - b) / delta);
         else if (g == maxRGB)
-            h = 85 + 43 * static_cast<double>(b - r) / delta;
+            h = 85 + (43 * static_cast<double>(b - r) / delta);
         else if (b == maxRGB)
-            h = 171 + 43 * static_cast<double>(r - g) / delta;
-    } else
+            h = 171 + (43 * static_cast<double>(r - g) / delta);
+    } else {
         h = 0.0;
+}
 
     hue = static_cast<BYTE>(h);
     saturation = static_cast<BYTE>(s);
@@ -1100,8 +1261,8 @@ void CTheme::RGBtoHSL(const COLORREF color, float& h, float& s, float& l) {
     else if ((bPercent <= rPercent) && (bPercent <= gPercent))
         minColor = bPercent;
 
-    float S;
-    float H = 0;
+    float S{};
+    float H{};
 
     const float L = (maxColor + minColor) / 2;
 
@@ -1113,16 +1274,16 @@ void CTheme::RGBtoHSL(const COLORREF color, float& h, float& s, float& l) {
         if (L < .50)
             S = d / (maxColor + minColor);
         else
-            S = d / ((2.0f - maxColor) - minColor);
+            S = d / ((2.0F - maxColor) - minColor);
 
         if (maxColor == rPercent)
             H = (gPercent - bPercent) / d;
 
         else if (maxColor == gPercent)
-            H = 2.0f + (bPercent - rPercent) / d;
+            H = 2.0F + ((bPercent - rPercent) / d);
 
         else if (maxColor == bPercent)
-            H = 4.0f + (rPercent - gPercent) / d;
+            H = 4.0F + ((rPercent - gPercent) / d);
     }
     H = H * 60;
     if (H < 0)
@@ -1135,11 +1296,11 @@ void CTheme::RGBtoHSL(const COLORREF color, float& h, float& s, float& l) {
 
 float HSLtoRGB_Subfunction(const float temp1, const float temp2, const float temp3) {
     if ((temp3 * 6) < 1)
-        return (temp2 + (temp1 - temp2) * 6 * temp3) * 100;
+        return (temp2 + ((temp1 - temp2) * 6 * temp3)) * 100;
     else if ((temp3 * 2) < 1)
         return temp1 * 100;
     else if ((temp3 * 3) < 2)
-        return (temp2 + (temp1 - temp2) * (.66666f - temp3) * 6) * 100;
+        return (temp2 + ((temp1 - temp2) * (.66666f - temp3) * 6)) * 100;
     else
         return temp2 * 100;
 }
@@ -1154,7 +1315,7 @@ COLORREF CTheme::HSLtoRGB(const float h, const float s, const float l) {
     const float S = s / 100;
     const float H = h / 360;
     const float temp1 = (L < .50) ? L * (1 + S) : L + S - (L * S);
-    const float temp2 = 2 * L - temp1;
+    const float temp2 = (2 * L) - temp1;
     float temp3 = H + .33333f;
     if (temp3 > 1)
         temp3 -= 1;
@@ -1171,7 +1332,7 @@ COLORREF CTheme::HSLtoRGB(const float h, const float s, const float l) {
     return RGB(r, g, b);
 }
 
-
+// NOLINTNEXTLINE(*-function-cognitive-complexity)
 std::optional<LRESULT> CTheme::HandleMenuBar(const HWND& hWnd, const UINT msg, WPARAM /*wParam*/, const LPARAM lParam) {
     if (!CTheme::Instance().IsDarkTheme())
         return {};
@@ -1206,11 +1367,11 @@ std::optional<LRESULT> CTheme::HandleMenuBar(const HWND& hWnd, const UINT msg, W
         auto* pMdi = reinterpret_cast<MenubarDrawmenuitem*>(lParam);
 
         // get the menu item string
-        wchar_t menuString[256] = {};
+        auto menuString = std::array<wchar_t, 256>{};
         MENUITEMINFO mii = {.cbSize = sizeof(mii), .fMask = MIIM_STRING};
         {
-            mii.dwTypeData = menuString;
-            mii.cch = (sizeof(menuString) / 2) - 1;
+            mii.dwTypeData = std::ranges::data(menuString);
+            mii.cch = std::ranges::ssize(menuString) - 1;
 
             GetMenuItemInfo(pMdi->um.hMenu, pMdi->umi.iPosition, TRUE, &mii);
         }
@@ -1246,7 +1407,7 @@ std::optional<LRESULT> CTheme::HandleMenuBar(const HWND& hWnd, const UINT msg, W
                 dwFlags |= DT_HIDEPREFIX;
         }
 
-        const auto sMenuTheme = wil::unique_htheme{OpenThemeData(nullptr, L"Menu")};
+        const auto sMenuTheme = OpenThemeData(nullptr, L"Menu");
 
 
         if (iBackgroundStateID == MPI_NORMAL || iBackgroundStateID == MPI_DISABLED)
@@ -1261,7 +1422,7 @@ std::optional<LRESULT> CTheme::HandleMenuBar(const HWND& hWnd, const UINT msg, W
             dttopts.dwFlags |= DTT_TEXTCOLOR;
             dttopts.crText = CTheme::Instance().GetThemeColor(GetSysColor(COLOR_WINDOWTEXT));
         }
-        DrawThemeTextEx(sMenuTheme.get(), pMdi->um.hdc, MENU_POPUPITEM, iTextStateID, menuString, win32_cast(mii.cch), dwFlags, &pMdi->dis.rcItem, &dttopts);
+        DrawThemeTextEx(sMenuTheme.get(), pMdi->um.hdc, MENU_POPUPITEM, iTextStateID, std::ranges::data(menuString), std::ranges::ssize(menuString), dwFlags, &pMdi->dis.rcItem, &dttopts);
 
         return TRUE;
     }
@@ -1274,158 +1435,6 @@ std::optional<LRESULT> CTheme::HandleMenuBar(const HWND& hWnd, const UINT msg, W
 }
 
 
-int GetStateFromBtnState(const LONG_PTR dwStyle, const BOOL bHot, const BOOL bFocus, const LRESULT dwCheckState, const int iPartId,
-                         const BOOL bHasMouseCapture) {
-    int iState;
-    switch (iPartId) {
-    case BP_PUSHBUTTON:
-        iState = PBS_NORMAL;
-        if (dwStyle & WS_DISABLED)
-            iState = PBS_DISABLED;
-        else {
-            if (dwStyle & BS_DEFPUSHBUTTON)
-                iState = PBS_DEFAULTED;
-
-            if (bHasMouseCapture && bHot)
-                iState = PBS_PRESSED;
-            else if (bHasMouseCapture || bHot)
-                iState = PBS_HOT;
-        }
-        break;
-    case BP_GROUPBOX:
-        iState = (dwStyle & WS_DISABLED) ? GBS_DISABLED : GBS_NORMAL;
-        break;
-
-    case BP_RADIOBUTTON:
-        switch (dwCheckState) {
-        case BST_CHECKED:
-            if (dwStyle & WS_DISABLED)
-                iState = RBS_CHECKEDDISABLED;
-            else if (bFocus)
-                iState = RBS_CHECKEDPRESSED;
-            else if (bHot)
-                iState = RBS_CHECKEDHOT;
-            else
-                iState = RBS_CHECKEDNORMAL;
-            break;
-        case BST_UNCHECKED:
-            if (dwStyle & WS_DISABLED)
-                iState = RBS_UNCHECKEDDISABLED;
-            else if (bFocus)
-                iState = RBS_UNCHECKEDPRESSED;
-            else if (bHot)
-                iState = RBS_UNCHECKEDHOT;
-            else
-                iState = RBS_UNCHECKEDNORMAL;
-            break;
-
-        default:
-            break;
-
-        }
-        break;
-
-    case BP_CHECKBOX:
-        switch (dwCheckState) {
-        case BST_CHECKED:
-            if (dwStyle & WS_DISABLED)
-                iState = CBS_CHECKEDDISABLED;
-            else if (bFocus)
-                iState = CBS_CHECKEDPRESSED;
-            else if (bHot)
-                iState = CBS_CHECKEDHOT;
-            else
-                iState = CBS_CHECKEDNORMAL;
-            break;
-        case BST_INDETERMINATE:
-            if (dwStyle & WS_DISABLED)
-                iState = CBS_MIXEDDISABLED;
-            else if (bFocus)
-                iState = CBS_MIXEDPRESSED;
-            else if (bHot)
-                iState = CBS_MIXEDHOT;
-            else
-                iState = CBS_MIXEDNORMAL;
-            break;
-        case BST_UNCHECKED:
-            if (dwStyle & WS_DISABLED)
-                iState = CBS_UNCHECKEDDISABLED;
-            else if (bFocus)
-                iState = CBS_UNCHECKEDPRESSED;
-            else if (bHot)
-                iState = CBS_UNCHECKEDHOT;
-            else
-                iState = CBS_UNCHECKEDNORMAL;
-            break;
-
-        default:
-            break;
-        }
-        break;
-
-    default:
-        std::unreachable();
-    }
-
-    return iState;
 }
-
-
-void GetRoundRectPath(Gdiplus::GraphicsPath* pPath, const Gdiplus::Rect& r, int dia) {
-    // diameter can't exceed width or height
-    if (dia > r.Width)
-        dia = r.Width;
-    if (dia > r.Height)
-        dia = r.Height;
-
-    // define a corner
-    Gdiplus::Rect Corner(r.X, r.Y, dia, dia);
-
-    // begin path
-    pPath->Reset();
-    pPath->StartFigure();
-
-    // top left
-    pPath->AddArc(Corner, 180, 90);
-
-    // top right
-    Corner.X += (r.Width - dia - 1);
-    pPath->AddArc(Corner, 270, 90);
-
-    // bottom right
-    Corner.Y += (r.Height - dia - 1);
-    pPath->AddArc(Corner, 0, 90);
-
-    // bottom left
-    Corner.X -= (r.Width - dia - 1);
-    pPath->AddArc(Corner, 90, 90);
-
-    // end path
-    pPath->CloseFigure();
-}
-
-
-BOOL DetermineGlowSize(int* piSize, LPCWSTR pszClassIdList /*= nullptr*/) {
-    if (!piSize) {
-        SetLastError(ERROR_INVALID_PARAMETER);
-        return FALSE;
-    }
-
-    if (!pszClassIdList)
-        pszClassIdList = L"CompositedWindow::Window";
-
-    if (const auto hThemeWindow = wil::unique_htheme{OpenThemeData(nullptr, pszClassIdList)}; hThemeWindow) {
-        SUCCEEDED(GetThemeInt(hThemeWindow.get(), 0, 0, TMT_TEXTGLOWSIZE, piSize));
-        return TRUE;
-    }
-
-    SetLastError(ERROR_FILE_NOT_FOUND);
-    return FALSE;
-}
-
-}
-
-
-// NOLINTEND(bugprone-branch-clone, modernize-use-nodiscard, *-pro-type-reinterpret-cast, *-magic-numbers)
-
 export using namespace ThemeAPI;
+// NOLINTEND(bugprone-branch-clone, modernize-use-nodiscard, *-pro-type-reinterpret-cast, *-magic-numbers, *-signed-bitwise, *-no-int-to-ptr)

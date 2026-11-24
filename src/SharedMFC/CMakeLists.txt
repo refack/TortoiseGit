@@ -26,7 +26,6 @@ target_sources(SharedMFC
         MiscUI/HistoryCombo.cpp
         MiscUI/Picture.cpp
         MiscUI/BufferDC.cpp
-        MiscUI/FilterEdit.cpp
         MiscUI/LinkControl.cpp
         MiscUI/MyGraph.cpp
         MiscUI/RegexEdit.cpp
@@ -134,6 +133,7 @@ target_sources(SharedMFC
         modules/wil_MFC.ixx
         modules/utils/LogDataVector.ixx
         modules/MiscUI/FileDropEdit.ixx
+        modules/MiscUI/FilterEdit.ixx
 )
 target_sources(SharedMFC
     PUBLIC

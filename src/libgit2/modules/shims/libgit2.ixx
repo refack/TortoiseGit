@@ -340,6 +340,20 @@ constexpr bool is_not_mode_tree(const int filemode) {
 using libgit2_token = til::scoped_lib<git_libgit2_init, git_libgit2_shutdown>;
 
 
+#pragma region Trampolines
+
+template <typename Fn>
+int tag_foreach(git_repository* repo, Fn&& fn) {
+    return git_tag_foreach(repo,
+        [](const char* name, git_oid* oid, void* payload) {
+            return (*static_cast<std::remove_reference_t<Fn>*>(payload))(name, oid);
+        },
+        std::addressof(fn));
+}
+
+#pragma endregion
+
+
 }
 
 // Global visibility for the C API only (see c_api above); same entities as

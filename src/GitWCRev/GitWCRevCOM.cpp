@@ -21,66 +21,107 @@
 #include <objbase.h>
 #include "GitWCRevCOM_h.h" // MIDL output, in this target's binary dir
 #include "GitWCRevCOM_i.c"
-#include "GitWCRevCOM.h"
 
 #include <atlbase.h>
 #include <intsafe.h>
-#include <time.h>		// _localtime64_s
-#include <memory>		// std::make_unique
+#include <ctime>		// _localtime64_s
 #include "git2.h"		// git_libgit2_init
 
-#include "../GitWCRev/Register.h"
-#include "../GitWCRev/status.h"
+import Register;
+import WCStatus;
+import GitWCRev;
 
-STDAPI DllRegisterServer();
-STDAPI DllUnregisterServer();
-static void AutomationMain();
-static void RunOutprocServer();
-static void ImplWinMain();
-
-int APIENTRY _tWinMain(HINSTANCE /*hInstance*/,
-					   HINSTANCE /*hPrevInstance*/,
-					   LPWSTR    /*lpCmdLine*/,
-					   int       /*nCmdShow*/)
+/**
+ * \ingroup GitWCRevCOM
+ * Implements the IGitWCRev interface of the COM object that GitWCRevCOM publishes.
+ */
+class GitWCRevCOM : public IGitWCRev
 {
-	ImplWinMain();
-	return 0;
-}
 
-static void ImplWinMain()
+	// Construction
+public:
+	GitWCRevCOM();
+	~GitWCRevCOM();
+
+	// IUnknown implementation
+	HRESULT __stdcall QueryInterface(const IID& iid, void** ppv) override;
+	ULONG __stdcall AddRef() override;
+	ULONG __stdcall Release() override;
+
+	// IDispatch implementation
+	HRESULT __stdcall GetTypeInfoCount(UINT* pctinfo) override;
+	HRESULT __stdcall GetTypeInfo(UINT itinfo, LCID lcid, ITypeInfo** pptinfo) override;
+	HRESULT __stdcall GetIDsOfNames(REFIID riid, LPOLESTR* rgszNames, UINT cNames, LCID lcid, DISPID* rgdispid) override;
+	HRESULT __stdcall Invoke(DISPID dispidMember, REFIID riid, LCID lcid, WORD wFlags, DISPPARAMS* pdispparams, VARIANT* pvarResult, EXCEPINFO* pexcepinfo, UINT* puArgErr) override;
+
+	// IGitWCRev implementation
+	HRESULT __stdcall GetWCInfo(/*[in]*/ BSTR wcPath, /*[in]*/VARIANT_BOOL ignore_submodules) override;
+
+	HRESULT __stdcall get_Revision(/*[out, retval]*/VARIANT* rev) override;
+
+	HRESULT __stdcall get_Branch(/*[out, retval]*/VARIANT* branch) override;
+
+	HRESULT __stdcall get_Date(/*[out, retval]*/VARIANT* date) override;
+
+	HRESULT __stdcall get_Author(/*[out, retval]*/VARIANT* author) override;
+
+	HRESULT __stdcall get_HasModifications(/*[out, retval]*/VARIANT_BOOL* modifications) override;
+
+	HRESULT __stdcall get_HasUnversioned(/*[out, retval]*/VARIANT_BOOL* unversioned) override;
+
+	HRESULT __stdcall get_IsWcTagged(/*[out, retval]*/VARIANT_BOOL* tagged) override;
+
+	HRESULT __stdcall get_IsGitItem(/*[out, retval]*/VARIANT_BOOL* versioned) override;
+
+	HRESULT __stdcall get_IsUnborn(/*[out, retval]*/VARIANT_BOOL* unborn) override;
+
+	HRESULT __stdcall get_HasSubmodule(/*[out, retval]*/VARIANT_BOOL* has_submodule) override;
+
+	HRESULT __stdcall get_HasSubmoduleModifications(/*[out, retval]*/VARIANT_BOOL* modifications) override;
+
+	HRESULT __stdcall get_HasSubmoduleUnversioned(/*[out, retval]*/VARIANT_BOOL* unversioned) override;
+
+	HRESULT __stdcall get_IsSubmoduleUp2Date(/*[out, retval]*/VARIANT_BOOL* up2date) override;
+
+	HRESULT __stdcall get_CommitCount(/*[out, retval]*/VARIANT* rev) override;
+
+private:
+	BOOL CopyDateToString(WCHAR* destbuf, int buflen, __time64_t time);
+
+	HRESULT LoadTypeInfo(ITypeInfo ** pptinfo, const CLSID& libid, const CLSID& iid, LCID lcid);
+	static HRESULT BoolToVariantBool(BOOL value, VARIANT_BOOL* result);
+	static HRESULT LongToVariant(LONG value, VARIANT* result);
+	static HRESULT Utf8StringToVariant(const char* string, VARIANT* result );
+	HRESULT __stdcall GetWCInfoInternal(/*[in]*/ BSTR wcPath, /*[in]*/VARIANT_BOOL ignore_submodules);
+
+	// Reference count
+	long		m_cRef ;
+	LPTYPEINFO	m_ptinfo; // pointer to type-library
+
+	TGitWCRev::GitWCRev_t GitStat;
+};
+
+/**
+ * \ingroup GitWCRevCOM
+ * Implements the IClassFactory interface of the GitWCRevCOM COM object.
+ * Used as global object only - no true reference counting in this class.
+ */
+class CFactory : public IClassFactory
 {
-	int argc = 0;
-	LPWSTR* argv = CommandLineToArgvW(GetCommandLine(), &argc);
-	if (!argv)
-		return;
+public:
+	// IUnknown
+	HRESULT	__stdcall QueryInterface(const IID& iid, void** ppv) override;
+	ULONG	__stdcall AddRef() override;
+	ULONG	__stdcall Release() override;
 
-	if ((argc >= 2) && (argc <= 5))
-	{
-		if (wcscmp(argv[1], L"/automation") == 0)
-			AutomationMain();
-		else if (wcscmp(argv[1], L"unregserver") == 0)
-			DllUnregisterServer();
-		else if (wcscmp(argv[1], L"regserver") == 0)
-			DllRegisterServer();
-	}
-	LocalFree(argv);
-}
+	// Interface IClassFactory
+	HRESULT __stdcall CreateInstance(IUnknown* pUnknownOuter, const IID& iid, void** ppv) override;
+	HRESULT __stdcall LockServer(BOOL bLock) override;
 
-static void AutomationMain()
-{
-	// initialize the COM library
-	HRESULT hr = ::CoInitialize(nullptr);
-	if (FAILED(hr))
-		return;
+	CFactory() {}
+	~CFactory() {}
+};
 
-	git_libgit2_init();
-
-	RunOutprocServer();
-
-	git_libgit2_shutdown();
-
-	::CoUninitialize();
-}
 
 // Count of locks to the server - one for each non-factory live object
 // plus one for each call of IClassFactory::LockServer(true) not yet
@@ -102,7 +143,7 @@ static void LockServer(bool doLock)
 //
 // Constructor
 //
-GitWCRev::GitWCRev()
+GitWCRevCOM::GitWCRevCOM()
 	: m_cRef(1)
 	, GitStat()
 	, m_ptinfo(nullptr)
@@ -114,7 +155,7 @@ GitWCRev::GitWCRev()
 //
 // Destructor
 //
-GitWCRev::~GitWCRev()
+GitWCRevCOM::~GitWCRevCOM()
 {
 	LockServer(false);
 	if (m_ptinfo)
@@ -124,7 +165,7 @@ GitWCRev::~GitWCRev()
 //
 // IUnknown implementation
 //
-HRESULT __stdcall GitWCRev::QueryInterface(const IID& iid, void** ppv)
+HRESULT __stdcall GitWCRevCOM::QueryInterface(const IID& iid, void** ppv)
 {
 	if (!ppv)
 		return E_POINTER;
@@ -140,12 +181,12 @@ HRESULT __stdcall GitWCRev::QueryInterface(const IID& iid, void** ppv)
 	return S_OK ;
 }
 
-ULONG __stdcall GitWCRev::AddRef()
+ULONG __stdcall GitWCRevCOM::AddRef()
 {
 	return InterlockedIncrement(&m_cRef) ;
 }
 
-ULONG __stdcall GitWCRev::Release()
+ULONG __stdcall GitWCRevCOM::Release()
 {
 	const LONG refCount = InterlockedDecrement(&m_cRef);
 	if (refCount == 0)
@@ -153,7 +194,7 @@ ULONG __stdcall GitWCRev::Release()
 	return refCount;
 }
 
-HRESULT GitWCRev::GetWCInfoInternal(/*[in]*/ BSTR wcPath, /*[in]*/VARIANT_BOOL ignore_submodules)
+HRESULT GitWCRevCOM::GetWCInfoInternal(/*[in]*/ BSTR wcPath, /*[in]*/VARIANT_BOOL ignore_submodules)
 {
 	GitStat.bNoSubmodules = ignore_submodules;
 
@@ -187,7 +228,7 @@ HRESULT GitWCRev::GetWCInfoInternal(/*[in]*/ BSTR wcPath, /*[in]*/VARIANT_BOOL i
 //
 // IGitWCRev implementation
 //
-HRESULT __stdcall GitWCRev::GetWCInfo(/*[in]*/ BSTR wcPath, /*[in]*/VARIANT_BOOL include_submodules)
+HRESULT __stdcall GitWCRevCOM::GetWCInfo(/*[in]*/ BSTR wcPath, /*[in]*/VARIANT_BOOL include_submodules)
 {
 	if (!wcPath)
 		return E_INVALIDARG;
@@ -195,17 +236,17 @@ HRESULT __stdcall GitWCRev::GetWCInfo(/*[in]*/ BSTR wcPath, /*[in]*/VARIANT_BOOL
 	return GetWCInfoInternal(wcPath, include_submodules);
 }
 
-HRESULT __stdcall GitWCRev::get_Revision(/*[out, retval]*/VARIANT* rev)
+HRESULT __stdcall GitWCRevCOM::get_Revision(/*[out, retval]*/VARIANT* rev)
 {
 	return Utf8StringToVariant(GitStat.HeadHashReadable, rev);
 }
 
-HRESULT __stdcall GitWCRev::get_Branch(/*[out, retval]*/VARIANT* branch)
+HRESULT __stdcall GitWCRevCOM::get_Branch(/*[out, retval]*/VARIANT* branch)
 {
 	return Utf8StringToVariant(GitStat.CurrentBranch.c_str(), branch);
 }
 
-HRESULT __stdcall GitWCRev::get_Date(/*[out, retval]*/VARIANT* date)
+HRESULT __stdcall GitWCRevCOM::get_Date(/*[out, retval]*/VARIANT* date)
 {
 	if (!date)
 		return E_POINTER;
@@ -221,12 +262,12 @@ HRESULT __stdcall GitWCRev::get_Date(/*[out, retval]*/VARIANT* date)
 	return result;
 }
 
-HRESULT __stdcall GitWCRev::get_Author(/*[out, retval]*/VARIANT* author)
+HRESULT __stdcall GitWCRevCOM::get_Author(/*[out, retval]*/VARIANT* author)
 {
 	return Utf8StringToVariant(GitStat.HeadAuthor.c_str(), author);
 }
 
-HRESULT GitWCRev::Utf8StringToVariant(const char* string, VARIANT* result )
+HRESULT GitWCRevCOM::Utf8StringToVariant(const char* string, VARIANT* result )
 {
 	if (!result)
 		return E_POINTER;
@@ -253,57 +294,57 @@ HRESULT GitWCRev::Utf8StringToVariant(const char* string, VARIANT* result )
 	return S_OK;
 }
 
-HRESULT __stdcall GitWCRev::get_HasModifications(VARIANT_BOOL* modifications)
+HRESULT __stdcall GitWCRevCOM::get_HasModifications(VARIANT_BOOL* modifications)
 {
 	return BoolToVariantBool(GitStat.HasMods, modifications);
 }
 
-HRESULT __stdcall GitWCRev::get_HasUnversioned(VARIANT_BOOL* modifications)
+HRESULT __stdcall GitWCRevCOM::get_HasUnversioned(VARIANT_BOOL* modifications)
 {
 	return BoolToVariantBool(GitStat.HasUnversioned, modifications);
 }
 
-HRESULT __stdcall GitWCRev::get_IsWcTagged(VARIANT_BOOL* modifications)
+HRESULT __stdcall GitWCRevCOM::get_IsWcTagged(VARIANT_BOOL* modifications)
 {
 	return BoolToVariantBool(GitStat.bIsTagged, modifications);
 }
 
-HRESULT __stdcall GitWCRev::get_IsGitItem(/*[out, retval]*/VARIANT_BOOL* item)
+HRESULT __stdcall GitWCRevCOM::get_IsGitItem(/*[out, retval]*/VARIANT_BOOL* item)
 {
 	return BoolToVariantBool(GitStat.bIsGitItem, item);
 }
 
-HRESULT __stdcall GitWCRev::get_IsUnborn(/*[out, retval]*/VARIANT_BOOL* unborn)
+HRESULT __stdcall GitWCRevCOM::get_IsUnborn(/*[out, retval]*/VARIANT_BOOL* unborn)
 {
 	return BoolToVariantBool(GitStat.bIsUnborn, unborn);
 }
 
-HRESULT __stdcall GitWCRev::get_HasSubmodule(/*[out, retval]*/VARIANT_BOOL* has_submodule)
+HRESULT __stdcall GitWCRevCOM::get_HasSubmodule(/*[out, retval]*/VARIANT_BOOL* has_submodule)
 {
 	return BoolToVariantBool(GitStat.bHasSubmodule, has_submodule);
 }
 
-HRESULT __stdcall GitWCRev::get_HasSubmoduleModifications(/*[out, retval]*/VARIANT_BOOL* modifications)
+HRESULT __stdcall GitWCRevCOM::get_HasSubmoduleModifications(/*[out, retval]*/VARIANT_BOOL* modifications)
 {
 	return BoolToVariantBool(GitStat.bHasSubmoduleMods, modifications);
 }
 
-HRESULT __stdcall GitWCRev::get_HasSubmoduleUnversioned(/*[out, retval]*/VARIANT_BOOL* unversioned)
+HRESULT __stdcall GitWCRevCOM::get_HasSubmoduleUnversioned(/*[out, retval]*/VARIANT_BOOL* unversioned)
 {
 	return BoolToVariantBool(GitStat.bHasSubmoduleUnversioned, unversioned);
 }
 
-HRESULT __stdcall GitWCRev::get_IsSubmoduleUp2Date(/*[out, retval]*/VARIANT_BOOL* up2date)
+HRESULT __stdcall GitWCRevCOM::get_IsSubmoduleUp2Date(/*[out, retval]*/VARIANT_BOOL* up2date)
 {
 	return BoolToVariantBool(GitStat.bHasSubmoduleNewCommits, up2date);
 }
 
-HRESULT __stdcall GitWCRev::get_CommitCount(/*[out, retval]*/VARIANT* rev)
+HRESULT __stdcall GitWCRevCOM::get_CommitCount(/*[out, retval]*/VARIANT* rev)
 {
 	return LongToVariant(static_cast<LONG>(GitStat.NumCommits), rev);
 }
 
-HRESULT GitWCRev::BoolToVariantBool(BOOL value, VARIANT_BOOL* result)
+HRESULT GitWCRevCOM::BoolToVariantBool(BOOL value, VARIANT_BOOL* result)
 {
 	if (!result)
 		return E_POINTER;
@@ -311,7 +352,7 @@ HRESULT GitWCRev::BoolToVariantBool(BOOL value, VARIANT_BOOL* result)
 	return S_OK;
 }
 
-HRESULT GitWCRev::LongToVariant(LONG value, VARIANT* result)
+HRESULT GitWCRevCOM::LongToVariant(LONG value, VARIANT* result)
 {
 	if (!result)
 		return E_POINTER;
@@ -324,7 +365,7 @@ HRESULT GitWCRev::LongToVariant(LONG value, VARIANT* result)
 //
 // Get a readable string from a __time64_t date
 //
-BOOL GitWCRev::CopyDateToString(WCHAR* destbuf, int buflen, __time64_t ttime)
+BOOL GitWCRevCOM::CopyDateToString(WCHAR* destbuf, int buflen, __time64_t ttime)
 {
 	const int min_buflen = 32;
 	if (!destbuf || (min_buflen > buflen))
@@ -338,7 +379,7 @@ BOOL GitWCRev::CopyDateToString(WCHAR* destbuf, int buflen, __time64_t ttime)
 	return TRUE;
 }
 
-HRESULT GitWCRev::LoadTypeInfo(ITypeInfo** pptinfo, const CLSID& libid, const CLSID& iid, LCID lcid)
+HRESULT GitWCRevCOM::LoadTypeInfo(ITypeInfo** pptinfo, const CLSID& libid, const CLSID& iid, LCID lcid)
 {
 	if (!pptinfo)
 		return E_POINTER;
@@ -360,7 +401,7 @@ HRESULT GitWCRev::LoadTypeInfo(ITypeInfo** pptinfo, const CLSID& libid, const CL
 	return S_OK;
 }
 
-HRESULT __stdcall GitWCRev::GetTypeInfoCount(UINT* pctinfo)
+HRESULT __stdcall GitWCRevCOM::GetTypeInfoCount(UINT* pctinfo)
 {
 	if (!pctinfo)
 		return E_POINTER;
@@ -369,7 +410,7 @@ HRESULT __stdcall GitWCRev::GetTypeInfoCount(UINT* pctinfo)
 	return S_OK;
 }
 
-HRESULT __stdcall GitWCRev::GetTypeInfo(UINT itinfo, LCID /*lcid*/, ITypeInfo** pptinfo)
+HRESULT __stdcall GitWCRevCOM::GetTypeInfo(UINT itinfo, LCID /*lcid*/, ITypeInfo** pptinfo)
 {
 	if (!pptinfo)
 		return E_POINTER;
@@ -389,12 +430,12 @@ HRESULT __stdcall GitWCRev::GetTypeInfo(UINT itinfo, LCID /*lcid*/, ITypeInfo** 
 	return S_OK;
 }
 
-HRESULT __stdcall GitWCRev::GetIDsOfNames(REFIID /*riid*/, LPOLESTR* rgszNames, UINT cNames, LCID /*lcid*/, DISPID* rgdispid)
+HRESULT __stdcall GitWCRevCOM::GetIDsOfNames(REFIID /*riid*/, LPOLESTR* rgszNames, UINT cNames, LCID /*lcid*/, DISPID* rgdispid)
 {
 	return DispGetIDsOfNames(m_ptinfo, rgszNames, cNames, rgdispid);
 }
 
-HRESULT __stdcall GitWCRev::Invoke(DISPID dispidMember, REFIID /*riid*/, LCID /*lcid*/, WORD wFlags, DISPPARAMS* pdispparams, VARIANT* pvarResult, EXCEPINFO* pexcepinfo, UINT* puArgErr)
+HRESULT __stdcall GitWCRevCOM::Invoke(DISPID dispidMember, REFIID /*riid*/, LCID /*lcid*/, WORD wFlags, DISPPARAMS* pdispparams, VARIANT* pvarResult, EXCEPINFO* pexcepinfo, UINT* puArgErr)
 {
 	return DispInvoke(this, m_ptinfo, dispidMember, wFlags, pdispparams, pvarResult, pexcepinfo, puArgErr);
 }
@@ -443,8 +484,8 @@ HRESULT __stdcall CFactory::CreateInstance(IUnknown* pUnknownOuter, const IID& i
 		return CLASS_E_NOAGGREGATION ;
 
 	// Create component.
-	ATL::CComPtr<GitWCRev> pA;
-	pA.Attach(new (std::nothrow) GitWCRev()); // refcount set to 1 in constructor
+	ATL::CComPtr<GitWCRevCOM> pA;
+	pA.Attach(new (std::nothrow) GitWCRevCOM()); // refcount set to 1 in constructor
 	if (!pA)
 		return E_OUTOFMEMORY ;
 
@@ -519,4 +560,48 @@ STDAPI DllUnregisterServer()
 	if (SUCCEEDED(hr))
 		UnRegisterTypeLib(hModule, nullptr);
 	return hr;
+}
+
+static void AutomationMain()
+{
+	// initialize the COM library
+	HRESULT hr = ::CoInitialize(nullptr);
+	if (FAILED(hr))
+		return;
+
+	git_libgit2_init();
+
+	RunOutprocServer();
+
+	git_libgit2_shutdown();
+
+	::CoUninitialize();
+}
+
+static void ImplWinMain()
+{
+	int argc = 0;
+	LPWSTR* argv = CommandLineToArgvW(GetCommandLine(), &argc);
+	if (!argv)
+		return;
+
+	if ((argc >= 2) && (argc <= 5))
+	{
+		if (wcscmp(argv[1], L"/automation") == 0)
+			AutomationMain();
+		else if (wcscmp(argv[1], L"unregserver") == 0)
+			DllUnregisterServer();
+		else if (wcscmp(argv[1], L"regserver") == 0)
+			DllRegisterServer();
+	}
+	LocalFree(argv);
+}
+
+int APIENTRY _tWinMain(HINSTANCE /*hInstance*/,
+					   HINSTANCE /*hPrevInstance*/,
+					   LPWSTR    /*lpCmdLine*/,
+					   int       /*nCmdShow*/)
+{
+	ImplWinMain();
+	return 0;
 }

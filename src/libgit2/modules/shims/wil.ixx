@@ -206,7 +206,6 @@ using wil::com_ptr_nothrow;
 // ("static function 'StringValidateDestW' declared but not defined"). Use the
 // wrappers below instead (TryGetEnvironmentVariable, reg::try_get_dword,
 // reg::try_get_string), whose bodies are compiled once, here.
-using unique_htheme = unique_any<HTHEME, decltype(&::CloseThemeData), ::CloseThemeData>;
 
 
 // Clipboard - what CClipboardHelper was

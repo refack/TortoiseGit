@@ -269,7 +269,7 @@ bool ProjectProperties::ReadProps() {
 	} else {
 		const CString tmpFile = TempFiles::GetTempFilePath(true).GetWinPathString().c_str();
 		const CTGitPath path(L".tgitconfig");
-		if (g_Git.GetOneFile(L"HEAD", path, tmpFile) == 0)
+		if (g_Git.GetOneFile(L"HEAD", path.GetStdPath(), tmpFile) == 0)
 			git_config_add_file_ondisk(gitconfig.get(), CGit::GetGitPathStringA(tmpFile), GIT_CONFIG_LEVEL_LOCAL, nullptr, false);
 		// this needs to have the second highest priority
 	}

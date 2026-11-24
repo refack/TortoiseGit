@@ -3,10 +3,9 @@ module;
 #include "ProtoModules/RefLogDlg.h"
 #include "ProtoModules/LoglistUtils.h"
 #include "ACEdir/ACEdit.h"
-#include "MiscUI/FilterEdit.h"
-
-
 export module Dialogs.CommitIsOnRefsDlg;
+
+
 import tgit;
 
 import AppUtils.Launch;
@@ -19,6 +18,7 @@ import MenuButton;
 import TGitMessageBox;
 import TortoiseProc;
 import StandAloneDlg;
+import FilterEdit;		// m_ctrlFilter
 
 
 // CCommitIsOnRefsDlg dialog

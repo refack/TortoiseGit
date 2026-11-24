@@ -195,7 +195,6 @@ add_subdirectory(ext/AsyncFramework)
 add_subdirectory(src/IBugTraqProvider)
 add_subdirectory(src/libgit2)
 add_subdirectory(src/GitWCRev)
-add_subdirectory(src/GitWCRevCOM)
 
 add_subdirectory(ext/ResizableLib)
 add_subdirectory(src/SharedMFC)

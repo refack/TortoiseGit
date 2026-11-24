@@ -1,26 +1,26 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
-
-// Copyright (C) 2017, 2019, 2025 - TortoiseGit
-// Copyright (C) 2005-2008, 2010-2011, 2014 - TortoiseSVN
-
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-
-// You should have received a copy of the GNU General Public License
-// along with this program; if not, write to the Free Software Foundation,
-// 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
-
-#include "stdafx.h"
-#include "Register.h"
-
+﻿module;
+#include "../stdafx.h"
 #include <cassert>
+export module Register;
+
+
+
+HRESULT RegisterServer(HMODULE hModule, const CLSID& clsid, const wchar_t* szFriendlyName, const wchar_t* szVerIndProgID, const wchar_t* szProgID, const CLSID& libid) ;
+
+// This function will unregister a component.  Components
+// call this function from their DllUnregisterServer function.
+HRESULT UnregisterServer(const CLSID& clsid, const wchar_t* szVerIndProgID, const wchar_t* szProgID, const CLSID& libid) ;
+
+
+void RegisterInterface(HMODULE hModule,            // DLL module handle
+					   const CLSID& clsid,         // Class ID
+					   const wchar_t* szFriendlyName, // Friendly Name
+					   const CLSID &libid,
+					   const IID &iid);
+void UnregisterInterface(const IID &iid);
+
+HRESULT RegisterTypeLib(HINSTANCE hInstTypeLib, LPCOLESTR lpszIndex);
+HRESULT UnRegisterTypeLib(HINSTANCE hInstTypeLib, LPCOLESTR lpszIndex);
 
 //
 // Internal helper functions prototypes
@@ -55,7 +55,7 @@ const int CLSID_STRING_SIZE = 39;
 //
 // Register the component in the registry.
 //
-HRESULT RegisterServer(
+export HRESULT RegisterServer(
 	HMODULE hModule,
                        // DLL module handle
                        const CLSID& clsid,
@@ -69,7 +69,7 @@ HRESULT RegisterServer(
                        ) //   Type lib ID
 {
 	// Get server location.
-	wchar_t szModule[1024] = { 0 };
+	wchar_t szModule[1024] = {};
 	::GetModuleFileName(hModule, szModule, _countof(szModule) - 1);
 
 	wcscat_s(szModule, L" /automation");
@@ -137,7 +137,7 @@ void RegisterInterface(
                        const IID& iid
                        ) {
 	// Get server location.
-	wchar_t szModule[512] = { 0 };
+	wchar_t szModule[512] = {};
 	::GetModuleFileName(hModule, szModule, _countof(szModule) - 1);
 
 	// Convert the CLSID into a wchar_t.
@@ -156,7 +156,7 @@ void RegisterInterface(
 	// Add the value to the registry.
 	setKeyAndValue(szKey, nullptr, szFriendlyName);
 
-	wchar_t szKey2[MAX_PATH] = { 0 };
+	wchar_t szKey2[MAX_PATH] = {};
 	wcscpy_s(szKey2, szKey);
 	wcscat_s(szKey2, L"\\ProxyStubClsID");
 	// Add the server filename subkey under the IID key.
@@ -192,7 +192,7 @@ void UnregisterInterface(const IID& iid) {
 //
 // Remove the component from the registry.
 //
-LONG UnregisterServer(
+export LONG UnregisterServer(
 	const CLSID& clsid,
                       // Class ID
                       const wchar_t* szVerIndProgID,
@@ -352,7 +352,7 @@ HRESULT LoadTypeLib(HINSTANCE hInstTypeLib, LPCOLESTR lpszIndex, BSTR* pbstrPath
 
 	USES_CONVERSION;
 	ATLASSERT(hInstTypeLib);
-	wchar_t szModule[MAX_PATH + 10] = { 0 };
+	wchar_t szModule[MAX_PATH + 10] = {};
 
 	DWORD dwFLen = ::GetModuleFileName(hInstTypeLib, szModule, MAX_PATH);
 	if (dwFLen == 0)
@@ -382,7 +382,7 @@ HRESULT LoadTypeLib(HINSTANCE hInstTypeLib, LPCOLESTR lpszIndex, BSTR* pbstrPath
 }
 
 
-static inline UINT WINAPI GetDirLen(LPCOLESTR lpszPathName) {
+UINT WINAPI GetDirLen(LPCOLESTR lpszPathName) {
 	ATLASSERT(lpszPathName);
 
 	// always capture the complete file name including extension (if present)
@@ -399,12 +399,12 @@ static inline UINT WINAPI GetDirLen(LPCOLESTR lpszPathName) {
 }
 
 
-HRESULT RegisterTypeLib(HINSTANCE hInstTypeLib, LPCOLESTR lpszIndex) {
+export HRESULT RegisterTypeLib(HINSTANCE hInstTypeLib, LPCOLESTR lpszIndex) {
 	CComBSTR bstrPath;
 	CComPtr<ITypeLib> pTypeLib;
 	HRESULT hr = LoadTypeLib(hInstTypeLib, lpszIndex, &bstrPath, &pTypeLib);
 	if (SUCCEEDED(hr)) {
-		OLECHAR szDir[MAX_PATH] = { 0 };
+		OLECHAR szDir[MAX_PATH] = {};
 		ocscpy_s(szDir, _countof(szDir), bstrPath);
 		// If index is specified remove it from the path
 		if (lpszIndex) {
@@ -420,7 +420,7 @@ HRESULT RegisterTypeLib(HINSTANCE hInstTypeLib, LPCOLESTR lpszIndex) {
 }
 
 
-HRESULT UnRegisterTypeLib(HINSTANCE hInstTypeLib, LPCOLESTR lpszIndex) {
+export HRESULT UnRegisterTypeLib(HINSTANCE hInstTypeLib, LPCOLESTR lpszIndex) {
 	CComBSTR bstrPath;
 	CComPtr<ITypeLib> pTypeLib;
 	HRESULT hr = LoadTypeLib(hInstTypeLib, lpszIndex, &bstrPath, &pTypeLib);

@@ -74,7 +74,7 @@ bool CatCommand::Execute()
 			return true;
 		}
 
-		if (g_Git.GetOneFile(revision.c_str(), cmdLinePath, savepath))
+		if (g_Git.GetOneFile(revision.c_str(), cmdLinePath.GetStdPath(), savepath))
 		{
 			MessageBox(GetExplorerHWND(), g_Git.GetGitLastErr(L"Could get file.", TGitH::GIT_CMD_GETONEFILE), L"TortoiseGit", MB_ICONERROR);
 			return false;

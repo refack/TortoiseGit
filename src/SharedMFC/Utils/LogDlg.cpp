@@ -7,7 +7,6 @@
 module;
 #include "stdafx.h"
 
-#include "MiscUI/FilterEdit.h"
 #include "MiscUI/SplitterControl.h"
 
 #include "ProtoModules/GravatarPictureBox.h"
@@ -33,6 +32,8 @@ import TGitMessageBox;
 import TortoiseProc;
 import lanes;
 import IconMenu;
+import FilterEdit;			// m_ctrlFilter
+
 
 using namespace tgit;
 

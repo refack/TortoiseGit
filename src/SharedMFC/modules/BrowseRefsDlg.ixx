@@ -2,7 +2,6 @@ module;
 #include "stdafx.h"
 
 #include "../../TortoiseProc/Settings/SettingGitRemote.h"
-#include "MiscUI/FilterEdit.h"	// m_ctrlFilter
 
 #include "ProtoModules/AddRemoteDlg.h"
 #include "ProtoModules/DeleteRemoteTagDlg.h"
@@ -27,6 +26,7 @@ import AppUtils.Workflow;
 import ColumnManager;
 import BrowseRefsDlgFilter;	// CShadowTree, CBrowseRefsDlgFilter
 import FileDiffDlg;			// CFileDiffDlg: compare two refs
+import FilterEdit;			// m_ctrlFilter
 
 using namespace tgit;
 

@@ -1,17 +1,15 @@
 module;
 #include "stdafx.h"
 #include "ACEdir/ACEdit.h"
-#include "MiscUI/FilterEdit.h"			// m_cFilter
 #include "Utils/SysImageList.h"
 #include "ProtoModules/GitDiff.h"
 #include "ProtoModules/LoglistUtils.h"
 #include "ProtoModules/HyperLink.h"		// m_ctrlShowPatch
 #include "ProtoModules/PatchViewDlg.h"	// IHasPatchView, m_patchViewdlg
 #include "ProtoModules/RefLogDlg.h"
-
-
-
 export module FileDiffDlg;
+
+
 import tgit;
 import wil.MFC;
 
@@ -30,6 +28,8 @@ import MenuButton;			// m_cRev1Btn, m_cRev2Btn, m_cDiffOptionsBtn
 import LogDlgFileFilter;	// m_filter
 import GitLogListBase;		// CGitLogListBase::DrawListItemWithMatches
 import GitStatusListCtrl;	// CSorter::A2L, for the numstat columns
+import FilterEdit;				// m_cFilter
+
 // The revision buttons' pickers (BrowseRefsDlg, LogDlg) are imported by the implementation
 // unit FileDiffDlg.cpp: BrowseRefsDlg constructs a CFileDiffDlg.
 

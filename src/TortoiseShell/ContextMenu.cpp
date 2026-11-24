@@ -1160,7 +1160,7 @@ void CShellExt::AddPathFileDropCommand(std::wstring& gitCmd, LPCWSTR command, co
 // This is called when you invoke a command on the menu:
 STDMETHODIMP CShellExt::InvokeCommand(LPCMINVOKECOMMANDINFO lpcmi)
 {
-	PreserveChdir preserveChdir;
+	[[maybe_unused]] PreserveChdir preserveChdir;
 	HRESULT hr = E_INVALIDARG;
 	if (!lpcmi)
 		return hr;
@@ -1171,7 +1171,7 @@ STDMETHODIMP CShellExt::InvokeCommand(LPCMINVOKECOMMANDINFO lpcmi)
 
 		if (HIWORD(lpcmi->lpVerb))
 		{
-			auto verb = CUnicodeUtils::MultibyteToWide(lpcmi->lpVerb);
+			auto verb = str::MultiByteToWideChar(CStringA{lpcmi->lpVerb});
 			const auto verb_it = myVerbsMap.lower_bound(verb);
 			if (verb_it != myVerbsMap.end() && verb_it->first == verb)
 				idCmd = verb_it->second;
@@ -1592,7 +1592,7 @@ STDMETHODIMP CShellExt::GetCommandString(UINT_PTR idCmd, UINT uFlags, UINT FAR *
 	{
 	case GCS_HELPTEXTA:
 		{
-			std::string help = CUnicodeUtils::WideToMultibyte(desc);
+			std::string help = CUnicodeUtils::WideToMultibyte(wil::zwstring_view{desc});
 			lstrcpynA(pszName, help.c_str(), cchMax - 1);
 			hr = S_OK;
 			break;
