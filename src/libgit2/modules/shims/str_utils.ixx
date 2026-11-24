@@ -587,9 +587,14 @@ static_assert(std::same_as<decltype(as_view(CStringW{})), std::wstring_view>);
 
 
 
+// NUL is the horizon, and a null pointer is a range that is already past it:
+// begin() == end() before anything is read, so a cstr_range over nullptr is
+// the empty range rather than a dereference. That makes every conversion that
+// takes one total, the way CString(nullptr) always was (CLAUDE.md, failure
+// mode 5), without a guard at each entry point.
 struct null_sentinel {
 	template <std::integral CharT>
-	friend constexpr bool operator==(const CharT* p, null_sentinel _) noexcept { return *p == CharT{}; }
+	friend constexpr bool operator==(const CharT* p, null_sentinel _) noexcept { return !p || *p == CharT{}; }
 };
 
 template <typename CharT>
@@ -627,6 +632,12 @@ static_assert(std::is_assignable_v<cstr_range_s, wchar_t*> == false);
 static_assert(std::is_assignable_v<cstr_range_s, char*> == false);
 static_assert(std::is_assignable_v<cstr_range_s, std::wstring_view> == false);
 static_assert(std::is_assignable_v<cstr_range_s, wil::zwstring_view> == false);
+
+// null_sentinel: a null range is the empty range, decided without a dereference.
+static_assert(cstr_range_s{static_cast<const char*>(nullptr)}.empty());
+static_assert(cwstr_range_s{static_cast<const wchar_t*>(nullptr)}.empty());
+static_assert(cstr_range_s{""}.empty());
+static_assert(!cstr_range_s{"a"}.empty());
 
 
 
@@ -1414,16 +1425,14 @@ std::wstring MultiByteToWideChar(const cstr_range_s narrow, const ConvOpts opts 
 
 
 auto UTF8ToWString(const cstr_range_s narrow) { return str::MultiByteToWideChar(narrow); }
-// The Git* pair is for the const char* libgit2 hands out, and several of those
-// are documented "or NULL" (git_reference_symbolic_target, git_repository_workdir,
-// git_commit_summary, git_tag_message, ...). A null reads as empty, as
-// CString(nullptr) always did - cstr_range_s{nullptr}.empty() would dereference
-// it (CLAUDE.md, failure mode 5: a total conversion must not turn partial).
+// The Git* pair is for the const char* libgit2 hands out, several of which are
+// documented "or NULL" (git_reference_symbolic_target, git_repository_workdir,
+// git_tag_message, ...): null_sentinel reads those as the empty range.
 // NUL-terminated input only: a (ptr, len) slice goes through
 // CUnicodeUtils::StdGetUnicode(span, CP_UTF8), which honours the length -
 // cstr_range_s keeps only the pointer and rescans to the next NUL.
-auto GitUTF8ToWString(const char* narrow) { return narrow ? str::MultiByteToWideChar(cstr_range_s{narrow}) : std::wstring{}; }
-auto GitUTF8ToCStringW(const char* narrow) { return to_atl(GitUTF8ToWString(narrow)); }
+auto GitUTF8ToWString(const char* narrow) { return str::MultiByteToWideChar(cstr_range_s{narrow}); }
+auto GitUTF8ToCStringW(const char* narrow) { return to_atl(str::MultiByteToWideChar(cstr_range_s{narrow})); }
 
 // ---- POSIX quoting: NOT exported ------------------------------------------------
 // Moved verbatim from str_utils, where they were parked unexported. They are git
