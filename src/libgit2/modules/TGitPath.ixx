@@ -606,8 +606,10 @@ std::wstring ReadGitLink(const std::wstring_view topDir, const std::wstring_view
     if (gitPath[0] == L'\\' && gitPath.size() >= 2 && !TGitPath::detail::IsValidWindowsPathCharacter(gitPath[1])) {
         const std::wstring top(topDir);
         tgit::DebugOutput::TracePrintf(
-            __FUNCTIONW__ L": Found path starting with backslash for worktree \"%s\" in .git-file: %s\n", top.c_str(),
-            gitPath.c_str());
+            __FUNCTIONW__ L": Found path starting with backslash for worktree \"%s\" in .git-file: %s\n",
+            top.c_str(),
+            gitPath.c_str()
+        );
 
         PathUtils::TrimTrailingPathDelimiter(gitPath);
         if (gitPath.empty()) // gitPath just contained (back)slashes
@@ -2784,8 +2786,8 @@ int CTGitPathList::FillBasedOnIndexFlags( // NOLINT(*-function-cognitive-complex
     // bare repository has no working tree, and so no filter entry is a directory.
     const char* const workdir = git_repository_workdir(repository);
     const auto isWorkTreeDirectory = [workdir](const CTGitPath& filter) {
-        return workdir && detail::IsDirectoryOnDisk(
-            (fs::path(CUnicodeUtils::StdGetUnicode(workdir)) / filter.GetWinPathString()).wstring());
+        auto&& _path = fs::path(workdir) / filter.GetWinPathString();
+        return fs::is_directory(_path);
     };
 
     const int count = filterlist ? filterlist->GetCount() : 1;
@@ -2799,7 +2801,7 @@ int CTGitPathList::FillBasedOnIndexFlags( // NOLINT(*-function-cognitive-complex
             if (!e || !((e->flags & flag) || (e->flags_extended & flagextended)) || !e->path)
                 continue;
 
-            const std::wstring one = CUnicodeUtils::StdGetUnicode(e->path);
+            const std::wstring one = CUnicodeUtils::StdGetUnicode(wil::zstring_view{e->path});
 
             if (filter && !filter->GetWinPathString().empty() && one != filter->GetGitPathString()) {
                 if (!one.starts_with(filter->GetGitPathString() + L'/'))

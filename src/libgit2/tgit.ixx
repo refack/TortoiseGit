@@ -14,7 +14,7 @@ export import GitHash;
 export import GitRev;
 export import LangDll;
 export import PathUtils;
-export export import Registry;
+export import Registry;
 export import TGitCache;
 export import TGitDataObject;
 export import TGitPath;

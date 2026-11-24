@@ -480,7 +480,7 @@ void CTortoiseGitBlameView::ContextMenuAction(int cmd, GitRev *pRev, GIT_REV_LIS
 				index -= 1;
 
 			CString path = ResolveCommitFile(parentFilename[index]);
-			CString endrev = parentHashWithFile[index].c_str();
+			CString endrev = parentHashWithFile[index].ToString().c_str();
 			int line = m_data.GetOriginalLineNumber(selectedLine);
 
 			CString procCmd = L"/command:blame";
@@ -501,8 +501,8 @@ void CTortoiseGitBlameView::ContextMenuAction(int cmd, GitRev *pRev, GIT_REV_LIS
 				index -= 1;
 
 			CString path = ResolveCommitFile(parentFilename[index]);
-			CString startrev = parentHashWithFile[index].c_str();
-			CString endrev = pRev->m_CommitHash.c_str();
+			CString startrev = parentHashWithFile[index].ToString().c_str();
+			CString endrev = pRev->m_CommitHash.ToString().c_str();
 
 			CString procCmd = L"/command:diff";
 			procCmd += L" /path:" + tgit::str::EscapeCmdValue(path);
@@ -518,7 +518,7 @@ void CTortoiseGitBlameView::ContextMenuAction(int cmd, GitRev *pRev, GIT_REV_LIS
 	case ID_SHOWLOG:
 		{
 			CString path = ResolveCommitFile(selectedLine);
-			CString rev = m_data.GetHash(selectedLine).c_str();
+			CString rev = m_data.GetHash(selectedLine).ToString().c_str();
 
 			CString procCmd = L"/command:log";
 			procCmd += L" /path:" + tgit::str::EscapeCmdValue(path);

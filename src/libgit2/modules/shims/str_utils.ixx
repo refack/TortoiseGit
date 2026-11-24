@@ -33,7 +33,9 @@ import til;
 
 using sloc_t = std::source_location;
 namespace fs = std::filesystem;
-using namespace wil::literals;
+namespace ranges = std::ranges;
+
+using namespace til::literals;
 using til::THROW_LIVE_ERROR_IF;
 
 
@@ -231,7 +233,7 @@ constexpr auto codepage_map = std::array<CodeMap, 156>{{
 
 // Read-optimized O(log N) compile-time compatible lookup
 constexpr std::optional<int> find_codepage(const std::wstring_view key) {
-	const auto it = std::ranges::lower_bound(codepage_map, key, {}, &CodeMap::page_name);
+	const auto it = ranges::lower_bound(codepage_map, key, {}, &CodeMap::page_name);
 
 	if (it == codepage_map.end() || it->page_name != key)
 		return std::nullopt;
@@ -243,6 +245,8 @@ constexpr std::optional<int> find_codepage(const std::wstring_view key) {
 
 
 export namespace tgit::concepts {
+
+
 
 
 template <typename T>
@@ -348,7 +352,7 @@ struct StringViewTraits<TStr> {
 	static constexpr const_pointer data(const TStr& s) noexcept { return s.data(); }
 	static constexpr size_t size(const TStr& s) noexcept { return s.size(); }
 	static constexpr ptrdiff_t ssize(const TStr& s) noexcept { return gsl::narrow_cast<ptrdiff_t>(s.size()); }
-	static constexpr auto out(const auto& s) noexcept { return string_type{ std::ranges::begin(s), std::ranges::end(s) }; }
+	static constexpr auto out(const auto& s) noexcept { return string_type{ ranges::begin(s), ranges::end(s) }; }
 };
 
 
@@ -364,7 +368,7 @@ struct StringViewTraits<TStr> {
 	static constexpr const_pointer data(const TStr& s) noexcept { return s.GetString(); }
 	static constexpr size_t size(const TStr& s) noexcept { return size_t_cast(s.GetLength()); }
 	static constexpr ptrdiff_t ssize(const TStr& s) noexcept { return gsl::narrow_cast<ptrdiff_t>(s.GetLength()); }
-	static constexpr auto out(const auto& s) noexcept { return string_type{ std::ranges::data(s), win32_cast(std::ranges::ssize(s)) }; }
+	static constexpr auto out(const auto& s) noexcept { return string_type{ ranges::data(s), win32_cast(ranges::ssize(s)) }; }
 };
 
 
@@ -400,7 +404,7 @@ struct StringTraits;
 // fill must not throw: resize_and_overwrite makes that a precondition, so a
 // failure is reported by writing nothing and checked once the call returns.
 
-template <IsStdStringDuck TStr> requires (!std::ranges::enable_borrowed_range<TStr>)
+template <IsStdStringDuck TStr> requires (!ranges::enable_borrowed_range<TStr>)
 struct StringTraits<TStr> : StringViewTraits<TStr> {
 	using view_traits = StringViewTraits<TStr>;
 	using char_type = view_traits::char_type;
@@ -573,9 +577,6 @@ struct is_space_t {
 	bool operator()(const char c) const noexcept { return std::isspace(static_cast<unsigned char>(c)) != 0; } // negative char is UB
 	bool operator()(const wchar_t c) const noexcept { return std::iswspace(c) != 0; }
 };
-
-
-
 inline constexpr is_space_t is_space{};
 
 
@@ -583,6 +584,50 @@ static_assert(false == std::same_as<decltype(as_view(std::string_view{})), std::
 static_assert(false == std::same_as<decltype(as_view(CStringW{})), std::string_view>);
 static_assert(std::same_as<decltype(as_view(std::string_view{})), std::string_view>);
 static_assert(std::same_as<decltype(as_view(CStringW{})), std::wstring_view>);
+
+
+
+struct null_sentinel {
+	template <std::integral CharT>
+	friend constexpr bool operator==(const CharT* p, null_sentinel _) noexcept { return *p == CharT{}; }
+};
+
+template <typename CharT>
+using cstr_range_t = ranges::subrange<const CharT*, null_sentinel>;
+
+struct cstr_range_s : cstr_range_t<char> {
+	explicit constexpr cstr_range_s(const char* p) noexcept : cstr_range_t<char>{p, {}} {}
+	explicit constexpr cstr_range_s(const std::span<const char> p) noexcept : cstr_range_s{p.data()} {}
+	template <TStrOfChar TStr>
+	constexpr cstr_range_s(const TStr& z) noexcept :cstr_range_s{ranges::data(z)} {}						// NOLINT(*-explicit-constructor)
+};
+struct cwstr_range_s : cstr_range_t<wchar_t> {
+	explicit constexpr cwstr_range_s(const wchar_t* p) noexcept : cstr_range_t<wchar_t>{p, {}} {}
+	explicit constexpr cwstr_range_s(const std::span<const wchar_t> p) noexcept : cwstr_range_s{p.data()} {}
+	template <TStrOfWide TStr>
+	constexpr cwstr_range_s(const TStr& z) noexcept : cwstr_range_s{ranges::data(z)} {}				// NOLINT(*-explicit-constructor)
+};
+
+
+
+static_assert(std::is_assignable_v<cwstr_range_s, std::wstring>);
+static_assert(std::is_assignable_v<cwstr_range_s, std::wstring_view>);
+static_assert(std::is_assignable_v<cwstr_range_s, CStringW>);
+static_assert(std::is_assignable_v<cwstr_range_s, wil::zwstring_view>);
+static_assert(std::is_assignable_v<cstr_range_s, std::string>);
+static_assert(std::is_assignable_v<cstr_range_s, std::string_view>);
+static_assert(std::is_assignable_v<cstr_range_s, CStringA>);
+static_assert(std::is_assignable_v<cstr_range_s, wil::zstring_view>);
+
+static_assert(std::is_assignable_v<cwstr_range_s, wchar_t*> == false);
+static_assert(std::is_assignable_v<cwstr_range_s, char*> == false);
+static_assert(std::is_assignable_v<cwstr_range_s, std::string> == false);
+static_assert(std::is_assignable_v<cwstr_range_s, CStringA> == false);
+static_assert(std::is_assignable_v<cstr_range_s, wchar_t*> == false);
+static_assert(std::is_assignable_v<cstr_range_s, char*> == false);
+static_assert(std::is_assignable_v<cstr_range_s, std::wstring_view> == false);
+static_assert(std::is_assignable_v<cstr_range_s, wil::zwstring_view> == false);
+
 
 
 }
@@ -604,11 +649,11 @@ auto find(const IsATLCStringDuck auto& text, auto ch) noexcept {
 }
 
 
-static_assert(std::ranges::range<CStringW>);
-static_assert(requires(CStringW& s) { std::ranges::begin(s); });
-static_assert(requires(CStringW& s) { std::ranges::end(s); });
-static_assert(requires(CStringW& s) { std::ranges::data(s); });
-static_assert(requires(CStringW& text, wchar_t n) { std::ranges::find(text, n); });
+static_assert(ranges::range<CStringW>);
+static_assert(requires(CStringW& s) { ranges::begin(s); });
+static_assert(requires(CStringW& s) { ranges::end(s); });
+static_assert(requires(CStringW& s) { ranges::data(s); });
+static_assert(requires(CStringW& text, wchar_t n) { ranges::find(text, n); });
 
 
 }
@@ -799,17 +844,17 @@ inline void Trim(std::wstring& s, const std::wstring_view chars = kDefaultTrimCh
 
 
 inline void MakeLower(std::wstring& s) {
-	std::ranges::transform(s, s.begin(), [](const wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
+	ranges::transform(s, s.begin(), [](const wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
 }
 
 
 auto ToLower(const std::wstring_view s) {
-	return std::views::transform(s, [](const wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); }) | std::ranges::to<std::wstring>();
+	return std::views::transform(s, [](const wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); }) | ranges::to<std::wstring>();
 }
 
 
 inline void MakeUpper(std::wstring& s) {
-	std::ranges::transform(s, s.begin(), [](const wchar_t c) { return static_cast<wchar_t>(std::towupper(c)); });
+	ranges::transform(s, s.begin(), [](const wchar_t c) { return static_cast<wchar_t>(std::towupper(c)); });
 }
 
 
@@ -881,7 +926,7 @@ inline bool CopyTruncating(const std::span<wchar_t> dest, const std::wstring_vie
 	if (dest.empty())
 		return source.empty();
 	const size_t count = (std::min)(source.size(), dest.size() - 1);
-	std::ranges::copy(source.substr(0, count), dest.data());
+	ranges::copy(source.substr(0, count), dest.data());
 	dest[count] = L'\0';
 	return count == source.size();
 }
@@ -892,7 +937,7 @@ inline bool CopyTruncating(const std::span<wchar_t> dest, const std::wstring_vie
 /// what it does need is the resize back down, which ReleaseBuffer did.
 inline void ReleaseBuffer(std::wstring& s, const int newLength = -1) {
 	if (newLength >= 0)
-		s.resize((std::min)(static_cast<size_t>(newLength), s.size()));
+		s.resize(std::min(static_cast<size_t>(newLength), s.size()));
 	else
 		s.resize(wcsnlen(s.c_str(), s.size()));
 }
@@ -964,7 +1009,7 @@ std::optional<int> maybe_to_int(const std::string_view s) {
 }
 
 
-std::optional<int> maybe_to_int(const std::ranges::subrange<std::string_view::const_iterator> s) {
+std::optional<int> maybe_to_int(const ranges::subrange<std::string_view::const_iterator> s) {
 	return maybe_to_int(std::string_view{ s });
 }
 
@@ -1060,7 +1105,7 @@ struct generate_random_string_t {
 	"ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 	"0123456789"sv;
 
-	static_assert(std::ranges::all_of(chars, [](const char c) { return static_cast<unsigned char>(c) < 0x80; }));
+	static_assert(ranges::all_of(chars, [](const char c) { return static_cast<unsigned char>(c) < 0x80; }));
 
 
 	auto operator()(const std::size_t length = 12) const {
@@ -1068,7 +1113,7 @@ struct generate_random_string_t {
 		auto dist = std::uniform_int_distribution<std::size_t>{ 0, chars.size() - 1 };
 
 		auto ret = std::basic_string<CharT>{ length, CharT{} };
-		std::ranges::generate_n(ret, length, [&] { return static_cast<CharT>(chars[dist(gen)]); });
+		ranges::generate_n(ret, length, [&] { return static_cast<CharT>(chars[dist(gen)]); });
 		return ret;
 	}
 };
@@ -1236,7 +1281,7 @@ template <tgit::str::IsStdStringDuck TStr>
 TStr EscapeAndQuoteParameters(const TStr& input) {
 	constexpr auto URL_ESCAPED_QOUTE = L"%22"sv;
 	auto esc_range = std::views::split(input, L'\"') | std::views::join_with(URL_ESCAPED_QOUTE);
-	return L'"' + std::ranges::to<TStr>(esc_range) + L'"';
+	return L'"' + ranges::to<TStr>(esc_range) + L'"';
 }
 
 
@@ -1277,7 +1322,7 @@ public:
 
 
 	auto operator()(view_t text) const {
-		return std::ranges::subrange{ iterator{ text.begin(), text.end(), re_ }, iterator{} };
+		return ranges::subrange{ iterator{ text.begin(), text.end(), re_ }, iterator{} };
 	}
 };
 
@@ -1316,34 +1361,20 @@ struct ConvOpts {
 
 
 
-std::string WideCharToMultiByte(const std::span<const wchar_t> wide, const ConvOpts opts = {}, const sloc_t loc = sloc_t::current()) {
+std::string WideCharToMultiByte(const cwstr_range_s wide, const ConvOpts opts = {}, const sloc_t loc = sloc_t::current()) {
 	if (wide.empty())
 		return {};
 
 	// The Macros are number literals (int) but the API calls for UINT :facepalm:
 	const auto stupidMicrosoftValue = gsl::narrow<UINT>(opts.code_page);
-	const int needed_bytes = ::WideCharToMultiByte(stupidMicrosoftValue,
-	                                               opts.flags,
-	                                               wide.data(),
-	                                               win32_cast(wide.size()),
-	                                               nullptr,
-	                                               0,
-	                                               opts.replacment,
-	                                               nullptr);
+	const int needed_bytes = ::WideCharToMultiByte(stupidMicrosoftValue, opts.flags, wide.data(), -1, nullptr, 0, opts.replacment, nullptr);
 	THROW_LIVE_ERROR_IF(needed_bytes <= 0, "WIN32::WideCharToMultiByte failed", loc);
 
 	std::string out;
 	out.resize_and_overwrite(
 		needed_bytes,
 		[&](auto buf_ptr, auto buf_cap) -> size_t {
-			return ::WideCharToMultiByte(opts.code_page,
-			                             opts.flags,
-			                             wide.data(),
-			                             win32_cast(wide.size()),
-			                             buf_ptr,
-			                             win32_cast(buf_cap),
-			                             opts.replacment,
-			                             nullptr);
+			return ::WideCharToMultiByte(opts.code_page, opts.flags, wide.data(), -1, buf_ptr, win32_cast(buf_cap), opts.replacment, nullptr);
 		}
 	);
 	THROW_LIVE_ERROR_IF(out.empty(), "WIN32::WideCharToMultiByte failed", loc);
@@ -1352,21 +1383,21 @@ std::string WideCharToMultiByte(const std::span<const wchar_t> wide, const ConvO
 }
 
 
-std::string WStringToUTF8(const std::span<const wchar_t> wide) { return WideCharToMultiByte(wide); }
+std::string WStringToUTF8(const cwstr_range_s wide) { return WideCharToMultiByte(wide); }
 
 
-std::wstring MultiByteToWideChar(const std::string_view narrow, const ConvOpts opts = {}, const sloc_t loc = sloc_t::current()) {
+std::wstring MultiByteToWideChar(const cstr_range_s narrow, const ConvOpts opts = {}, const sloc_t loc = sloc_t::current()) {
 	if (narrow.empty())
 		return {};
 
-	const int needed_bytes = ::MultiByteToWideChar(opts.code_page, opts.flags, narrow.data(), win32_cast(narrow.length()), nullptr, 0);
+	const int needed_bytes = ::MultiByteToWideChar(opts.code_page, opts.flags, narrow.data(), -1, nullptr, 0);
 	THROW_LIVE_ERROR_IF(needed_bytes <= 0, "WIN32::MultiByteToWideChar failed", loc);
 
 	std::wstring out;
 	out.resize_and_overwrite(
 		needed_bytes,
 		[&](auto buf_ptr, auto buf_cap) -> size_t {
-			return ::MultiByteToWideChar(opts.code_page, opts.flags, narrow.data(), win32_cast(narrow.length()), buf_ptr, win32_cast(buf_cap));
+			return ::MultiByteToWideChar(opts.code_page, opts.flags, narrow.data(), -1, buf_ptr, win32_cast(buf_cap));
 		}
 	);
 	THROW_LIVE_ERROR_IF(out.empty(), "WIN32::MultiByteToWideChar failed", loc);
@@ -1375,7 +1406,7 @@ std::wstring MultiByteToWideChar(const std::string_view narrow, const ConvOpts o
 }
 
 
-std::wstring UTF8ToWString(const std::string_view narrow) { return str::MultiByteToWideChar(narrow); }
+std::wstring UTF8ToWString(const cstr_range_s narrow) { return str::MultiByteToWideChar(narrow); }
 
 // ---- POSIX quoting: NOT exported ------------------------------------------------
 // Moved verbatim from str_utils, where they were parked unexported. They are git
@@ -1426,7 +1457,7 @@ bool NeedsPosixShellQuoting(const wil::zwstring_view str) {
 	const auto is_plain = [](const wchar_t c) {
 		return (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || (c >= L'0' && c <= L'9') || isextra_posix_char(c);
 	};
-	return !std::ranges::all_of(str, is_plain);
+	return !ranges::all_of(str, is_plain);
 }
 
 
@@ -1545,22 +1576,24 @@ inline int win32_cast(const size_t sizeValue) {
 // substitute for anyway, since they can encode every input. The paired
 // lpUsedDefaultChar flag is deliberately not offered: no call site has ever
 // read it.
-template <TStrOfChar TOut, TStrOfWide TIn>
-TOut GetMulti(const TIn& in_string, const int acp = CP_UTF8, const char* const defaultChar = nullptr) {
-	auto temp = str::WideCharToMultiByte(StringView<TIn>{ in_string }, { .code_page = acp, .replacment = defaultChar });
+template <TStrOfChar TOut>
+TOut GetMulti(const wil::zwstring_view in_string, const int acp = CP_UTF8, const char* const defaultChar = nullptr) {
+	auto temp = str::WideCharToMultiByte(cwstr_range_s{ in_string }, { .code_page = acp, .replacment = defaultChar });
 	return StringTraits<TOut>::out(temp);
 }
+template <TStrOfChar TOut = CStringA>
+TOut GetUTF8(const wil::zwstring_view string) { return GetMulti<TOut>(string, CP_UTF8); }
 
 
 std::string StdGetMulti(const std::span<const wchar_t> wide, const int acp = CP_UTF8, const char* const defaultChar = nullptr) {
-	return str::WideCharToMultiByte(wide, { .code_page = acp, .replacment = defaultChar });
+	return str::WideCharToMultiByte(cwstr_range_s{wide}, { .code_page = acp, .replacment = defaultChar });
 }
 
 
 int StdGetCPCode(const std::wstring_view codename_arg) {
 	// the table is lower-case; transform into an empty string's begin() wrote past its end
 	std::wstring codename{ codename_arg };
-	std::ranges::transform(codename, codename.begin(), ::towlower);
+	ranges::transform(codename, codename.begin(), ::towlower);
 	auto&& opt_cp = codepage_map::find_codepage(codename);
 	return opt_cp.value_or(CP_UTF8);
 }
@@ -1592,28 +1625,14 @@ int StdGetCPCode(const std::wstring_view codename_arg) {
 // conversions), so without them it has no overload at all, and a StringView -
 // which is a real string - must keep binding to the core rather than
 // re-entering a forwarder forever.
-template <TStrOfWide TIn>
-std::string StdGetUTF8(const TIn& wide, const int acp = CP_UTF8, const char* const defaultChar = nullptr) {
-	return str::WideCharToMultiByte(StringView{ wide }, { .code_page = acp, .replacment = defaultChar });
-}
-
-
-template <TStrOfChar TOut = CStringA, TStrOfWide TIn>
-TOut GetUTF8(const TIn& string) {
-	return GetMulti<TOut>(string, CP_UTF8);
+std::string StdGetUTF8(const std::span<const wchar_t> wide, const int acp = CP_UTF8, const char* const defaultChar = nullptr) {
+	return str::WideCharToMultiByte(cwstr_range_s{wide}, { .code_page = acp, .replacment = defaultChar });
 }
 
 
 template <TStrOfWide TOut>
-TOut GetUnicode(const char* inStr) {
-	const auto fromUtf8 = str::UTF8ToWString(std::string_view{ inStr });
-	return StringTraits<TOut>::out(fromUtf8);
-}
-
-
-template <TStrOfWide TOut, TStrOfChar TIn>
-TOut GetUnicode(const TIn& inStr) {
-	const auto fromUtf8 = str::UTF8ToWString(StringView{ inStr });
+TOut GetUnicode(const std::span<const char> inStr) {
+	const auto fromUtf8 = str::UTF8ToWString(cstr_range_s{inStr});
 	return StringTraits<TOut>::out(fromUtf8);
 }
 
@@ -1622,8 +1641,9 @@ TOut GetUnicode(const TIn& inStr) {
 /// CGitByteArray::Decode did, for a buffer held as a std::string. git's own
 /// output is frequently NUL-separated (`-z`), so this yields only the first
 /// record of such a buffer; that truncation is the contract, and the name says so.
-std::wstring DecodeUtf8UpToNul(const std::string_view bytes) {
-	return GetUnicode<std::wstring>(bytes.substr(0, bytes.find('\0')));
+std::wstring DecodeUtf8UpToNul(const wil::zstring_view bytes) {
+	const std::string_view real = bytes.substr(0, bytes.find('\0'));
+	return GetUnicode<std::wstring>(real);
 }
 
 
@@ -1634,7 +1654,7 @@ std::wstring DecodeUtf8UpToNul(const std::string_view bytes) {
 // and everything around them is O(1). A std string or CString lands here too,
 // for a call site that would rather not care which kind it holds.
 template <TStrOfWide TOut = std::wstring>
-TOut StdGetUnicode(const std::string_view multibyte, const int acp = CP_ACP) {
+TOut StdGetUnicode(const std::span<const char> multibyte, const int acp = CP_ACP) {
 	TOut out;
 	if (multibyte.empty())
 		return out;
@@ -1711,7 +1731,7 @@ CString EnsureCRLF(const TStr& text) {
  * Find and return the number n of starting characters equal between
  * \ref lhs and \ref rhs. (max n: lhs.Left(n) == rhs.Left(n))
  */
-// std: std::ranges::mismatch(lhs, rhs).in1 - lhs.begin()
+// std: ranges::mismatch(lhs, rhs).in1 - lhs.begin()
 int GetMatchingLength(const CString& lhs, const CString& rhs) {
 	const int lhsLength = lhs.GetLength();
 	const int rhsLength = rhs.GetLength();
@@ -1728,7 +1748,7 @@ int GetMatchingLength(const CString& lhs, const CString& rhs) {
 }
 
 
-// std: std::ranges::all_of(text, [](wchar_t c) { return c >= 32 && c < 127; })
+// std: ranges::all_of(text, [](wchar_t c) { return c >= 32 && c < 127; })
 bool IsPlainReadableASCII(const CString& text) {
 	for (int i = 0; i < text.GetLength(); ++i) {
 		if (text[i] < 32 || text[i] >= 127)
@@ -2331,17 +2351,35 @@ export namespace std {
 // module specializes for the MFC types and the ATL build for the ATL ones. Not
 // `export`ed: a specialization of a std template is reached through the primary.
 template <>
-struct formatter<tgit::wstr::CString, wchar_t> : formatter<wstring_view, wchar_t> {
-	auto format(const tgit::wstr::CString& value, auto& ctx) const {
+struct formatter<tgit::str::CStringW, wchar_t> : formatter<wstring_view, wchar_t> {
+	auto format(const tgit::str::CStringW& value, auto& ctx) const {
 		return formatter<wstring_view, wchar_t>::format(wstring_view(value.GetString(), value.GetLength()), ctx);
+	}
+};
+
+
+template <>
+struct formatter<tgit::str::CStringA, wchar_t> : formatter<wstring_view, wchar_t> {
+	auto format(const tgit::str::CStringA& value, auto& ctx) const {
+		const auto widen = tgit::str::MultiByteToWideChar(value);
+		return formatter<wstring_view, wchar_t>::format(widen, ctx);
 	}
 };
 
 
 
 template <>
-struct formatter<tgit::zstr::CString, char> : formatter<string_view> {
-	auto format(const tgit::zstr::CString& value, auto& ctx) const {
+struct formatter<tgit::str::CStringW, char> : formatter<string_view> {
+	auto format(const tgit::str::CStringW& value, auto& ctx) const {
+		const auto narrow = tgit::str::WideCharToMultiByte(value);
+		return formatter<string_view>::format(narrow, ctx);
+	}
+};
+
+
+template <>
+struct formatter<tgit::str::CStringA, char> : formatter<string_view> {
+	auto format(const tgit::str::CStringA& value, auto& ctx) const {
 		return formatter<string_view>::format(string_view(value.GetString(), value.GetLength()), ctx);
 	}
 };
@@ -2368,9 +2406,9 @@ struct formatter<sloc_t, wchar_t> {
 
 	auto format(const sloc_t& loc, auto& ctx) const {
 		if (with_func)
-			return format_to(ctx.out(), L"{}({}): {}", tgit::str::UTF8ToWString(loc.file_name()), loc.line(), tgit::str::UTF8ToWString(loc.function_name()));
+			return format_to(ctx.out(), L"{}({}): {}", tgit::str::UTF8ToWString(std::string_view(loc.file_name())), loc.line(), tgit::str::UTF8ToWString(std::string_view(loc.function_name())));
 		else
-			return format_to(ctx.out(), L"{}({})", tgit::str::UTF8ToWString(loc.file_name()), loc.line());
+			return format_to(ctx.out(), L"{}({})", tgit::str::UTF8ToWString(std::string_view(loc.file_name())), loc.line());
 	}
 };
 
@@ -2380,7 +2418,8 @@ static_assert(formattable<sloc_t, wchar_t>);
 static_assert(same_as<decltype(format(L"{}", sloc_t{})), wstring>);
 static_assert(same_as<decltype(format(L"{:f}", sloc_t{})), wstring>);
 
-
+template <> inline constexpr bool ranges::enable_borrowed_range<cstr_range_s>  = true;
+template <> inline constexpr bool ranges::enable_borrowed_range<cwstr_range_s> = true;
 }
 // NOLINTEND(*-avoid-c-arrays,*-signed-bitwise)
 

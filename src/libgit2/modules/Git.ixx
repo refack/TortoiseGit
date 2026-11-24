@@ -33,16 +33,16 @@ import Registry;
 import ShellEnvironment;
 export import GitCall;	// CGitCall, the TGIT_GIT_* codes and G_OK/GFail are part of git_h's surface
 
+
 using TGitHash::CGitHash;
 using namespace tgit;
 using namespace tgit::invarients;
 using namespace tgit::libgit2;
 
-using CStringW = wstr::CString;
-using CStringA = zstr::CString;
+using CStringW = str::CStringW;
+using CStringA = str::CStringA;
 
 namespace fs = std::filesystem;
-using namespace wil::literals;
 
 
 constexpr auto scope_flag(const CONFIG_TYPE t) {
@@ -400,31 +400,12 @@ std::expected<long, int> TryGetConfigLong(const git_config* const config, const 
 /// What CAutoStrArray::AppendTo was.
 void AppendTo(const git_strarray& array, std::vector<std::wstring>& list) {
     for (size_t i = 0; i < array.count; ++i)
-        list.push_back(CUnicodeUtils::StdGetUnicode(array.strings[i]));
+        list.push_back(CUnicodeUtils::StdGetUnicode(wil::zstring_view{array.strings[i]}));
 }
 
 
 
 // ---- git_h's own ---------------------------------------------------------------
-
-
-template <std::array Name, bool isDll = true>
-int LogError(const CStringW& out, const std::exception& ex) {
-    constexpr std::string_view prefix{Name.data(), Name.size() - 1};
-    auto name = isDll ? "GitDll" : "CreateProcess";
-    const auto msg = std::format("[TortoiseGit] {} -> {}:\n{}\n{}", prefix, name, ex, out);
-    OutputDebugStringA(msg.c_str());
-    MessageBoxA(nullptr, msg.c_str(), "TortoiseGit", MB_OK | MB_ICONERROR);
-    return GFail;
-}
-
-
-template <auto FuncName = __FUNCSIG__>
-constexpr auto LogError(const CStringW& out, const std::exception& ex, const bool isDll = true) {
-    auto name = isDll ? "GitDll" : "CreateProcess";
-    [[maybe_unused]] const auto msg = std::format("[TortoiseGit] {} -> {}:\n{}\n{}", FuncName, name, ex, out);
-    return GFail;
-}
 
 
 CStringW GetLibGit2LastErr(const CStringW& msg = {}) {
@@ -593,6 +574,7 @@ bool LogicalCompareBranchesPredicate(const std::wstring_view left, const std::ws
 struct CustomPred {
     bool Reverse{};
 
+
     bool operator()(const std::wstring_view left, const std::wstring_view right) const {
         // read per call: g_bSortLogical is the user's Explorer setting, which a
         // constexpr member defaulting to false had silently overridden
@@ -632,7 +614,7 @@ std::wstring AsGitPath(const CStringW& path) {
 
 void UnifiedDiffStatToStringA(const git_buf* text, void* payload) {
     _ASSERTE(payload && text);
-    auto *const str = static_cast<CStringA*>(payload);
+    auto* const str = static_cast<CStringA*>(payload);
     str->Append(text->ptr, CUnicodeUtils::win32_cast(text->size));
     str->AppendChar('\n');
 }
@@ -640,7 +622,7 @@ void UnifiedDiffStatToStringA(const git_buf* text, void* payload) {
 
 int UnifiedDiffToStringA(const git_diff_delta* /*delta*/, const git_diff_hunk* /*hunk*/, const git_diff_line* line, void* payload) {
     _ASSERTE(payload && line);
-    auto *const str = static_cast<CStringA*>(payload);
+    auto* const str = static_cast<CStringA*>(payload);
     if (line->origin == GIT_DIFF_LINE_CONTEXT || line->origin == GIT_DIFF_LINE_ADDITION || line->origin == GIT_DIFF_LINE_DELETION)
         str->Append(&line->origin, 1);
     str->Append(line->content, CUnicodeUtils::win32_cast(line->content_len));
@@ -1107,9 +1089,9 @@ public:
         std::wstring out;
         std::wstring err;
         auto&& ret = GitCall::Run(argv, &out, &err);
-        Trace(L"{}({}): git config for {}: {}\n", str::UTF8ToWString(where.file_name()), where.line(), key, out);
+        Trace(L"{}({}): git config for {}: {}\n", str::UTF8ToWString(str::cstr_range_s(where.file_name())), where.line(), key, out);
         if (ret) {
-            Trace(L"{}: git config for {} failed:\n\t{}", str::UTF8ToWString(where.function_name()), key, err);
+            Trace(L"{}: git config for {} failed:\n\t{}", str::UTF8ToWString(str::cstr_range_s(where.function_name())), key, err);
             return GFail;
         }
         return G_OK;
@@ -1307,7 +1289,7 @@ public:
     }
 
 
-    int GetOneFile(const CStringW& Refname, const CTGitPath& path, const CStringW& outputfile) const;
+    int GetOneFile(wil::zwstring_view Refname, fs::path path, wil::zwstring_view outputfile) const;
 
     // Example: master -> refs/heads/master
     CStringW GetFullRefName(const CStringW& shortRefName);
@@ -1469,7 +1451,7 @@ int EmitUnifiedDiff(git_diff* diff, const std::function<void(const git_buf*, voi
 
 void UnifiedDiffStatToFile(const git_buf* text, void* payload) {
     _ASSERTE(payload && text);
-    auto *const file = static_cast<FILE*>(payload);
+    auto* const file = static_cast<FILE*>(payload);
     fwrite(text->ptr, 1, text->size, file);
     fwrite("\n", 1, 1, file);
 }
@@ -1477,7 +1459,7 @@ void UnifiedDiffStatToFile(const git_buf* text, void* payload) {
 
 int UnifiedDiffToFile(const git_diff_delta* /* delta */, const git_diff_hunk* /* hunk */, const git_diff_line* line, void* payload) {
     _ASSERTE(payload && line);
-    auto *const file = static_cast<FILE*>(payload);
+    auto* const file = static_cast<FILE*>(payload);
     if (line->origin == GIT_DIFF_LINE_CONTEXT || line->origin == GIT_DIFF_LINE_ADDITION || line->origin == GIT_DIFF_LINE_DELETION)
         fwrite(&line->origin, 1, 1, file);
     fwrite(line->content, 1, line->content_len, file);
@@ -1875,10 +1857,11 @@ int libgit2_addto_map_each_ref_fn(git_reference* rawref, void* payload) {
     const wil::unique_git_reference ref{std::move(rawref)};
     const auto payloadContent = static_cast<map_each_ref_payload*>(payload);
 
-    std::wstring str = CUnicodeUtils::StdGetUnicode(git_reference_name(ref.get()));
+    const auto ref_name = wil::zstring_view{git_reference_name(ref.get())};
+    std::wstring str = CUnicodeUtils::StdGetUnicode(ref_name);
 
     wil::unique_git_object gitObject;
-    if (git_revparse_single(&gitObject, payloadContent->repo, git_reference_name(ref.get())))
+    if (git_revparse_single(&gitObject, payloadContent->repo, ref_name.c_str()))
         return (git_reference_is_remote(ref.get()) && git_reference_type(ref.get()) == GIT_REFERENCE_SYMBOLIC) ? 0 : 1;
     // don't bail out for symbolic remote references ("git.exe show-ref -d" also doesn't complain), cf. issue #2926
 
@@ -2093,7 +2076,7 @@ std::wstring CGit::ReadConfigValue(const CStringW& name, const CStringW& def_, c
         } catch (const std::exception& ex) {
             ::MessageBox(
                 nullptr,
-                L"Could not get config.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CStringW>(ex.what()),
+                L"Could not get config.\nlibgit reports:\n" + CStringW{ex.what()},
                 L"TortoiseGit",
                 MB_OK | MB_ICONERROR
             );
@@ -2607,6 +2590,8 @@ size_t GetGitVersion(CStringW* versiondebug, CStringW* errStr) {
 
 // TODO: abstract this
 size_t ms_LastMsysGitVersion = 0;
+
+
 size_t GetMsysgitVersion(const HWND& hWnd) {
     if (TGitH::ms_LastMsysGitVersion)
         return TGitH::ms_LastMsysGitVersion;
@@ -2828,7 +2813,7 @@ int CGit::GetBranchList(std::vector<std::wstring>& list, int* current, const BRA
                 if (git_branch_name(&name, ref.get()))
                     continue;
 
-                std::wstring branchname = CUnicodeUtils::StdGetUnicode(name);
+                std::wstring branchname = CUnicodeUtils::StdGetUnicode(wil::zstring_view{name});
                 if (branchType & GIT_BRANCH_REMOTE)
                     list.push_back(L"remotes/" + branchname);
                 else {
@@ -2923,11 +2908,11 @@ int CGit::GetRefsCommitIsOn(std::vector<std::wstring>& list,
         if (!oid)
             return;
         if (git_oid_equal(oid, hash) || git_graph_descendant_of(repo.get(), oid, hash) == 1) {
-            const char* name = git_reference_name(ref);
-            if (!name)
+            const auto name = wil::zstring_view{git_reference_name(ref)};
+            if (name.empty())
                 return;
 
-            list.push_back(CUnicodeUtils::StdGetUnicode(name));
+            list.push_back(str::MultiByteToWideChar(name));
         }
     };
 
@@ -3010,7 +2995,7 @@ bool CGit::GetRemoteRefsLibGit2(const CStringW& remote, REF_VECTOR& list, bool i
         return true;
     }
 
-    const std::string remoteA = CUnicodeUtils::StdGetUTF8(remote);
+    const std::string remoteA = str::WStringToUTF8(remote);
     wil::unique_git_remote gitremote;
     // first try with a named remote (e.g. "origin")
     if (git_remote_lookup(gitremote.put(), repo.get(), remoteA.c_str()) < 0) {
@@ -3136,7 +3121,7 @@ int CGit::GetRefList(std::vector<std::wstring>& list) const {
             auto* _list = static_cast<std::vector<std::wstring>*>(payload);
 
             const auto multibyte = git_reference_name(ref.get());
-            _list->push_back(CUnicodeUtils::StdGetUnicode(multibyte));
+            _list->push_back(str::MultiByteToWideChar(str::cstr_range_s{multibyte}));
 
             return GIT_OK;
         };
@@ -3218,18 +3203,20 @@ int CGit::GetBranchDescriptions(dict_t& map) const {
         config.get(),
         "^branch\\..*\\.description$",
         [](const git_config_entry* entry, void* data) {
-            const auto value = CUnicodeUtils::StdGetUnicode(entry->value);
+            auto* descriptions = static_cast<dict_t*>(data);
+
+            const auto key_w = str::MultiByteToWideChar(str::cstr_range_s{entry->name});
+            const auto value = str::MultiByteToWideChar(str::cstr_range_s{entry->value});
 
             // extract branch name from config key; the match pattern above guarantees
             // both affixes are present, so the length arithmetic cannot underflow
-            constexpr size_t prefix = std::size(L"branch.") - 1;
-            constexpr size_t suffix = std::size(L".description") - 1;
-            const std::wstring key_full = CUnicodeUtils::StdGetUnicode(entry->name);
-            const auto key = key_full.substr(prefix, key_full.size() - prefix - suffix);
+            constexpr auto prefix = L"branch."sv.size();
+            constexpr auto suffix = L".description"sv.size();
+            const auto key = key_w.substr(prefix, key_w.size() - prefix - suffix);
 
             // a reference: `auto` copied the map, and every emplace went into the copy
-            auto& descriptions = *static_cast<dict_t*>(data);
-            descriptions.emplace(key, value);
+            descriptions->emplace(key, value);
+
             return G_OK;
         },
         &map
@@ -3465,7 +3452,8 @@ bool CGit::IsFastForward(const CStringW& from, const CStringW& to, CGitHash* com
 }
 
 
-int CGit::GetOneFile(const CStringW& Refname, const CTGitPath& path, const CStringW& outputfile) const {
+int CGit::GetOneFile(const wil::zwstring_view Refname, const fs::path path, const wil::zwstring_view outputfile) const {
+    const auto git_path = path.generic_string().c_str();
     // The other branch here is gitdll, not git.exe, so this gate stays: it GitCall::Runs
     // git's own checkout and with it the configured smudge filters, which
     // git_blob_filter below does not - that is the difference on an LFS repository.
@@ -3475,7 +3463,7 @@ int CGit::GetOneFile(const CStringW& Refname, const CTGitPath& path, const CStri
             return -1;
 
         CGitHash hash;
-        const auto tmp = std::wstring{Refname} + L"^{}";
+        const auto tmp = std::format(L"{}^{{}}", Refname);
         if (GetHash(repo.get(), hash, tmp)) // add ^{} in order to dereference signed tags
             return -1;
 
@@ -3488,7 +3476,7 @@ int CGit::GetOneFile(const CStringW& Refname, const CTGitPath& path, const CStri
             return -1;
 
         wil::unique_git_tree_entry entry;
-        if (const auto ret = git_tree_entry_bypath(&entry, tree.get(), CUnicodeUtils::StdGetUTF8(path.GetGitPathString()).c_str()); ret)
+        if (const auto ret = git_tree_entry_bypath(&entry, tree.get(), git_path); ret)
             return ret;
 
         if (git_tree_entry_filemode(entry.get()) == GIT_FILEMODE_COMMIT) {
@@ -3500,34 +3488,36 @@ int CGit::GetOneFile(const CStringW& Refname, const CTGitPath& path, const CStri
         if (git_tree_entry_to_object(reinterpret_cast<git_object**>(&blob), repo.get(), entry.get()))
             return -1;
 
-        const wil::unique_file file{_wfsopen(outputfile, L"wb", SH_DENYWR)};
-        if (!file) {
-            git_error_set_str(GIT_ERROR_NONE, "Could not create file.");
-            return -1;
-        }
         wil::unique_git_buf buf;
         git_blob_filter_options opts = GIT_BLOB_FILTER_OPTIONS_INIT;
         opts.flags &= ~static_cast<uint32_t>(GIT_BLOB_FILTER_CHECK_FOR_BINARY);
-        if (git_blob_filter(&buf, blob.get(), CUnicodeUtils::StdGetUTF8(path.GetGitPathString()).c_str(), &opts))
+        if (git_blob_filter(&buf, blob.get(), path.generic_string().c_str(), &opts))
             return -1;
-        if (fwrite(buf.ptr, sizeof(char), buf.size, file.get()) != buf.size) {
+
+        auto file = std::ofstream{outputfile.c_str(), std::ios::binary, _SH_DENYWR};
+        if (!file) {
+            git_error_set_str(GIT_ERROR_NONE, "Could not create file.");
+            return libgit2::git_error_code::GIT_ERROR;
+        }
+        file.write(buf.ptr, buf.size);
+        file.close();
+        if (!file) {
             git_error_set_str(GIT_ERROR_OS, "Could not write to file.");
-            return -1;
+            return libgit2::git_error_code::GIT_ERROR;
         }
 
-        return 0;
+        return libgit2::git_error_code::GIT_OK;
     }
 
     CAutoLocker _(g_Git.m_critGitDllSec);
     try {
         g_Git.CheckAndInitDll();
-        const CStringA ref = CUnicodeUtils::GetUTF8<CStringA>(Refname);
-        const CStringA patha = CUnicodeUtils::StdGetUTF8(path.GetGitPathString()).c_str();
-        auto outa = CUnicodeUtils::GetUTF8<CStringA>(outputfile);
-        ::DeleteFile(outputfile);
-        return git_checkout_file(ref, patha, CStringA::CStrBuf(outa));
+        const auto ref = CUnicodeUtils::GetUTF8(Refname);
+        auto outa = CUnicodeUtils::GetUTF8(outputfile);
+        fs::remove(path);
+        return git_checkout_file(ref, git_path, CStringA::CStrBuf(outa));
     } catch (const std::exception& ex) {
-        gitLastErr = L"gitdll.dll reports: " + CUnicodeUtils::GetUnicode<CStringW>(ex.what());
+        gitLastErr = L"gitdll.dll reports: " + CStringW{ex.what()};
         return -1;
     } catch (...) {
         gitLastErr = L"An unknown gitdll.dll error occurred.";

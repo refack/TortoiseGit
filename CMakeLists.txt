@@ -45,7 +45,6 @@ find_package(ogdf CONFIG REQUIRED)
 add_compile_options(
     -utf-8
     -W3
-    -external:anglebrackets
     -external:W0
     $<$<COMPILE_LANGUAGE:CXX>:-wd4102>  # decorative goto labels
     $<$<COMPILE_LANGUAGE:CXX>:-wd4996>  # depracation TODO: later
@@ -66,26 +65,27 @@ if(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
     else()
 	    set(CMAKE_CXX_STDLIB_MODULES_JSON "")     # 4.5+: suppress automatic import std
     endif()
+
     add_compile_options(
-            -external:anglebrackets
-#            "-experimental:log${CMAKE_BINARY_DIR}/CMakeFiles/$<TARGET_PROPERTY:NAME>.dir/"
+        -external:anglebrackets
+        # "-experimental:log${CMAKE_BINARY_DIR}/CMakeFiles/$<TARGET_PROPERTY:NAME>.dir/"     # Can't use this <- CLion
     )
 
-    #    add_compile_options("-experimental:log<OBJECT>.sarif")     # broken
-    #    string(APPEND CMAKE_CXX_COMPILE_OBJECT " -experimental:log<OBJECT>.sarif")     # obsolete by shim
-
+    # CLion compiler probe workaround.
+    string(APPEND CMAKE_CXX_COMPILE_OBJECT " -experimental:log${CMAKE_BINARY_DIR}/CMakeFiles/$<TARGET_PROPERTY:NAME>.dir/")
 else ()
     target_compile_options(tgit_std
-            PRIVATE
-            "-Winclude-angled-in-module-purview"
+        PRIVATE
+            -Wno-include-angled-in-module-purview
     )
     # Just some compile de-noise
     add_compile_options(
             -Wno-unused-command-line-argument
-            -Wno-reserved-module-identifier
-            -Wno-include-angled-in-module-purview
+            -Wno-microsoft-string-literal-from-predefined
             -Wno-reserved-module-identifier   # clang: "std" is reserved
             -Wno-non-pod-varargs
+            -Wno-deprecated-volatile
+            -Wno-logical-op-parentheses
     )
 endif()
 

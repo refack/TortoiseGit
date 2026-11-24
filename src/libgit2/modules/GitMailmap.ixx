@@ -24,7 +24,7 @@ struct CGitMailmap {
 			} catch (const std::exception& ex) {
 				MessageBox(
 					nullptr,
-				    L"Could not initialize libgit. Disabling Mailmap support.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(ex.what()),
+				    L"Could not initialize libgit. Disabling Mailmap support.\nlibgit reports:\n" + CString(ex.what()),
 				    L"TortoiseGit",
 				    MB_ICONERROR
 				);
@@ -40,7 +40,7 @@ struct CGitMailmap {
 	CGitMailmap& operator=(CGitMailmap&) = delete;
 	CGitMailmap(const CGitMailmap&) = delete;
 
-	operator bool() const { return m_pMailmap != nullptr; }
+	operator bool() const { return m_pMailmap != nullptr; } // NOLINT(*-explicit-constructor)
 
 	static bool ShouldLoadMailmap() { return CRegDWORD(L"Software\\TortoiseGit\\UseMailmap", TRUE) == TRUE; }
 
@@ -60,8 +60,8 @@ void CGitMailmap::Translate(CString& name, CString& email) const
 	Expects(m_pMailmap);
 	struct payload_struct
 	{
-		const CString* name;
-		const char* authorName;
+		const CString* name{};
+		const char* authorName{};
 	} payload = { &name, nullptr };
 	const char* author1 = nullptr;
 	const char* email1 = nullptr;
@@ -72,16 +72,16 @@ void CGitMailmap::Translate(CString& name, CString& email) const
 	git_lookup_mailmap(m_pMailmap, &email1, &author1, CUnicodeUtils::GetUTF8<tgit::zstr::CString>(email), &payload, lamb);
 	free((void*)payload.authorName);
 	if (email1)
-		email = CUnicodeUtils::GetUnicode<CString>(email1);
+		email = CUnicodeUtils::DecodeUtf8UpToNul(email1).c_str();
 	if (author1)
-		name = CUnicodeUtils::GetUnicode<CString>(author1);
+		name = CUnicodeUtils::DecodeUtf8UpToNul(author1).c_str();
 }
 
-std::wstring GetMailmapMapping(GIT_MAILMAP mailmap, std::wstring_view email, std::wstring_view name, bool returnEmail)
+std::wstring GetMailmapMapping(GIT_MAILMAP mailmap, wil::zwstring_view email, std::wstring_view name, bool returnEmail)
 {
 	const char* author1{};
 	const char* email1{};
-	const auto emailA = CUnicodeUtils::GetUTF8<tgit::zstr::CString>(email);
+	const auto emailA = CUnicodeUtils::GetUTF8<str::CStringA>(email);
 	auto callback = [](void* vd) -> const char* {
 		const auto _name = *static_cast<std::wstring_view*>(vd);
 		return CUnicodeUtils::StdGetUTF8(_name).data();
@@ -90,11 +90,11 @@ std::wstring GetMailmapMapping(GIT_MAILMAP mailmap, std::wstring_view email, std
 	if (git_lookup_mailmap(mailmap, &email1, &author1, emailA, &name, callback) == -1)
 		return {};
 	if (returnEmail && email1)
-		return CUnicodeUtils::StdGetUnicode(email1);
+		return CUnicodeUtils::DecodeUtf8UpToNul(email1);
 	if (returnEmail)
 		return {};
 	if (author1)
-		return CUnicodeUtils::StdGetUnicode(author1);
+		return CUnicodeUtils::DecodeUtf8UpToNul(author1);
 	return {};
 }
 
@@ -102,7 +102,7 @@ std::wstring GetMailmapMapping(GIT_MAILMAP mailmap, std::wstring_view email, std
 CString CGitMailmap::TranslateAuthor(const CString& name, const CString& email) const
 {
 	Expects(m_pMailmap);
-	const std::wstring ret = GetMailmapMapping(m_pMailmap, str::StringView{ email }, str::StringView{ name }, false);
+	const std::wstring ret = GetMailmapMapping(m_pMailmap, email, str::str_view_cast{name}, false);
 	if (ret.empty())
 		return name;
 	return CString{ ret.data(), gsl::narrow<int>(ret.size()) };
@@ -112,10 +112,10 @@ CString CGitMailmap::TranslateAuthor(const CString& name, const CString& email) 
 CString CGitMailmap::TranslateEmail(const CString& name, const CString& email) const
 {
 	Expects(m_pMailmap);
-	const std::wstring ret = GetMailmapMapping(m_pMailmap, str::StringView{ email }, str::StringView{ name }, true);
+	const std::wstring ret = GetMailmapMapping(m_pMailmap, email, str::str_view_cast{name}, true);
 	if (!ret.empty())
 		return email;
-	return CString{ ret.data(), gsl::narrow<int>(ret.size()) };
+	return str::to_atl(ret);
 }
 
 

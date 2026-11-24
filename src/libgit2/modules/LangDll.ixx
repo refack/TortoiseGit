@@ -17,7 +17,7 @@ using tgit::wstr::CString;
 using namespace tgit;
 
 
-export namespace LangDll {
+
 constexpr auto s_defaultLang = DWORD{ 1033 };
 constexpr auto s_languagesfolder = L"Languages\\"sv;
 
@@ -26,7 +26,7 @@ std::wstring GetCompatibleDLLVersion(const std::wstring& appPath) {
 	CSimpleIni hotfixIniFile;
 	if (hotfixIniFile.LoadFile((appPath + L"\\hotfix.ini").data()) == SI_OK) {
 		if (const auto* langpackversion = hotfixIniFile.GetValue(L"tortoisegit", L"versionstringlanguagepacks"); langpackversion) {
-			const auto in_narrow = str::WStringToUTF8({langpackversion, std::dynamic_extent});
+			const auto in_narrow = str::WStringToUTF8(str::cwstr_range_s{langpackversion});
 			if (
 				const auto versionComponents = tgit::str::version_tok(in_narrow);
 				versionComponents.size() == 4 &&
@@ -44,7 +44,7 @@ std::wstring GetCompatibleDLLVersion(const std::wstring& appPath) {
 using lang_buf_pair = std::pair<CString, DWORD>;
 
 
-std::vector<lang_buf_pair> GetInstalledLanguages(bool includeNative = false, bool checkVersion = true) {
+std::vector<lang_buf_pair> GetInstalledLanguages(const bool includeNative = false, const bool checkVersion = true) {
 	std::vector<lang_buf_pair> langs;
 
 	auto buf = std::array<wchar_t, MAX_PATH>{};
@@ -88,7 +88,7 @@ std::vector<lang_buf_pair> GetInstalledLanguages(bool includeNative = false, boo
  * \ingroup Utils
  * Helper class to load language dependent resource dlls.
  */
-class CLangDll {
+export class CLangDll {
 	CAutoLibrary m_hInstance{};
 	DWORD m_langId = s_defaultLang;
 
@@ -101,63 +101,57 @@ public:
 	CLangDll& operator=(const CLangDll&) = delete;
 	CLangDll&& operator=(const CLangDll&&) = delete;
 
+	[[nodiscard]] constexpr DWORD GetLoadedLangId() const noexcept { return m_langId; }
 
-	[[nodiscard]] DWORD GetLoadedLangId() const { return m_langId; }
-
-	HINSTANCE Init(LPCWSTR appname) {
-		CRegStdDWORD loc = CRegStdDWORD(L"Software\\TortoiseGit\\LanguageID", m_langId);
-		return Init(appname, nullptr, loc);
-	}
-
-	HINSTANCE Init(LPCWSTR appname, HMODULE hModule, DWORD langID);
-};
-
-
-
-HINSTANCE CLangDll::Init(LPCWSTR appname, HMODULE hModule, DWORD langID) {
-	m_hInstance.CloseHandle(); // close any existing handle
-
-	if (langID == s_defaultLang)
-		return nullptr;
-
-	auto langpath_buf = std::array<wchar_t, MAX_PATH>{};
-	auto&& ret = GetModuleFileName(hModule, langpath_buf.data(), win32_cast(langpath_buf.size()));
-	if (ret != SI_OK)
-		return {};
-
-	auto langpath = fs::path{ { langpath_buf.data(), gsl::narrow<size_t>(ret) } };
-	const auto sVer = GetCompatibleDLLVersion(langpath);
-
-	if (langpath.has_parent_path())
-		return nullptr;
-
-	langpath = langpath.parent_path();
-
-	do {
-		const auto langdllpath = langpath / std::format(L"{}{}{}.dll", s_languagesfolder, appname, langID);
-		if (PathUtils::GetVersionFromFile(langdllpath.c_str()) == sVer) {
-			if (hModule)
-				m_hInstance = ::LoadLibraryEx(langdllpath.c_str(), nullptr, LOAD_LIBRARY_AS_DATAFILE_EXCLUSIVE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
+	HINSTANCE Init(LPCWSTR appname, HMODULE hModule = {}, std::optional<DWORD> opt_langID = {}) {
+		DWORD langID = [opt_langID, this] -> DWORD {
+			if (opt_langID.has_value())
+				return opt_langID.value();
 			else
-				m_hInstance = ::LoadLibrary(langdllpath.c_str());
+				return wil::reg::try_get_tgit_dword(L"LanguageID").value_or(this->GetLoadedLangId());
+		}();
 
-			if (m_hInstance)
-				break;
+		m_hInstance.CloseHandle(); // close any existing handle
+
+		if (langID == s_defaultLang)
+			return nullptr;
+
+		auto langpath_buf = std::array<wchar_t, MAX_PATH>{};
+		auto&& ret = GetModuleFileName(hModule, langpath_buf.data(), win32_cast(langpath_buf.size()));
+		if (ret != SI_OK)
+			return {};
+
+		auto langpath = fs::path{ { langpath_buf.data(), gsl::narrow<size_t>(ret) } };
+		const auto sVer = GetCompatibleDLLVersion(langpath);
+
+		if (langpath.has_parent_path())
+			return nullptr;
+
+		langpath = langpath.parent_path();
+
+		auto lang_i = langID;
+		do {
+			const auto langdllpath = langpath / std::format(L"{}{}{}.dll", s_languagesfolder, appname, lang_i);
+			if (PathUtils::GetVersionFromFile(langdllpath.c_str()) == sVer) {
+				if (hModule)
+					m_hInstance = ::LoadLibraryEx(langdllpath.c_str(), nullptr, LOAD_LIBRARY_AS_DATAFILE_EXCLUSIVE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
+				else
+					m_hInstance = ::LoadLibrary(langdllpath.c_str());
+
+				if (m_hInstance)
+					break;
+			}
+
+			DWORD lid = SUBLANGID(lang_i);
+			lid--;
+			if (lid > 0)
+				lang_i = MAKELANGID(PRIMARYLANGID(lang_i), lid);
+			else
+				lang_i = 0;
 		}
+		while (lang_i != 0);
 
-		DWORD lid = SUBLANGID(langID);
-		lid--;
-		if (lid > 0)
-			langID = MAKELANGID(PRIMARYLANGID(langID), lid);
-		else
-			langID = 0;
+		m_langId = lang_i;
+		return m_hInstance;
 	}
-	while (langID != 0);
-
-	m_langId = langID;
-	return m_hInstance;
-}
-}
-
-// as the sibling modules do: TortoiseProc names CLangDll unqualified
-export using namespace LangDll;
+};

@@ -1,15 +1,15 @@
 module;
 #include <winrt/base.h>
-#define WI_STL_FAIL_FAST_IF(condition) do { if (condition) { __fastfail(FAST_FAIL_INVALID_ARG); } } while (false)
+
+// this is to detach <safeint.h>
+#define WI_STL_FAIL_FAST_IF(condition) do { if (condition) { __fastfail(FAST_FAIL_INVALID_ARG); } } while (false) // NOLINT(*-macro-usage)
 #include <wil/stl.h>
 #include <wil/win32_helpers.h>
-
-
-
 export module til;
+
+
 import std;
 import gsl;
-
 
 
 export namespace wil {
@@ -18,14 +18,7 @@ export namespace wil {
 	using ::wil::basic_zstring_view;
 	using ::wil::zstring_view;
 	using ::wil::zwstring_view;
-
-	namespace literals {
-		using std::literals::operator ""s;
-		using std::literals::operator ""sv;
-		using ::wil::literals::operator ""_zv;
-	}
 }
-
 
 
 /// This is a representation of an API horizon.
@@ -40,6 +33,15 @@ export namespace til {
 
 using ::winrt::clock;
 using sloc_t = std::source_location;
+namespace fs = std::filesystem;
+
+
+namespace literals {
+	using std::literals::operator ""s;
+	using std::literals::operator ""sv;
+	using wil::literals::operator ""_zv;
+}
+using namespace literals;
 
 
 // Win32
@@ -204,3 +206,4 @@ public:
 
 
 }
+export using namespace til::literals;

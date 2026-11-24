@@ -45,35 +45,16 @@ module;
 #include <windows.h>
 #include <crtdbg.h>
 
-#if (_WIN32_WINNT >= 0x0403)
 //////////////////////////////////////////////////////////////////
 // On multiprocessor systems, this value define number of times
 // that a thread tries to spin before actually performing a wait
 // operation (see InitializeCriticalSectionAndSpinCount API)
 #ifndef READER_WRITER_SPIN_COUNT
-#define READER_WRITER_SPIN_COUNT 400
-#endif READER_WRITER_SPIN_COUNT
-#endif _WIN32_WINNT
-
-/////////////////////////////////////////////////////////////////
-// Following macros make this file can be used in non-MFC project
-#ifndef ASSERT
-// Define ASSERT macro
-#   define ASSERT _ASSERT
-
-// Define VERIFY macro
-#   ifdef _DEBUG
-#       define VERIFY ASSERT
-#       define DEBUG_ONLY(f) ((void)(f))
-#   else
-#       define VERIFY(f) ((void)(f))
-#       define DEBUG_ONLY(f)
-#   endif
+#define READER_WRITER_SPIN_COUNT 400 // NOLINT(*-macro-usage)
 #endif
-
-
-
 export module ReaderWriterLock;
+
+
 
 // Forward reference
 export class CReaderWriterLock;
@@ -93,8 +74,14 @@ export class CReaderWriterLock;
 export class CReaderWriterLockNonReentrance
 {
 public:
-	CReaderWriterLockNonReentrance() noexcept;
-	~CReaderWriterLockNonReentrance() noexcept;
+	CReaderWriterLockNonReentrance() noexcept {
+		SecureZeroMemory(this, sizeof(*this));
+		InitializeCriticalSectionAndSpinCount(&m_cs, READER_WRITER_SPIN_COUNT);
+	}
+	~CReaderWriterLockNonReentrance() noexcept {
+		_ASSERT(!m_hSafeToReadEvent && !m_hSafeToWriteEvent);
+		DeleteCriticalSection(&m_cs);
+	}
 	bool AcquireReaderLock(DWORD dwTimeout = INFINITE) noexcept;
 	void ReleaseReaderLock() noexcept;
 	bool AcquireWriterLock(DWORD dwTimeout = INFINITE) noexcept;
@@ -191,6 +178,7 @@ public:
 protected:
 	T& m_lock;
 };
+
 
 template<typename T>
 class CAutoWriteLockT
@@ -295,30 +283,8 @@ __forceinline
 }
 
 
-
-//////////////////////// CPP file //////////////////////////////////
-
-
-
-
 ///////////////////////////////////////////////////////
 // CReaderWriterLockNonReentrance implementation
-
-CReaderWriterLockNonReentrance::CReaderWriterLockNonReentrance() noexcept
-{
-	SecureZeroMemory(this, sizeof(*this));
-#if (_WIN32_WINNT >= 0x0403)
-	InitializeCriticalSectionAndSpinCount(&m_cs, READER_WRITER_SPIN_COUNT);
-#else
-	InitializeCriticalSection(&m_cs);
-#endif
-}
-
-CReaderWriterLockNonReentrance::~CReaderWriterLockNonReentrance()
-{
-	_ASSERT(!m_hSafeToReadEvent && !m_hSafeToWriteEvent);
-	DeleteCriticalSection(&m_cs);
-}
 
 bool CReaderWriterLockNonReentrance::_ReaderWait(ULONGLONG dwTimeout) noexcept
 {

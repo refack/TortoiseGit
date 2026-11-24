@@ -879,7 +879,7 @@ void CLogDlg::FillLogMessageCtrl(bool bShow /* = true*/)
 			// set the log message text
 			CString msg = std::format(L"{}: ", tgit::invarients::ObjectFormatName()).c_str();
 			int offset = msg.GetLength();
-			msg += pLogEntry->m_CommitHash.c_str();
+			msg += pLogEntry->m_CommitHash.ToString().c_str();
 			if ((m_SelectedFilters & LOGFILTER_REVS) && filter.IsFilterActive())
 				filter.GetMatchRanges(hightlightRanges, msg.Mid(offset), offset);
 			msg += out_counter + L"\n" + out_describe.c_str() + L"\n";
