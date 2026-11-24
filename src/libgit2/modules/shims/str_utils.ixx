@@ -597,20 +597,52 @@ struct null_sentinel {
 	friend constexpr bool operator==(const CharT* p, null_sentinel _) noexcept { return !p || *p == CharT{}; }
 };
 
-template <typename CharT>
-using cstr_range_t = ranges::subrange<const CharT*, null_sentinel>;
+// The other horizon is the size: a text that carries a length ends there, and
+// a NUL inside it is a character like any other. The two sentinels know
+// nothing of each other; horizon_sentinel is the typed variant that holds
+// whichever one the text came with - if there is a size, it is the size; if
+// there is not, it is NUL. Nothing ever compares against both.
+template <std::integral CharT>
+struct horizon_sentinel {
+	std::variant<null_sentinel, const CharT*> edge{};	// default: NUL
 
+	friend constexpr bool operator==(const CharT* p, const horizon_sentinel& h) noexcept {
+		return std::visit([p](const auto e) { return p == e; }, h.edge);
+	}
+
+	/// Length of [first, horizon): O(1) for a size, a walk to NUL otherwise.
+	/// The converters hand this to Win32 instead of -1, so the API never looks
+	/// for a horizon of its own (and so never converts or counts a terminator).
+	[[nodiscard]] constexpr size_t length_from(const CharT* first) const noexcept {
+		return std::visit([first](const auto e) -> size_t {
+			if constexpr (std::same_as<std::remove_cvref_t<decltype(e)>, null_sentinel>)
+				return first ? std::char_traits<CharT>::length(first) : 0;
+			else
+				return static_cast<size_t>(e - first);
+		}, edge);
+	}
+};
+
+template <typename CharT>
+using cstr_range_t = ranges::subrange<const CharT*, horizon_sentinel<CharT>>;
+
+// A bare pointer has no size: NUL. Everything else - span, string_view,
+// std::string, CStringA, zstring_view - has one, and it is the horizon.
 struct cstr_range_s : cstr_range_t<char> {
 	explicit constexpr cstr_range_s(const char* p) noexcept : cstr_range_t<char>{p, {}} {}
-	explicit constexpr cstr_range_s(const std::span<const char> p) noexcept : cstr_range_s{p.data()} {}
+	explicit constexpr cstr_range_s(const std::span<const char> p) noexcept : cstr_range_t<char>{p.data(), {p.data() + p.size()}} {}
 	template <TStrOfChar TStr>
-	constexpr cstr_range_s(const TStr& z) noexcept :cstr_range_s{ranges::data(z)} {}						// NOLINT(*-explicit-constructor)
+	constexpr cstr_range_s(const TStr& z) noexcept : cstr_range_s{std::span<const char>{ranges::data(z), ranges::size(z)}} {}	// NOLINT(*-explicit-constructor)
+
+	[[nodiscard]] constexpr size_t length() const noexcept { return end().length_from(begin()); }
 };
 struct cwstr_range_s : cstr_range_t<wchar_t> {
 	explicit constexpr cwstr_range_s(const wchar_t* p) noexcept : cstr_range_t<wchar_t>{p, {}} {}
-	explicit constexpr cwstr_range_s(const std::span<const wchar_t> p) noexcept : cwstr_range_s{p.data()} {}
+	explicit constexpr cwstr_range_s(const std::span<const wchar_t> p) noexcept : cstr_range_t<wchar_t>{p.data(), {p.data() + p.size()}} {}
 	template <TStrOfWide TStr>
-	constexpr cwstr_range_s(const TStr& z) noexcept : cwstr_range_s{ranges::data(z)} {}				// NOLINT(*-explicit-constructor)
+	constexpr cwstr_range_s(const TStr& z) noexcept : cwstr_range_s{std::span<const wchar_t>{ranges::data(z), ranges::size(z)}} {}	// NOLINT(*-explicit-constructor)
+
+	[[nodiscard]] constexpr size_t length() const noexcept { return end().length_from(begin()); }
 };
 
 
@@ -638,6 +670,14 @@ static_assert(cstr_range_s{static_cast<const char*>(nullptr)}.empty());
 static_assert(cwstr_range_s{static_cast<const wchar_t*>(nullptr)}.empty());
 static_assert(cstr_range_s{""}.empty());
 static_assert(!cstr_range_s{"a"}.empty());
+
+// horizon_sentinel: a size, when there is one, is the horizon; otherwise NUL.
+static_assert(cstr_range_s{"subject\nbody"}.length() == 12);								// pointer: NUL
+static_assert(cstr_range_s{std::string_view{"subject\nbody", 7}}.length() == 7);			// slice: its size
+static_assert(cstr_range_s{std::string_view{"a\0b", 3}}.length() == 3);					// size wins over an inner NUL
+static_assert(cstr_range_s{std::span<const char>{static_cast<const char*>(nullptr), 0}}.empty());
+static_assert(cstr_range_s{static_cast<const char*>(nullptr)}.length() == 0);
+static_assert(cwstr_range_s{std::wstring_view{L"ab\0", 2}}.length() == 2);
 
 
 
@@ -1378,19 +1418,18 @@ std::string WideCharToMultiByte(const cwstr_range_s wide, const ConvOpts opts = 
 
 	// The Macros are number literals (int) but the API calls for UINT :facepalm:
 	const auto stupidMicrosoftValue = gsl::narrow<UINT>(opts.code_page);
-	const int needed_bytes = ::WideCharToMultiByte(stupidMicrosoftValue, opts.flags, wide.data(), -1, nullptr, 0, opts.replacment, nullptr);
+	// The range knows its horizon (size, or NUL); Win32 is told the length
+	// rather than -1, so it never hunts for one itself, never converts a
+	// terminator, and the count it returns is exactly the text.
+	const int len = win32_cast(wide.length());
+	const int needed_bytes = ::WideCharToMultiByte(stupidMicrosoftValue, opts.flags, wide.data(), len, nullptr, 0, opts.replacment, nullptr);
 	THROW_LIVE_ERROR_IF(needed_bytes <= 0, "WIN32::WideCharToMultiByte failed", loc);
 
-	// With a length of -1 the API converts the terminator too and counts it, so
-	// the written count is one past the text. resize_and_overwrite keeps exactly
-	// what the fill returns: hand back the count without the terminator, or the
-	// string carries a '\0' as its last character (size 4 for "abc").
 	std::string out;
 	out.resize_and_overwrite(
 		needed_bytes,
 		[&](auto buf_ptr, auto buf_cap) -> size_t {
-			const int written = ::WideCharToMultiByte(opts.code_page, opts.flags, wide.data(), -1, buf_ptr, win32_cast(buf_cap), opts.replacment, nullptr);
-			return written > 0 ? static_cast<size_t>(written - 1) : 0;
+			return ::WideCharToMultiByte(opts.code_page, opts.flags, wide.data(), len, buf_ptr, win32_cast(buf_cap), opts.replacment, nullptr);
 		}
 	);
 	THROW_LIVE_ERROR_IF(out.empty(), "WIN32::WideCharToMultiByte failed", loc);
@@ -1406,16 +1445,16 @@ std::wstring MultiByteToWideChar(const cstr_range_s narrow, const ConvOpts opts 
 	if (narrow.empty())
 		return {};
 
-	const int needed_bytes = ::MultiByteToWideChar(opts.code_page, opts.flags, narrow.data(), -1, nullptr, 0);
+	// See WideCharToMultiByte above: the range's horizon, never -1.
+	const int len = win32_cast(narrow.length());
+	const int needed_bytes = ::MultiByteToWideChar(opts.code_page, opts.flags, narrow.data(), len, nullptr, 0);
 	THROW_LIVE_ERROR_IF(needed_bytes <= 0, "WIN32::MultiByteToWideChar failed", loc);
 
-	// See WideCharToMultiByte above: -1 counts the terminator; drop it.
 	std::wstring out;
 	out.resize_and_overwrite(
 		needed_bytes,
 		[&](auto buf_ptr, auto buf_cap) -> size_t {
-			const int written = ::MultiByteToWideChar(opts.code_page, opts.flags, narrow.data(), -1, buf_ptr, win32_cast(buf_cap));
-			return written > 0 ? static_cast<size_t>(written - 1) : 0;
+			return ::MultiByteToWideChar(opts.code_page, opts.flags, narrow.data(), len, buf_ptr, win32_cast(buf_cap));
 		}
 	);
 	THROW_LIVE_ERROR_IF(out.empty(), "WIN32::MultiByteToWideChar failed", loc);
@@ -1428,9 +1467,8 @@ auto UTF8ToWString(const cstr_range_s narrow) { return str::MultiByteToWideChar(
 // The Git* pair is for the const char* libgit2 hands out, several of which are
 // documented "or NULL" (git_reference_symbolic_target, git_repository_workdir,
 // git_tag_message, ...): null_sentinel reads those as the empty range.
-// NUL-terminated input only: a (ptr, len) slice goes through
-// CUnicodeUtils::StdGetUnicode(span, CP_UTF8), which honours the length -
-// cstr_range_s keeps only the pointer and rescans to the next NUL.
+// A pointer has no size, so its horizon is NUL; a slice goes to UTF8ToWString,
+// whose cstr_range_s keeps the slice's size as its horizon.
 auto GitUTF8ToWString(const char* narrow) { return str::MultiByteToWideChar(cstr_range_s{narrow}); }
 auto GitUTF8ToCStringW(const char* narrow) { return to_atl(str::MultiByteToWideChar(cstr_range_s{narrow})); }
 
