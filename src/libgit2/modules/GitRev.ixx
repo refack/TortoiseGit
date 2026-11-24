@@ -440,9 +440,16 @@ int GitRev::ParserFromCommit(const GIT_COMMIT *commit)
 {
 	_ASSERTE(commit);
 	_ASSERTE(false);
-	const auto code_page = CUnicodeUtils::StdGetCPCode(CUnicodeUtils::DecodeUtf8UpToNul({commit->m_Encode, size_t_cast(commit->m_EncodeSize)}));
+	// GIT_COMMIT's fields are (ptr, len) slices of the raw commit buffer, not
+	// NUL-terminated strings, so every conversion here must honour the length:
+	// StdGetUnicode(span, acp) does; str::MultiByteToWideChar (cstr_range_s)
+	// keeps only the pointer and would run m_Author.Name on into the email.
+	// No encoding header (m_Encode null) means UTF-8, as git defines it.
+	const int code_page = (commit->m_Encode && commit->m_EncodeSize > 0)
+		? CUnicodeUtils::StdGetCPCode(CUnicodeUtils::StdGetUnicode(std::string_view{commit->m_Encode, size_t_cast(commit->m_EncodeSize)}, CP_UTF8))
+		: CP_UTF8;
 	auto get_value1 = [code_page](const char* str, const int len) {
-		return str::to_atl(str::MultiByteToWideChar(std::string_view{str, size_t_cast(len)}, { .code_page = code_page }));
+		return CUnicodeUtils::StdGetUnicode<CString>(std::string_view{str, size_t_cast(len)}, code_page);
 	};
 
 

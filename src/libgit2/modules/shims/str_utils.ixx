@@ -1370,11 +1370,16 @@ std::string WideCharToMultiByte(const cwstr_range_s wide, const ConvOpts opts = 
 	const int needed_bytes = ::WideCharToMultiByte(stupidMicrosoftValue, opts.flags, wide.data(), -1, nullptr, 0, opts.replacment, nullptr);
 	THROW_LIVE_ERROR_IF(needed_bytes <= 0, "WIN32::WideCharToMultiByte failed", loc);
 
+	// With a length of -1 the API converts the terminator too and counts it, so
+	// the written count is one past the text. resize_and_overwrite keeps exactly
+	// what the fill returns: hand back the count without the terminator, or the
+	// string carries a '\0' as its last character (size 4 for "abc").
 	std::string out;
 	out.resize_and_overwrite(
 		needed_bytes,
 		[&](auto buf_ptr, auto buf_cap) -> size_t {
-			return ::WideCharToMultiByte(opts.code_page, opts.flags, wide.data(), -1, buf_ptr, win32_cast(buf_cap), opts.replacment, nullptr);
+			const int written = ::WideCharToMultiByte(opts.code_page, opts.flags, wide.data(), -1, buf_ptr, win32_cast(buf_cap), opts.replacment, nullptr);
+			return written > 0 ? static_cast<size_t>(written - 1) : 0;
 		}
 	);
 	THROW_LIVE_ERROR_IF(out.empty(), "WIN32::WideCharToMultiByte failed", loc);
@@ -1393,11 +1398,13 @@ std::wstring MultiByteToWideChar(const cstr_range_s narrow, const ConvOpts opts 
 	const int needed_bytes = ::MultiByteToWideChar(opts.code_page, opts.flags, narrow.data(), -1, nullptr, 0);
 	THROW_LIVE_ERROR_IF(needed_bytes <= 0, "WIN32::MultiByteToWideChar failed", loc);
 
+	// See WideCharToMultiByte above: -1 counts the terminator; drop it.
 	std::wstring out;
 	out.resize_and_overwrite(
 		needed_bytes,
 		[&](auto buf_ptr, auto buf_cap) -> size_t {
-			return ::MultiByteToWideChar(opts.code_page, opts.flags, narrow.data(), -1, buf_ptr, win32_cast(buf_cap));
+			const int written = ::MultiByteToWideChar(opts.code_page, opts.flags, narrow.data(), -1, buf_ptr, win32_cast(buf_cap));
+			return written > 0 ? static_cast<size_t>(written - 1) : 0;
 		}
 	);
 	THROW_LIVE_ERROR_IF(out.empty(), "WIN32::MultiByteToWideChar failed", loc);
@@ -1407,8 +1414,16 @@ std::wstring MultiByteToWideChar(const cstr_range_s narrow, const ConvOpts opts 
 
 
 auto UTF8ToWString(const cstr_range_s narrow) { return str::MultiByteToWideChar(narrow); }
-auto GitUTF8ToWString(const char* narrow) { return str::MultiByteToWideChar(cstr_range_s{narrow}); }
-auto GitUTF8ToCStringW(const char* narrow) { return to_atl(str::MultiByteToWideChar(cstr_range_s{narrow})); }
+// The Git* pair is for the const char* libgit2 hands out, and several of those
+// are documented "or NULL" (git_reference_symbolic_target, git_repository_workdir,
+// git_commit_summary, git_tag_message, ...). A null reads as empty, as
+// CString(nullptr) always did - cstr_range_s{nullptr}.empty() would dereference
+// it (CLAUDE.md, failure mode 5: a total conversion must not turn partial).
+// NUL-terminated input only: a (ptr, len) slice goes through
+// CUnicodeUtils::StdGetUnicode(span, CP_UTF8), which honours the length -
+// cstr_range_s keeps only the pointer and rescans to the next NUL.
+auto GitUTF8ToWString(const char* narrow) { return narrow ? str::MultiByteToWideChar(cstr_range_s{narrow}) : std::wstring{}; }
+auto GitUTF8ToCStringW(const char* narrow) { return to_atl(GitUTF8ToWString(narrow)); }
 
 // ---- POSIX quoting: NOT exported ------------------------------------------------
 // Moved verbatim from str_utils, where they were parked unexported. They are git
