@@ -48,7 +48,7 @@ bool RevertProgressCommand::Run(CGitProgressList* list, CString& sWindowTitle, i
 		path.SetFromWin(g_Git.CombinePath(m_targetPathList[m_itemCount]));
 		auto action = m_targetPathList[m_itemCount].m_Action;
 		/* rename file can't delete because it needs original file*/
-		if ((action & CTGitPath::LOGACTIONS_ADDED) || !recycleRenamedFiles && (action & CTGitPath::LOGACTIONS_REPLACED))
+		if ((action & TGitPath::Actions::LOGACTIONS_ADDED) || !recycleRenamedFiles && (action & TGitPath::Actions::LOGACTIONS_REPLACED))
 			continue;
 		delList.AddPath(path);
 	}
@@ -70,7 +70,7 @@ bool RevertProgressCommand::Run(CGitProgressList* list, CString& sWindowTitle, i
 	for (int i = 0; i < m_targetPathList.GetCount(); ++i)
 	{
 		auto& path = m_targetPathList[i];
-		if (path.m_Action & CTGitPath::LOGACTIONS_REPLACED && !path.GetGitOldPathString().empty())
+		if (path.m_Action & TGitPath::Actions::LOGACTIONS_REPLACED && !path.GetGitOldPathString().empty())
 		{
 			if (CTGitPath(path.GetGitOldPathString().c_str()).IsDirectory())
 			{
@@ -95,19 +95,19 @@ bool RevertProgressCommand::Run(CGitProgressList* list, CString& sWindowTitle, i
 				checkoutTask.AddFile(path.GetGitPathString().c_str());
 			}
 		}
-		else if (path.m_Action & CTGitPath::LOGACTIONS_ADDED)
+		else if (path.m_Action & TGitPath::Actions::LOGACTIONS_ADDED)
 			unstageTask.AddFile(path);
 		else
 			checkoutTask.AddFile(path);
 
-		if (path.m_Action & CTGitPath::LOGACTIONS_DELETED)
+		if (path.m_Action & TGitPath::Actions::LOGACTIONS_DELETED)
 			addTask.AddFile(path);
-		if (path.IsDirectory() || ((path.m_Action & CTGitPath::LOGACTIONS_REPLACED) == 0 && !path.GetGitOldPathString().empty() && CTGitPath(path.GetGitOldPathString()).IsDirectory()))
+		if (path.IsDirectory() || ((path.m_Action & TGitPath::Actions::LOGACTIONS_REPLACED) == 0 && !path.GetGitOldPathString().empty() && CTGitPath(path.GetGitOldPathString()).IsDirectory()))
 			hasSubmodule = true;
 	}
 
 	unstageTask.SetProgressCallback([&m_itemCount, &list](const CTGitPath& path, int) {
-		if ((path.m_Action & CTGitPath::LOGACTIONS_DELETED) != 0)
+		if ((path.m_Action & TGitPath::Actions::LOGACTIONS_DELETED) != 0)
 			return;
 		list->AddNotify(new CGitProgressList::WC_File_NotificationData(path, Git_WC_Notify_Action::Revert));
 		++m_itemCount;
@@ -122,7 +122,7 @@ bool RevertProgressCommand::Run(CGitProgressList* list, CString& sWindowTitle, i
 		return false;
 
 	checkoutTask.SetProgressCallback([&m_itemCount, &list](const CTGitPath& path, int) {
-		if ((path.m_Action & CTGitPath::LOGACTIONS_DELETED) != 0)
+		if ((path.m_Action & TGitPath::Actions::LOGACTIONS_DELETED) != 0)
 			return;
 		list->AddNotify(new CGitProgressList::WC_File_NotificationData(path, Git_WC_Notify_Action::Revert));
 		++m_itemCount;
@@ -179,10 +179,10 @@ bool RevertProgressCommand::Run(CGitProgressList* list, CString& sWindowTitle, i
 			postCmdList.emplace_back(IDI_DIFF, IDS_HANDLESUBMODULES, [this] {
 				for (const auto& path : m_targetPathList)
 				{
-					if (!path.IsDirectory() && !((path.m_Action & CTGitPath::LOGACTIONS_REPLACED) == 0 && !path.GetGitOldPathString().empty() && CTGitPath(path.GetGitOldPathString()).IsDirectory()))
+					if (!path.IsDirectory() && !((path.m_Action & TGitPath::Actions::LOGACTIONS_REPLACED) == 0 && !path.GetGitOldPathString().empty() && CTGitPath(path.GetGitOldPathString()).IsDirectory()))
 						continue;
 					CString pathString{ path.GetGitPathString().c_str() };
-					if (path.m_Action & CTGitPath::LOGACTIONS_REPLACED)
+					if (path.m_Action & TGitPath::Actions::LOGACTIONS_REPLACED)
 						pathString = path.GetGitOldPathString().c_str();
 
 					CString sCmd;

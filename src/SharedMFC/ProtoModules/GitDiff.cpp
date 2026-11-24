@@ -73,7 +73,7 @@ int CGitDiff::SubmoduleDiffNull(HWND hWnd, const CTGitPath* pPath, const CGitHas
 		const bool toOK = !GitCall::Run({ L"git.exe", L"log", L"-n1", L"--pretty=format:%s", std::wstring(newhash.ToString()), L"--" }, &newsub, encode); // stderr merged into newsub, as upstream's Run(cmd, &out, code); subgit's directory is GitCall's
 
 		bool dirty = false;
-		if (hash.IsEmpty() && !(pPath->m_Action & CTGitPath::LOGACTIONS_DELETED))
+		if (hash.IsEmpty() && !(pPath->m_Action & TGitPath::Actions::LOGACTIONS_DELETED))
 		{
 			CString dirtyList;
 			GitCall::Run({ L"git.exe", L"status", L"--porcelain" }, &dirtyList, encode); // stderr merged, as upstream's Run(cmd, &out, code)
@@ -82,7 +82,7 @@ int CGitDiff::SubmoduleDiffNull(HWND hWnd, const CTGitPath* pPath, const CGitHas
 		GitCall::m_CurrentDirStorage = superprojectDir;
 
 		CSubmoduleDiffDlg submoduleDiffDlg(GetParentCWnd(hWnd));
-		if (pPath->m_Action & CTGitPath::LOGACTIONS_DELETED)
+		if (pPath->m_Action & TGitPath::Actions::LOGACTIONS_DELETED)
 			submoduleDiffDlg.SetDiff(pPath->GetWinPathString().c_str(), false, newhash, newsub, toOK, CGitHash(), L"", false, dirty, ChangeType::DeleteSubmodule);
 		else
 			submoduleDiffDlg.SetDiff(pPath->GetWinPathString().c_str(), false, CGitHash(), L"", true, newhash, newsub, toOK, dirty, ChangeType::NewSubmodule);
@@ -427,7 +427,7 @@ int CGitDiff::Diff(HWND hWnd, const CTGitPath* pPath, const CTGitPath* pPath2, c
 	if (!rev2Hash.IsEmpty())
 	{
 		CTGitPath fileName = *pPath2;
-		if (pPath2->m_Action & CTGitPath::LOGACTIONS_REPLACED)
+		if (pPath2->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED)
 			fileName = CTGitPath(pPath2->GetGitOldPathString().c_str());
 
 		file2 = TempFiles::GetTempFilePath(false, fileName, rev2Hash).GetWinPathString().c_str();

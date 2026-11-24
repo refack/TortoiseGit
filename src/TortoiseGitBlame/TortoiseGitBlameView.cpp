@@ -388,15 +388,15 @@ void CTortoiseGitBlameView::OnRButtonUp(UINT /*nFlags*/, CPoint point)
 					if (!(file.m_ParentNo & TGitPath::MERGE_MASK))
 					{
 						auto action = file.m_Action;
-						// ignore (action & CTGitPath::LOGACTIONS_ADDED), as then there is nothing to blame/diff
-						// ignore (action & CTGitPath::LOGACTIONS_DELETED), should never happen as the file must exist
-						if (action & (CTGitPath::LOGACTIONS_MODIFIED | CTGitPath::LOGACTIONS_REPLACED))
+						// ignore (action & TGitPath::Actions::LOGACTIONS_ADDED), as then there is nothing to blame/diff
+						// ignore (action & TGitPath::Actions::LOGACTIONS_DELETED), should never happen as the file must exist
+						if (action & (TGitPath::Actions::LOGACTIONS_MODIFIED | TGitPath::Actions::LOGACTIONS_REPLACED))
 						{
 							int parentNo = file.m_ParentNo & TGitPath::PARENT_MASK;
 							if (parentNo >= 0 && static_cast<size_t>(parentNo) < pRev->m_ParentHash.size())
 							{
 								parentHashWithFile.push_back(pRev->m_ParentHash[parentNo]);
-								const auto& gitPath = action & CTGitPath::LOGACTIONS_REPLACED ? file.GetGitOldPathString() : file.GetGitPathString();
+								const auto& gitPath = action & TGitPath::Actions::LOGACTIONS_REPLACED ? file.GetGitOldPathString() : file.GetGitPathString();
 								parentFilename.emplace_back(gitPath.c_str());
 							}
 						}

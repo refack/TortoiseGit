@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2008-2021, 2023-2025 - TortoiseGit
 // Copyright (C) 2003-2011, 2014-2016, 2018 - TortoiseSVN
@@ -604,9 +604,9 @@ int CStatGraphDlg::GatherData(BOOL fetchdiff, BOOL keepFetchedData)
 
 			for (int j = 0; j < files; j++)
 			{
-				if (list[j].m_Action & CTGitPath::LOGACTIONS_DELETED)
+				if (list[j].m_Action & TGitPath::Actions::LOGACTIONS_DELETED)
 					decdeletedfile += _wtol(list[j].m_StatDel.c_str());
-				else if(list[j].m_Action & CTGitPath::LOGACTIONS_ADDED)
+				else if(list[j].m_Action & TGitPath::Actions::LOGACTIONS_ADDED)
 					incnewfile += _wtol(list[j].m_StatAdd.c_str());
 				else
 				{

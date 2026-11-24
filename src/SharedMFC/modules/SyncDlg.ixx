@@ -500,8 +500,8 @@ void CSyncDlg::OnBnClickedButtonPull() { // NOLINT(*-function-cognitive-complexi
 		if (hasConflicts) {
 			this->m_ConflictFileList.Clear();
 			this->m_ConflictFileList.GetStatus(nullptr, true);
-			this->m_ConflictFileList.Show(CTGitPath::LOGACTIONS_UNMERGED,
-			                              CTGitPath::LOGACTIONS_UNMERGED);
+			this->m_ConflictFileList.Show(TGitPath::Actions::LOGACTIONS_UNMERGED,
+			                              TGitPath::Actions::LOGACTIONS_UNMERGED);
 
 			this->ShowTab(IDC_IN_CONFLICT);
 			CMessageBox::ShowCheck(GetSafeHwnd(),
@@ -719,8 +719,8 @@ void CSyncDlg::PullComplete() {
 		if (hasConflicts) {
 			this->m_ConflictFileList.Clear();
 			this->m_ConflictFileList.GetStatus(nullptr, true);
-			this->m_ConflictFileList.Show(CTGitPath::LOGACTIONS_UNMERGED,
-			                              CTGitPath::LOGACTIONS_UNMERGED);
+			this->m_ConflictFileList.Show(TGitPath::Actions::LOGACTIONS_UNMERGED,
+			                              TGitPath::Actions::LOGACTIONS_UNMERGED);
 
 			this->ShowTab(IDC_IN_CONFLICT);
 			CMessageBox::ShowCheck(GetSafeHwnd(),
@@ -853,7 +853,7 @@ void CSyncDlg::StashComplete() {
 		if (hasConflicts) {
 			m_ConflictFileList.Clear();
 			m_ConflictFileList.GetStatus(nullptr, true);
-			m_ConflictFileList.Show(CTGitPath::LOGACTIONS_UNMERGED, CTGitPath::LOGACTIONS_UNMERGED);
+			m_ConflictFileList.Show(TGitPath::Actions::LOGACTIONS_UNMERGED, TGitPath::Actions::LOGACTIONS_UNMERGED);
 
 			ShowTab(IDC_IN_CONFLICT);
 		} else {

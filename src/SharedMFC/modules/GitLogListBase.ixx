@@ -833,7 +833,7 @@ int CGitLogListBase::AsyncDiffThread() {
 				// FillUnRev takes the git runner it used to reach for itself, and reports into err
 				std::wstring err;
 				if (pRev->GetUnRevFiles().FillUnRev([](const auto& argv, auto* out, auto* errOut) { return g_Git.Run(argv, out, errOut); },
-				                                    CTGitPath::LOGACTIONS_UNVER,
+				                                    TGitPath::Actions::LOGACTIONS_UNVER,
 				                                    nullptr,
 				                                    &err)) {
 					::MessageBox(nullptr, std::format(L"Failed to get UnRev file list\n{}", err).c_str(), L"TortoiseGit", MB_OK | MB_ICONERROR);
@@ -1990,24 +1990,24 @@ void CGitLogListBase::OnNMCustomdrawLoglist(NMHDR* pNMHDR, LRESULT* pResult) {
 			}
 
 			const auto action = pLogEntry->GetAction(this);
-			if (action & CTGitPath::LOGACTIONS_MODIFIED)
+			if (action & TGitPath::Actions::LOGACTIONS_MODIFIED)
 				::DrawIconEx(myDC.GetDC(), rect.left + iconItemBorder, rect.top, m_hModifiedIcon, iconwidth, iconheight, 0, nullptr, DI_NORMAL);
 			++nIcons;
 
 			const auto x_left = rect.left + (nIcons * iconwidth) + iconItemBorder;
-			if (action & (CTGitPath::LOGACTIONS_ADDED | CTGitPath::LOGACTIONS_COPY))
+			if (action & (TGitPath::Actions::LOGACTIONS_ADDED | TGitPath::Actions::LOGACTIONS_COPY))
 				::DrawIconEx(myDC.GetDC(), x_left, rect.top, m_hAddedIcon, iconwidth, iconheight, 0, nullptr, DI_NORMAL);
 			++nIcons;
 
-			if (action & CTGitPath::LOGACTIONS_DELETED)
+			if (action & TGitPath::Actions::LOGACTIONS_DELETED)
 				::DrawIconEx(myDC.GetDC(), x_left, rect.top, m_hDeletedIcon, iconwidth, iconheight, 0, nullptr, DI_NORMAL);
 			++nIcons;
 
-			if (action & CTGitPath::LOGACTIONS_REPLACED)
+			if (action & TGitPath::Actions::LOGACTIONS_REPLACED)
 				::DrawIconEx(myDC.GetDC(), x_left, rect.top, m_hReplacedIcon, iconwidth, iconheight, 0, nullptr, DI_NORMAL);
 			++nIcons;
 
-			if (action & CTGitPath::LOGACTIONS_UNMERGED)
+			if (action & TGitPath::Actions::LOGACTIONS_UNMERGED)
 				::DrawIconEx(myDC.GetDC(), x_left, rect.top, m_hConflictedIcon, iconwidth, iconheight, 0, nullptr, DI_NORMAL);
 			++nIcons;
 
@@ -2892,7 +2892,7 @@ void CGitLogListBase::CopySelectionToClipBoard(const int toCopy) {
 				for (int cpPathIndex = 0; cpPathIndex < files.GetCount(); ++cpPathIndex) {
 					auto& file = files[cpPathIndex];
 					sPaths += std::format(L"{}: {}", file.GetActionName(), file.GetGitPathString()).c_str();
-					if (file.m_Action & (CTGitPath::LOGACTIONS_REPLACED | CTGitPath::LOGACTIONS_COPY) && !file.GetGitOldPathString().empty()) {
+					if (file.m_Action & (TGitPath::Actions::LOGACTIONS_REPLACED | TGitPath::Actions::LOGACTIONS_COPY) && !file.GetGitOldPathString().empty()) {
 						sPaths += L' ';
 						sPaths.AppendFormat(from, file.GetGitOldPathString().c_str());
 					}
@@ -4075,31 +4075,31 @@ CString CGitLogListBase::GetToolTipText(const int nItem, const int nSubItem) {
 			return CString(MAKEINTRESOURCE(IDS_PROC_LOG_FETCHFILESERROR));
 
 		CString actionText;
-		if (actions & CTGitPath::LOGACTIONS_MODIFIED)
-			actionText += CTGitPath::GetActionName(CTGitPath::LOGACTIONS_MODIFIED).c_str();
+		if (actions & TGitPath::Actions::LOGACTIONS_MODIFIED)
+			actionText += CTGitPath::GetActionName(TGitPath::Actions::LOGACTIONS_MODIFIED).c_str();
 
-		if (actions & CTGitPath::LOGACTIONS_ADDED) {
+		if (actions & TGitPath::Actions::LOGACTIONS_ADDED) {
 			if (!actionText.IsEmpty())
 				actionText += L"\r\n";
-			actionText += CTGitPath::GetActionName(CTGitPath::LOGACTIONS_ADDED).c_str();
+			actionText += CTGitPath::GetActionName(TGitPath::Actions::LOGACTIONS_ADDED).c_str();
 		}
 
-		if (actions & CTGitPath::LOGACTIONS_DELETED) {
+		if (actions & TGitPath::Actions::LOGACTIONS_DELETED) {
 			if (!actionText.IsEmpty())
 				actionText += L"\r\n";
-			actionText += CTGitPath::GetActionName(CTGitPath::LOGACTIONS_DELETED).c_str();
+			actionText += CTGitPath::GetActionName(TGitPath::Actions::LOGACTIONS_DELETED).c_str();
 		}
 
-		if (actions & CTGitPath::LOGACTIONS_REPLACED) {
+		if (actions & TGitPath::Actions::LOGACTIONS_REPLACED) {
 			if (!actionText.IsEmpty())
 				actionText += L"\r\n";
-			actionText += CTGitPath::GetActionName(CTGitPath::LOGACTIONS_REPLACED).c_str();
+			actionText += CTGitPath::GetActionName(TGitPath::Actions::LOGACTIONS_REPLACED).c_str();
 		}
 
-		if (actions & CTGitPath::LOGACTIONS_UNMERGED) {
+		if (actions & TGitPath::Actions::LOGACTIONS_UNMERGED) {
 			if (!actionText.IsEmpty())
 				actionText += L"\r\n";
-			actionText += CTGitPath::GetActionName(CTGitPath::LOGACTIONS_UNMERGED).c_str();
+			actionText += CTGitPath::GetActionName(TGitPath::Actions::LOGACTIONS_UNMERGED).c_str();
 		}
 
 		if (!actionText.IsEmpty()) {

@@ -511,7 +511,7 @@ static CString GetFilename(const CTGitPath* entry)
 	static CString from(MAKEINTRESOURCE(IDS_STATUSLIST_FROM));
 	static bool abbreviateRenamings(static_cast<DWORD>(CRegDWORD(L"Software\\TortoiseGit\\AbbreviateRenamings", FALSE)) == TRUE);
 
-	if (!(entry->m_Action & (CTGitPath::LOGACTIONS_REPLACED | CTGitPath::LOGACTIONS_COPY) && !entry->GetGitOldPathString().empty()))
+	if (!(entry->m_Action & (TGitPath::Actions::LOGACTIONS_REPLACED | TGitPath::Actions::LOGACTIONS_COPY) && !entry->GetGitOldPathString().empty()))
 		return entry->GetGitPathString().c_str();
 
 	if (!abbreviateRenamings)
@@ -565,17 +565,17 @@ void CFileDiffDlg::DoDiff(const int selIndex, const bool blame)
 		CGitDiff::DiffNull(GetSafeHwnd(), fd2, GitRev::GetWorkingCopyRef(), true, 0, !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
 		return;
 	}
-	if (fd1->m_Action & CTGitPath::LOGACTIONS_ADDED)
+	if (fd1->m_Action & TGitPath::Actions::LOGACTIONS_ADDED)
 	{
 		CGitDiff::DiffNull(GetSafeHwnd(), fd1, CString((m_rev2.m_CommitHash.ToString()).c_str()), true, 0, !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
 		return;
 	}
-	if (fd1->m_Action & CTGitPath::LOGACTIONS_DELETED)
+	if (fd1->m_Action & TGitPath::Actions::LOGACTIONS_DELETED)
 	{
 		CGitDiff::DiffNull(GetSafeHwnd(), fd1, CString((m_rev1.m_CommitHash.ToString()).c_str()), false, 0, !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
 		return;
 	}
-	if (fd1->m_Action & CTGitPath::LOGACTIONS_REPLACED)
+	if (fd1->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED)
 		fd2 = new CTGitPath(fd1->GetGitOldPathString().c_str());
 	CGitDiff::Diff(GetSafeHwnd(), fd1, fd2, CString((m_rev2.m_CommitHash.ToString()).c_str()), CString((m_rev1.m_CommitHash.ToString()).c_str()), blame, FALSE, 0, !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
 	if (fd1 != fd2)
@@ -638,13 +638,13 @@ void CFileDiffDlg::OnNMCustomdrawFilelist(NMHDR *pNMHDR, LRESULT *pResult)
 			auto fd = m_arFilteredList[pLVCD->nmcd.dwItemSpec];
 			switch (fd->m_Action)
 			{
-			case CTGitPath::LOGACTIONS_ADDED:
+			case TGitPath::Actions::LOGACTIONS_ADDED:
 				crText = CTheme::Instance().GetThemeColor(g_Colors.GetColor(CColors::Added));
 				break;
-			case CTGitPath::LOGACTIONS_DELETED:
+			case TGitPath::Actions::LOGACTIONS_DELETED:
 				crText = CTheme::Instance().GetThemeColor(g_Colors.GetColor(CColors::Deleted));
 				break;
-			case CTGitPath::LOGACTIONS_MODIFIED:
+			case TGitPath::Actions::LOGACTIONS_MODIFIED:
 				crText = CTheme::Instance().GetThemeColor(g_Colors.GetColor(CColors::Modified));
 				break;
 			default:
@@ -724,7 +724,7 @@ void CFileDiffDlg::OnContextMenu(CWnd* pWnd, CPoint point)
 				menuText.Format(IDS_FILEDIFF_POPREVERTTOREV, GetCommitTitle(m_rev1));
 				popup.AppendMenuIcon(ID_REVERT1, menuText, IDI_REVERT);
 			}
-			if (!m_rev2.m_CommitHash.IsEmpty() && (m_rev1.m_CommitHash.IsEmpty() || (!m_rev1.m_CommitHash.IsEmpty() && !(m_arFilteredList[firstEntry]->m_Action & CTGitPath::LOGACTIONS_DELETED))))
+			if (!m_rev2.m_CommitHash.IsEmpty() && (m_rev1.m_CommitHash.IsEmpty() || (!m_rev1.m_CommitHash.IsEmpty() && !(m_arFilteredList[firstEntry]->m_Action & TGitPath::Actions::LOGACTIONS_DELETED))))
 			{
 				menuText.Format(IDS_FILEDIFF_POPREVERTTOREV, GetCommitTitle(m_rev2));
 				popup.AppendMenuIcon(ID_REVERT2, menuText, IDI_REVERT);
@@ -772,7 +772,7 @@ void CFileDiffDlg::OnContextMenu(CWnd* pWnd, CPoint point)
 				{
 					auto fd2 = m_arFilteredList[m_cFileList.GetNextSelectedItem(pos)];
 					auto fd1 = fd2;
-					if (fd1->m_Action & CTGitPath::LOGACTIONS_REPLACED)
+					if (fd1->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED)
 						fd2 = new CTGitPath(fd2->GetGitOldPathString().c_str());
 					CAppUtils::StartShowUnifiedDiff(m_hWnd, *fd1, CString((m_rev1.m_CommitHash.ToString()).c_str()), *fd2, CString((m_rev2.m_CommitHash.ToString()).c_str()), !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
 					if (fd1 != fd2)
@@ -794,15 +794,15 @@ void CFileDiffDlg::OnContextMenu(CWnd* pWnd, CPoint point)
 				while (pos)
 				{
 					const int index = m_cFileList.GetNextSelectedItem(pos);
-					if (m_arFilteredList[index]->m_Action & CTGitPath::LOGACTIONS_DELETED)
+					if (m_arFilteredList[index]->m_Action & TGitPath::Actions::LOGACTIONS_DELETED)
 					{
 						if (!m_rev1.m_CommitHash.IsEmpty())
 							CAppUtils::LaunchTortoiseBlame(m_arFilteredList[index]->GetWinPathString().c_str(), CString((m_rev1.m_CommitHash.ToString()).c_str()));
 						continue;
 					}
-					if (m_rev2.m_CommitHash.IsEmpty() && (m_arFilteredList[index]->m_Action & CTGitPath::LOGACTIONS_ADDED))
+					if (m_rev2.m_CommitHash.IsEmpty() && (m_arFilteredList[index]->m_Action & TGitPath::Actions::LOGACTIONS_ADDED))
 						continue;
-					if (m_rev2.m_CommitHash.IsEmpty() && (m_arFilteredList[index]->m_Action & CTGitPath::LOGACTIONS_REPLACED))
+					if (m_rev2.m_CommitHash.IsEmpty() && (m_arFilteredList[index]->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED))
 					{
 						CAppUtils::LaunchTortoiseBlame(m_arFilteredList[index]->GetGitOldPathString().c_str(), CString((m_rev1.m_CommitHash.ToString()).c_str()));
 						continue;
@@ -823,7 +823,7 @@ void CFileDiffDlg::OnContextMenu(CWnd* pWnd, CPoint point)
 					std::wstring sCmd = L"/command:log";
 					if (cmd == ID_LOG && m_arFilteredList[index]->IsDirectory())
 						sCmd += L" /submodule";
-					else if (cmd == ID_LOGSUBMODULE && !m_rev2.m_CommitHash.IsEmpty() && (m_arFilteredList[index]->m_Action & CTGitPath::Actions::LOGACTIONS_DELETED) == 0 && CRegDWORD(L"Software\\TortoiseGit\\LogSubmoduleShowRevision", TRUE))
+					else if (cmd == ID_LOGSUBMODULE && !m_rev2.m_CommitHash.IsEmpty() && (m_arFilteredList[index]->m_Action & TGitPath::Actions::LOGACTIONS_DELETED) == 0 && CRegDWORD(L"Software\\TortoiseGit\\LogSubmoduleShowRevision", TRUE))
 					{
 						CGitHash submoduleHash;
 						if (CString error; g_Git.GetSubmoduleHash(m_arFilteredList[index]->GetGitPathString().c_str(), m_rev2.m_CommitHash, submoduleHash, error) == 0 && !submoduleHash.IsEmpty())
@@ -896,7 +896,7 @@ void CFileDiffDlg::OnContextMenu(CWnd* pWnd, CPoint point)
 						const int index = m_cFileList.GetNextSelectedItem(pos);
 						auto fd = m_arFilteredList[index];
 						// we cannot export directories or folders
-						if (fd->m_Action == CTGitPath::LOGACTIONS_DELETED || fd->IsDirectory())
+						if (fd->m_Action == TGitPath::Actions::LOGACTIONS_DELETED || fd->IsDirectory())
 							continue;
 						PathUtils::MakeSureDirectoryPathExists(m_strExportDir + L'\\' + fd->GetContainingDirectory().GetWinPathString().c_str());
 						CString filename = m_strExportDir + L'\\' + fd->GetWinPathString().c_str();
@@ -1371,17 +1371,17 @@ int CFileDiffDlg::RevertSelectedItemToVersion(const CGitHash& rev, const bool is
 		std::vector<std::wstring> cmd;
 		CString out;
 		auto fentry = m_arFilteredList[index];
-		if ((isOldVersion && fentry->m_Action == CTGitPath::LOGACTIONS_ADDED) || (!isOldVersion && fentry->m_Action == CTGitPath::LOGACTIONS_DELETED))
+		if ((isOldVersion && fentry->m_Action == TGitPath::Actions::LOGACTIONS_ADDED) || (!isOldVersion && fentry->m_Action == TGitPath::Actions::LOGACTIONS_DELETED))
 		{
 			cmd = { L"git.exe", L"rm", L"--cached", L"--", fentry->GetGitPathString() };
-			if (isOldVersion && fentry->m_Action == CTGitPath::LOGACTIONS_ADDED) // HACK for issue #3881
+			if (isOldVersion && fentry->m_Action == TGitPath::Actions::LOGACTIONS_ADDED) // HACK for issue #3881
 				cmd = { L"git.exe", L"rm", L"--cached", L"--ignore-unmatch", L"--", fentry->GetGitPathString() };
-			if ((isOldVersion && fentry->m_Action == CTGitPath::LOGACTIONS_ADDED && m_rev2.m_CommitHash.IsEmpty()) || (!isOldVersion && fentry->m_Action == CTGitPath::LOGACTIONS_DELETED && m_rev1.m_CommitHash.IsEmpty()))
+			if ((isOldVersion && fentry->m_Action == TGitPath::Actions::LOGACTIONS_ADDED && m_rev2.m_CommitHash.IsEmpty()) || (!isOldVersion && fentry->m_Action == TGitPath::Actions::LOGACTIONS_DELETED && m_rev1.m_CommitHash.IsEmpty()))
 				std::ignore = CTGitPath(g_Git.CombinePath(fentry->GetGitPathString())).Delete(useRecycleBin, true);
 			else if (CTGitPath path{ g_Git.CombinePath(fentry->GetGitPathString()) }; useRecycleBin && !path.IsDirectory())
 				std::ignore = path.Delete(useRecycleBin, true);
 		}
-		else if (isOldVersion && fentry->m_Action == CTGitPath::LOGACTIONS_REPLACED)
+		else if (isOldVersion && fentry->m_Action == TGitPath::Actions::LOGACTIONS_REPLACED)
 		{
 			cmd = { L"git.exe", L"checkout", std::wstring(rev.ToString()), L"--", fentry->GetGitOldPathString() };
 			if (m_rev2.m_CommitHash.IsEmpty())
@@ -1392,7 +1392,7 @@ int CFileDiffDlg::RevertSelectedItemToVersion(const CGitHash& rev, const bool is
 		else
 		{
 			cmd = { L"git.exe", L"checkout", std::wstring(rev.ToString()), L"--", fentry->GetGitPathString() };
-			if (!isOldVersion && fentry->m_Action == CTGitPath::LOGACTIONS_REPLACED && m_rev1.m_CommitHash.IsEmpty())
+			if (!isOldVersion && fentry->m_Action == TGitPath::Actions::LOGACTIONS_REPLACED && m_rev1.m_CommitHash.IsEmpty())
 				std::ignore = CTGitPath(g_Git.CombinePath(fentry->GetGitOldPathString())).Delete(useRecycleBin, true);
 			if (CTGitPath path{ g_Git.CombinePath(fentry->GetGitPathString()) }; useRecycleBin && !path.IsDirectory())
 				std::ignore = path.Delete(useRecycleBin, true);

@@ -55,7 +55,7 @@ bool ResolveProgressCommand::Run(CGitProgressList* list, CString& sWindowTitle, 
 		CMassiveGitTask addTask{ L"add -f" };
 		for (auto& path : m_targetPathList)
 		{
-			if ((path.m_Action & CTGitPath::LOGACTIONS_UNMERGED) == 0)
+			if ((path.m_Action & TGitPath::Actions::LOGACTIONS_UNMERGED) == 0)
 			{
 				list->AddNotify(new CGitProgressList::WC_File_NotificationData(path, Git_WC_Notify_Action::Skip));
 				++m_itemCount;

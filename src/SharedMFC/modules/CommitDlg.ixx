@@ -851,7 +851,7 @@ void CCommitDlg::OnOK()
 		for (int i = 0; i < nListItems; ++i)
 		{
 			auto entry = m_ListCtrl.GetListEntry(i);
-			if (entry->m_Action & CTGitPath::LOGACTIONS_UNMERGED)
+			if (entry->m_Action & TGitPath::Actions::LOGACTIONS_UNMERGED)
 			{
 				m_ListCtrl.EnsureVisible(i, FALSE);
 				m_ListCtrl.SetItemState(i, LVIS_SELECTED, LVIS_SELECTED);
@@ -963,7 +963,7 @@ void CCommitDlg::OnOK()
 			continue;
 
 		bool dirty = false;
-		if (entry->m_Action & CTGitPath::LOGACTIONS_UNVER)
+		if (entry->m_Action & TGitPath::Actions::LOGACTIONS_UNVER)
 		{
 			CGit subgit;
 			subgit.m_IsUseGitDLL = false;
@@ -1426,7 +1426,7 @@ void CCommitDlg::PrepareIndexForCommitWithoutStagingSupport(int nListItems, bool
 
 				if (entry->m_Checked && !m_bCommitMessageOnly)
 				{
-					if (entry->m_Action & CTGitPath::LOGACTIONS_DELETED)
+					if (entry->m_Action & TGitPath::Actions::LOGACTIONS_DELETED)
 						git_index_remove_bypath(index.get(), filePathA); // ignore error
 					else
 					{
@@ -1438,19 +1438,19 @@ void CCommitDlg::PrepareIndexForCommitWithoutStagingSupport(int nListItems, bool
 						}
 					}
 
-					if ((entry->m_Action & CTGitPath::LOGACTIONS_REPLACED) && !entry->GetGitOldPathString().empty())
+					if ((entry->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED) && !entry->GetGitOldPathString().empty())
 						git_index_remove_bypath(index.get(), CUnicodeUtils::GetUTF8<CStringA>(entry->GetGitOldPathString())); // ignore error
 
 					++nchecked;
 				}
 				else
 				{
-					if (entry->m_Action & CTGitPath::LOGACTIONS_ADDED || entry->m_Action & CTGitPath::LOGACTIONS_REPLACED)
+					if (entry->m_Action & TGitPath::Actions::LOGACTIONS_ADDED || entry->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED)
 					{
 						git_index_remove_bypath(index.get(), filePathA); // ignore error
 						mgtReAddAfterCommit.AddFile(*entry);
 
-						if (entry->m_Action & CTGitPath::LOGACTIONS_REPLACED && !entry->GetGitOldPathString().empty())
+						if (entry->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED && !entry->GetGitOldPathString().empty())
 						{
 							const git_index_entry* oldIndexEntry = nullptr;
 							if ((oldIndexEntry = git_index_get_bypath(indexOld.get(), CUnicodeUtils::GetUTF8<CStringA>(entry->GetGitOldPathString()), 0)) == nullptr || git_index_add(index.get(), oldIndexEntry))
@@ -1462,7 +1462,7 @@ void CCommitDlg::PrepareIndexForCommitWithoutStagingSupport(int nListItems, bool
 							mgtReDelAfterCommit.AddFile(entry->GetGitOldPathString().c_str());
 						}
 					}
-					else if (!(entry->m_Action & CTGitPath::LOGACTIONS_UNVER))
+					else if (!(entry->m_Action & TGitPath::Actions::LOGACTIONS_UNVER))
 					{
 						const git_index_entry* oldIndexEntry = nullptr;
 						if ((oldIndexEntry = git_index_get_bypath(indexOld.get(), filePathA, 0)) == nullptr || git_index_add(index.get(), oldIndexEntry))
@@ -1471,7 +1471,7 @@ void CCommitDlg::PrepareIndexForCommitWithoutStagingSupport(int nListItems, bool
 							CMessageBox::Show(GetSafeHwnd(), TGitH::GetLibGit2LastErr(std::format(L"Could not reset \"{}\" to old index entry.", entry->GetGitPathString()).c_str()), L"TortoiseGit", MB_OK | MB_ICONERROR);
 							break;
 						}
-						if (entry->m_Action & CTGitPath::LOGACTIONS_DELETED && !(entry->m_Action & CTGitPath::LOGACTIONS_MISSING))
+						if (entry->m_Action & TGitPath::Actions::LOGACTIONS_DELETED && !(entry->m_Action & TGitPath::Actions::LOGACTIONS_MISSING))
 							mgtReDelAfterCommit.AddFile(entry->GetGitPathString().c_str());
 					}
 				}
@@ -1509,35 +1509,35 @@ void CCommitDlg::PrepareIndexForCommitWithoutStagingSupport(int nListItems, bool
 
 			if (entry->m_Checked && !m_bCommitMessageOnly)
 			{
-				if ((entry->m_Action & CTGitPath::LOGACTIONS_UNVER) || (entry->IsDirectory() && !(entry->m_Action & CTGitPath::LOGACTIONS_DELETED)))
+				if ((entry->m_Action & TGitPath::Actions::LOGACTIONS_UNVER) || (entry->IsDirectory() && !(entry->m_Action & TGitPath::Actions::LOGACTIONS_DELETED)))
 					mgtAdd.AddFile(entry->GetGitPathString().c_str());
-				else if (entry->m_Action & CTGitPath::LOGACTIONS_DELETED)
+				else if (entry->m_Action & TGitPath::Actions::LOGACTIONS_DELETED)
 					mgtUpdateIndexForceRemove.AddFile(entry->GetGitPathString().c_str());
 				else
 					mgtUpdateIndex.AddFile(entry->GetGitPathString().c_str());
 
-				if ((entry->m_Action & CTGitPath::LOGACTIONS_REPLACED) && !entry->GetGitOldPathString().empty())
+				if ((entry->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED) && !entry->GetGitOldPathString().empty())
 					mgtRm.AddFile(entry->GetGitOldPathString().c_str());
 
 				++nchecked;
 			}
 			else
 			{
-				if (entry->m_Action & CTGitPath::LOGACTIONS_ADDED || entry->m_Action & CTGitPath::LOGACTIONS_REPLACED)
+				if (entry->m_Action & TGitPath::Actions::LOGACTIONS_ADDED || entry->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED)
 				{ //To init git repository, there are not HEAD, so we can use git reset command
 					mgtRmFCache.AddFile(entry->GetGitPathString().c_str());
 					mgtReAddAfterCommit.AddFile(*entry);
 
-					if (entry->m_Action & CTGitPath::LOGACTIONS_REPLACED && !entry->GetGitOldPathString().empty())
+					if (entry->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED && !entry->GetGitOldPathString().empty())
 					{
 						mgtReset.AddFile(entry->GetGitOldPathString().c_str());
 						mgtReDelAfterCommit.AddFile(entry->GetGitOldPathString().c_str());
 					}
 				}
-				else if (!(entry->m_Action & CTGitPath::LOGACTIONS_UNVER))
+				else if (!(entry->m_Action & TGitPath::Actions::LOGACTIONS_UNVER))
 				{
 					mgtReset.AddFile(entry->GetGitPathString().c_str());
-					if (entry->m_Action & CTGitPath::LOGACTIONS_DELETED && !(entry->m_Action & CTGitPath::LOGACTIONS_MISSING))
+					if (entry->m_Action & TGitPath::Actions::LOGACTIONS_DELETED && !(entry->m_Action & TGitPath::Actions::LOGACTIONS_MISSING))
 						mgtReDelAfterCommit.AddFile(entry->GetGitPathString().c_str());
 				}
 			}
@@ -1667,7 +1667,7 @@ UINT CCommitDlg::StatusThread()
 		else*/
 		{
 			DWORD dwCheck = m_bSelectFilesForCommit ? dwShow : 0;
-			dwCheck &=~(CTGitPath::LOGACTIONS_UNVER); //don't check unversion file default.
+			dwCheck &=~(TGitPath::Actions::LOGACTIONS_UNVER); //don't check unversion file default.
 			m_ListCtrl.Show(dwShow, dwCheck);
 		}
 
@@ -1694,7 +1694,7 @@ UINT CCommitDlg::StatusThread()
 			GetDlgItem(IDC_SHOWUNVERSIONED)->SendMessage(BM_SETCHECK, BST_CHECKED);
 			dwShow = static_cast<DWORD>(GITSLC_SHOWVERSIONEDBUTNORMALANDEXTERNALSFROMDIFFERENTREPOS | GITSLC_SHOWUNVERSIONED);
 			m_ListCtrl.UpdateFileList(CGitStatusListCtrl::FILELIST_UNVER);
-			m_ListCtrl.Show(dwShow,dwShow&(~CTGitPath::LOGACTIONS_UNVER));
+			m_ListCtrl.Show(dwShow,dwShow&(~TGitPath::Actions::LOGACTIONS_UNVER));
 		}
 	}
 
@@ -1985,7 +1985,7 @@ void CCommitDlg::OnBnClickedShowunversioned()
 				m_ListCtrl.GetStatus(&this->m_pathList,false,false,true);
 		}
 		m_ListCtrl.StoreScrollPos();
-		m_ListCtrl.Show(dwShow, 0, true, dwShow & ~(CTGitPath::LOGACTIONS_UNVER), true);
+		m_ListCtrl.Show(dwShow, 0, true, dwShow & ~(TGitPath::Actions::LOGACTIONS_UNVER), true);
 		UpdateCheckLinks();
 	}
 }
@@ -2258,9 +2258,9 @@ void CCommitDlg::GetAutocompletionList(std::map<CString, int>& autolist)
 				autolist.emplace(sPartPath.Mid(lastPos, dotPos - lastPos), AUTOCOMPLETE_FILENAME);
 		}
 
-		if (action == CTGitPath::LOGACTIONS_UNVER && !CRegDWORD(L"Software\\TortoiseGit\\AutocompleteParseUnversioned", FALSE))
+		if (action == TGitPath::Actions::LOGACTIONS_UNVER && !CRegDWORD(L"Software\\TortoiseGit\\AutocompleteParseUnversioned", FALSE))
 			continue;
-		if (action == CTGitPath::LOGACTIONS_IGNORE)
+		if (action == TGitPath::Actions::LOGACTIONS_IGNORE)
 			continue;
 
 		sExt.MakeLower();
@@ -2463,8 +2463,8 @@ bool CCommitDlg::HandleMenuItemClick(int cmd, CSciEdit * pSciEdit)
 			if (entry&&entry->m_Checked)
 			{
 				CString status = entry->GetActionName().c_str();
-				if(entry->m_Action & CTGitPath::LOGACTIONS_UNVER)
-					status = CTGitPath::GetActionName(CTGitPath::LOGACTIONS_ADDED).c_str();
+				if(entry->m_Action & TGitPath::Actions::LOGACTIONS_UNVER)
+					status = CTGitPath::GetActionName(TGitPath::Actions::LOGACTIONS_ADDED).c_str();
 
 				//git_wc_status_kind status = entry->status;
 				// WORD langID = CRegStdDWORD(L"Software\\TortoiseGit\\LanguageID", GetUserDefaultLangID());
@@ -2670,14 +2670,14 @@ void CCommitDlg::FillPatchView(bool onlySetTimer)
 		{
 			const int nSelect = m_ListCtrl.GetNextSelectedItem(pos);
 			auto p = m_ListCtrl.GetListEntry(nSelect);
-			if(p && !(p->m_Action&CTGitPath::LOGACTIONS_UNVER) )
+			if(p && !(p->m_Action&TGitPath::Actions::LOGACTIONS_UNVER) )
 			{
 				std::vector<std::wstring> cmd{ L"git.exe", L"diff" };
 				if (m_bStagingSupport)
 				{
 					// This will only work if called after ShowPartialStagingTextAndUpdateDisplayStatus (or Unstaging)
 
-					if (!(p->m_Action & CTGitPath::LOGACTIONS_ADDED) && !(p->m_Action & CTGitPath::LOGACTIONS_DELETED) && !(p->m_Action & CTGitPath::LOGACTIONS_MISSING) && !(p->m_Action & CTGitPath::LOGACTIONS_UNMERGED) && !(p->IsDirectory()))
+					if (!(p->m_Action & TGitPath::Actions::LOGACTIONS_ADDED) && !(p->m_Action & TGitPath::Actions::LOGACTIONS_DELETED) && !(p->m_Action & TGitPath::Actions::LOGACTIONS_MISSING) && !(p->m_Action & TGitPath::Actions::LOGACTIONS_UNMERGED) && !(p->IsDirectory()))
 					{
 						if (!(m_stagingDisplayState & SHOW_STAGING))        // link does not currently display show staging, then it's "hide staging", meaning the staging window is open
 							m_patchViewdlg.EnableStaging(EnableStagingTypes::Staging);
@@ -3048,7 +3048,7 @@ void CCommitDlg::OnBnClickedWholeProject()
 			dwShow &= ~GITSLC_SHOWUNVERSIONED;
 
 		m_ListCtrl.StoreScrollPos();
-		m_ListCtrl.Show(dwShow, dwShow & ~(CTGitPath::LOGACTIONS_UNVER), true);
+		m_ListCtrl.Show(dwShow, dwShow & ~(TGitPath::Actions::LOGACTIONS_UNVER), true);
 		UpdateCheckLinks();
 	}
 

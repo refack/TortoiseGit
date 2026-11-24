@@ -470,12 +470,12 @@ void CPatchViewDlg::StageOrUnstageSelectedLinesOrHunks(const StagingType staging
 	if (strcmp(wholePatchBuf.get(), strPatch.c_str()) == 0)
 	{
 		if (stagingType == StagingType::StageLines || stagingType == StagingType::StageHunks)
-			newStatus = CTGitPath::StagingStatus::TotallyStaged;
+			newStatus = TGitPath::StagingStatus::TotallyStaged;
 		else // stagingType == StagingType::UnstageLines || stagingType == StagingType::UnstageHunks
-			newStatus = CTGitPath::StagingStatus::TotallyUnstaged;
+			newStatus = TGitPath::StagingStatus::TotallyUnstaged;
 	}
 	else // if the patch to be applied is different than the whole diff, the file is still partially staged or became partially staged
-		newStatus = CTGitPath::StagingStatus::PartiallyStaged;
+		newStatus = TGitPath::StagingStatus::PartiallyStaged;
 
 	const CString tempPatch = StagingOperations::WritePatchBufferToTemporaryFile(strPatch);
 	if (tempPatch.IsEmpty())

@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2015-2023, 2025-2026 - TortoiseGit
 // Copyright (C) 2003-2008 - TortoiseSVN
@@ -805,12 +805,12 @@ TEST(CTGitPath, ParserFromLsFileSimple_Deleted)
 	std::string byteArray;
 	CTGitPathList testList;
 	byteArray.append(git_ls_file_d_z_output, sizeof(git_ls_file_d_z_output));
-	EXPECT_EQ(0, testList.ParserFromLsFileSimple(byteArray, CTGitPath::LOGACTIONS_DELETED | CTGitPath::LOGACTIONS_MISSING));
+	EXPECT_EQ(0, testList.ParserFromLsFileSimple(byteArray, TGitPath::Actions::LOGACTIONS_DELETED | TGitPath::Actions::LOGACTIONS_MISSING));
 	ASSERT_EQ(2, testList.GetCount());
 	EXPECT_STREQ(L"build.txt", testList[0].GetGitPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED | CTGitPath::LOGACTIONS_MISSING, testList[0].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED | TGitPath::Actions::LOGACTIONS_MISSING, testList[0].m_Action);
 	EXPECT_STREQ(L"zzz-added-only-in-index-missing-on-fs.txt", testList[1].GetGitPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED | CTGitPath::LOGACTIONS_MISSING, testList[1].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED | TGitPath::Actions::LOGACTIONS_MISSING, testList[1].m_Action);
 }
 
 TEST(CTGitPath, ParserFromLsFileSimple_Unversioned)
@@ -849,91 +849,91 @@ TEST(CTGitPath, ParserFromLog_DiffIndex_Raw_M_C_z)
 	int i = 0;
 	EXPECT_STREQ(L"README.md", testList [i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"appveyor.yml", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"build.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/apr-util", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/hunspell", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/json", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_ADDED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_ADDED, testList[i].m_Action);
 	EXPECT_STREQ(L"", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/libgit2", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/spell", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"release-renamed.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"release.txt", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_REPLACED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_REPLACED, testList[i].m_Action);
 	EXPECT_STREQ(L"", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"signedness.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_ADDED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_ADDED, testList[i].m_Action);
 	EXPECT_STREQ(L"", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"src/Debug-Hints.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"src/gpl.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"test/UnitTests/TGitPathTest.cpp", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
@@ -952,91 +952,91 @@ TEST(CTGitPath, ParserFromLog_DiffIndex_Raw_M_C_Numstat_z)
 	int i = 0;
 	EXPECT_STREQ(L"README.md", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"3", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"45", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"appveyor.yml", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"79", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"build.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"77", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/apr-util", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/hunspell", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/json", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_ADDED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_ADDED, testList[i].m_Action);
 	EXPECT_STREQ(L"1", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/libgit2", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"1", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/spell", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"release-renamed.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"release.txt", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_REPLACED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_REPLACED, testList[i].m_Action);
 	EXPECT_STREQ(L"1", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"signedness.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_ADDED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_ADDED, testList[i].m_Action);
 	EXPECT_STREQ(L"1176", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"src/Debug-Hints.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"109", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"src/gpl.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"340", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"test/UnitTests/TGitPathTest.cpp", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"162", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"2", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
@@ -1055,61 +1055,61 @@ TEST(CTGitPath, ParserFromLog_DiffIndex_Raw_Cached_M_C_Numstat_z)
 	int i = 0;
 	EXPECT_STREQ(L"README.md", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"6", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"30", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"appveyor.yml", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"79", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/hunspell", testList[i].GetGitPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/json", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_ADDED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_ADDED, testList[i].m_Action);
 	EXPECT_STREQ(L"1", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"release-renamed.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"release.txt", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_REPLACED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_REPLACED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"signedness.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_ADDED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_ADDED, testList[i].m_Action);
 	EXPECT_STREQ(L"1176", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"src/Debug-Hints.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"109", testList[i].m_StatDel.c_str());
 	++i;
 	EXPECT_STREQ(L"src/gpl.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"340", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"zzz-added-only-in-index-missing-on-fs.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_ADDED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_ADDED, testList[i].m_Action);
 	EXPECT_STREQ(L"1", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
@@ -1128,98 +1128,98 @@ TEST(CTGitPath, ParserFromLog_DiffIndex_Raw_Cached_M_C_Numstat_z_AND_DiffIndex_R
 	int i = 0;
 	EXPECT_STREQ(L"README.md", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"3", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"45", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"appveyor.yml", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"79", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/hunspell", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/json", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_ADDED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_ADDED, testList[i].m_Action);
 	EXPECT_STREQ(L"1", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"release-renamed.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"release.txt", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_REPLACED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_REPLACED, testList[i].m_Action);
 	EXPECT_STREQ(L"1", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"signedness.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_ADDED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_ADDED, testList[i].m_Action);
 	EXPECT_STREQ(L"1176", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"src/Debug-Hints.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"109", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"src/gpl.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"340", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"zzz-added-only-in-index-missing-on-fs.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_ADDED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_ADDED, testList[i].m_Action);
 	EXPECT_STREQ(L"1", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"build.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"77", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/apr-util", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/libgit2", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"1", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/spell", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"test/UnitTests/TGitPathTest.cpp", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"162", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"2", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
@@ -1238,56 +1238,56 @@ TEST(CTGitPath, ParserFromLog_DiffFiles_raw_C_M_numstat_z)
 	int i = 0;
 	EXPECT_STREQ(L"README.md", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"1", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"19", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"build.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"77", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/apr-util", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/libgit2", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"1", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/spell", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"release-renamed.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str()); // no rename detected here
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"1", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"test/UnitTests/TGitPathTest.cpp", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"162", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"2", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"zzz-added-only-in-index-missing-on-fs.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
@@ -1306,91 +1306,91 @@ TEST(CTGitPath, ParserFromLog_Diff_r_raw_C_M_numstat_z_HEAD)
 	int i = 0;
 	EXPECT_STREQ(L"README.md", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"3", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"45", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"appveyor.yml", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"79", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"build.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"77", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/apr-util", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/hunspell", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/json", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_ADDED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_ADDED, testList[i].m_Action);
 	EXPECT_STREQ(L"1", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/libgit2", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"1", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"ext/spell", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[i].m_StatDel.c_str());
 	EXPECT_TRUE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"release-renamed.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"release.txt", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_REPLACED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_REPLACED, testList[i].m_Action);
 	EXPECT_STREQ(L"1", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"signedness.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_ADDED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_ADDED, testList[i].m_Action);
 	EXPECT_STREQ(L"1176", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"src/Debug-Hints.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"109", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"src/gpl.txt", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[i].m_Action);
 	EXPECT_STREQ(L"0", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"340", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
 	++i;
 	EXPECT_STREQ(L"test/UnitTests/TGitPathTest.cpp", testList[i].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[i].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[i].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[i].m_Action);
 	EXPECT_STREQ(L"162", testList[i].m_StatAdd.c_str());
 	EXPECT_STREQ(L"2", testList[i].m_StatDel.c_str());
 	EXPECT_FALSE(testList[i].IsDirectory());
@@ -1427,13 +1427,13 @@ TEST(CTGitPath, ParserFromLog_DiffIndex_Raw_Cached_M_C_Numstat_z_UTF8)
 	EXPECT_EQ(0, testList.ParserFromLog(byteArray));
 	ASSERT_EQ(2, testList.GetCount());
 	EXPECT_STREQ(L"büil\u570B\u7ACB1d\u043A.txt", testList[0].GetGitPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_REPLACED, testList[0].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_REPLACED, testList[0].m_Action);
 	EXPECT_STREQ(L"0", testList[0].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[0].m_StatDel.c_str());
 	EXPECT_FALSE(testList[0].IsDirectory());
 	EXPECT_STREQ(L"build.txt", testList[0].GetGitOldPathString().c_str());
 	EXPECT_STREQ(L"Ümlautfile.txt", testList[1].GetGitPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_ADDED, testList[1].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_ADDED, testList[1].m_Action);
 	EXPECT_STREQ(L"1", testList[1].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[1].m_StatDel.c_str());
 	EXPECT_FALSE(testList[1].IsDirectory());
@@ -1450,49 +1450,49 @@ TEST(CTGitPath, ParserFromLog_DiffTree)
 	ASSERT_EQ(9, testList.GetCount());
 	EXPECT_STREQ(L"src/Git/Git.cpp", testList[0].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[0].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[0].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[0].m_Action);
 	EXPECT_STREQ(L"1", testList[0].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[0].m_StatDel.c_str());
 	EXPECT_FALSE(testList[0].IsDirectory());
 	EXPECT_STREQ(L"src/Git/Git.h", testList[1].GetGitPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[1].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[1].m_Action);
 	EXPECT_STREQ(L"3", testList[1].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[1].m_StatDel.c_str());
 	EXPECT_FALSE(testList[1].IsDirectory());
 	EXPECT_STREQ(L"src/Git/Git.vcxproj", testList[2].GetGitPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[2].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[2].m_Action);
 	EXPECT_STREQ(L"0", testList[2].m_StatAdd.c_str());
 	EXPECT_STREQ(L"2", testList[2].m_StatDel.c_str());
 	EXPECT_FALSE(testList[2].IsDirectory());
 	EXPECT_STREQ(L"src/Git/Git.vcxproj.filters", testList[3].GetGitPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[3].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[3].m_Action);
 	EXPECT_STREQ(L"0", testList[3].m_StatAdd.c_str());
 	EXPECT_STREQ(L"6", testList[3].m_StatDel.c_str());
 	EXPECT_FALSE(testList[3].IsDirectory());
 	EXPECT_STREQ(L"src/Git/GitConfig.cpp", testList[4].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[4].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[4].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[4].m_Action);
 	EXPECT_STREQ(L"0", testList[4].m_StatAdd.c_str());
 	EXPECT_STREQ(L"29", testList[4].m_StatDel.c_str());
 	EXPECT_FALSE(testList[4].IsDirectory());
 	EXPECT_STREQ(L"src/Git/GitForWindows.h", testList[5].GetGitPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_REPLACED, testList[5].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_REPLACED, testList[5].m_Action);
 	EXPECT_STREQ(L"src/Git/GitConfig.h", testList[5].GetGitOldPathString().c_str());
 	EXPECT_STREQ(L"1", testList[5].m_StatAdd.c_str());
 	EXPECT_STREQ(L"11", testList[5].m_StatDel.c_str());
 	EXPECT_FALSE(testList[5].IsDirectory());
 	EXPECT_STREQ(L"src/Git/GitIndex.cpp", testList[6].GetGitPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[6].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[6].m_Action);
 	EXPECT_STREQ(L"0", testList[6].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[6].m_StatDel.c_str());
 	EXPECT_FALSE(testList[6].IsDirectory());
 	EXPECT_STREQ(L"src/TortoiseProc/Settings/SetMainPage.cpp", testList[7].GetGitPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[7].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[7].m_Action);
 	EXPECT_STREQ(L"1", testList[7].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[7].m_StatDel.c_str());
 	EXPECT_FALSE(testList[7].IsDirectory());
 	EXPECT_STREQ(L"src/TortoiseProc/TortoiseProc.cpp", testList[8].GetGitPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[8].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[8].m_Action);
 	EXPECT_STREQ(L"0", testList[8].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[8].m_StatDel.c_str());
 	EXPECT_FALSE(testList[8].IsDirectory());
@@ -1509,53 +1509,53 @@ TEST(CTGitPath, ParserFromLog_DiffTree_Submodule)
 	ASSERT_EQ(9, testList.GetCount());
 	EXPECT_STREQ(L".gitmodules", testList[0].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[0].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[0].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[0].m_Action);
 	EXPECT_STREQ(L"3", testList[0].m_StatAdd.c_str());
 	EXPECT_STREQ(L"6", testList[0].m_StatDel.c_str());
 	EXPECT_FALSE(testList[0].IsDirectory());
 	EXPECT_STREQ(L"appveyor.yml", testList[1].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[1].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[1].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[1].m_Action);
 	EXPECT_STREQ(L"1", testList[1].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[1].m_StatDel.c_str());
 	EXPECT_FALSE(testList[1].IsDirectory());
 	EXPECT_STREQ(L"ext/build/googletest.vcxproj", testList[2].GetGitPathString().c_str());
 	EXPECT_STREQ(L"ext/build/gtest.vcxproj", testList[2].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_REPLACED, testList[2].m_Action); // TODO: CTGitPath::LOGACTIONS_MODIFIED?, LOGACTIONS_MODIFIED has highter precedence in CTGitPath::GetActionName
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_REPLACED, testList[2].m_Action); // TODO: TGitPath::Actions::LOGACTIONS_MODIFIED?, LOGACTIONS_MODIFIED has highter precedence in CTGitPath::GetActionName
 	EXPECT_STREQ(L"4", testList[2].m_StatAdd.c_str());
 	EXPECT_STREQ(L"4", testList[2].m_StatDel.c_str());
 	EXPECT_FALSE(testList[2].IsDirectory());
 	EXPECT_STREQ(L"ext/build/googletest.vcxproj.filters", testList[3].GetGitPathString().c_str());
 	EXPECT_STREQ(L"ext/build/gtest.vcxproj.filters", testList[3].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_REPLACED, testList[3].m_Action); // TODO: CTGitPath::LOGACTIONS_MODIFIED?, LOGACTIONS_MODIFIED has highter precedence in CTGitPath::GetActionName
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_REPLACED, testList[3].m_Action); // TODO: TGitPath::Actions::LOGACTIONS_MODIFIED?, LOGACTIONS_MODIFIED has highter precedence in CTGitPath::GetActionName
 	EXPECT_STREQ(L"3", testList[3].m_StatAdd.c_str());
 	EXPECT_STREQ(L"3", testList[3].m_StatDel.c_str());
 	EXPECT_FALSE(testList[3].IsDirectory());
 	EXPECT_STREQ(L"ext/gmock", testList[4].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[4].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[4].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[4].m_Action);
 	EXPECT_STREQ(L"0", testList[4].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[4].m_StatDel.c_str());
 	EXPECT_TRUE(testList[4].IsDirectory());
 	EXPECT_STREQ(L"ext/googletest", testList[5].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[5].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_ADDED, testList[5].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_ADDED, testList[5].m_Action);
 	EXPECT_STREQ(L"1", testList[5].m_StatAdd.c_str());
 	EXPECT_STREQ(L"0", testList[5].m_StatDel.c_str());
 	EXPECT_TRUE(testList[5].IsDirectory());
 	EXPECT_STREQ(L"ext/gtest", testList[6].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[6].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_DELETED, testList[6].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_DELETED, testList[6].m_Action);
 	EXPECT_STREQ(L"0", testList[6].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[6].m_StatDel.c_str());
 	EXPECT_TRUE(testList[6].IsDirectory());
 	EXPECT_STREQ(L"src/TortoiseGit.sln", testList[7].GetGitPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[7].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[7].m_Action);
 	EXPECT_STREQ(L"1", testList[7].m_StatAdd.c_str());
 	EXPECT_STREQ(L"1", testList[7].m_StatDel.c_str());
 	EXPECT_FALSE(testList[7].IsDirectory());
 	EXPECT_STREQ(L"test/UnitTests/UnitTests.vcxproj", testList[8].GetGitPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[8].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[8].m_Action);
 	EXPECT_STREQ(L"2", testList[8].m_StatAdd.c_str());
 	EXPECT_STREQ(L"2", testList[8].m_StatDel.c_str());
 	EXPECT_FALSE(testList[8].IsDirectory());
@@ -1572,13 +1572,13 @@ TEST(CTGitPath, ParserFromLog_DiffTree_BinaryFiles)
 	ASSERT_EQ(2, testList.GetCount());
 	EXPECT_STREQ(L"ext/putty/pageant.exe", testList[0].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[0].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[0].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[0].m_Action);
 	EXPECT_STREQ(L"-", testList[0].m_StatAdd.c_str());
 	EXPECT_STREQ(L"-", testList[0].m_StatDel.c_str());
 	EXPECT_FALSE(testList[0].IsDirectory());
 	EXPECT_STREQ(L"ext/putty/puttygen.exe", testList[1].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[1].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_MODIFIED, testList[1].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_MODIFIED, testList[1].m_Action);
 	EXPECT_STREQ(L"-", testList[1].m_StatAdd.c_str());
 	EXPECT_STREQ(L"-", testList[1].m_StatDel.c_str());
 	EXPECT_FALSE(testList[1].IsDirectory());
@@ -2007,7 +2007,7 @@ TEST(CTGitPath, ParserFromLsFile_Merged_SingleFileConflict)
 	ASSERT_EQ(1, testList.GetCount());
 	EXPECT_STREQ(L"bla.txt", testList[0].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[0].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_UNMERGED, testList[0].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_UNMERGED, testList[0].m_Action);
 	EXPECT_FALSE(testList[0].IsDirectory());
 }
 
@@ -2021,7 +2021,7 @@ TEST(CTGitPath, ParserFromLsFile_Merged_SubmoduleConflict_Simple)
 	ASSERT_EQ(1, testList.GetCount());
 	EXPECT_STREQ(L"libgit2", testList[0].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[0].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_UNMERGED, testList[0].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_UNMERGED, testList[0].m_Action);
 	EXPECT_TRUE(testList[0].IsDirectory());
 }
 
@@ -2036,7 +2036,7 @@ TEST(CTGitPath, ParserFromLsFile_Merged_SubmoduleConflict_DeletedModified)
 	ASSERT_EQ(1, testList.GetCount());
 	EXPECT_STREQ(L"libgit2", testList[0].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[0].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_UNMERGED, testList[0].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_UNMERGED, testList[0].m_Action);
 	EXPECT_TRUE(testList[0].IsDirectory());
 }
 
@@ -2052,7 +2052,7 @@ TEST(CTGitPath, ParserFromLsFile_Merged_SubmoduleConflict_ToNormalDir)
 	ASSERT_EQ(1, testList.GetCount());
 	EXPECT_STREQ(L"libgit2", testList[0].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[0].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_UNMERGED, testList[0].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_UNMERGED, testList[0].m_Action);
 	EXPECT_TRUE(testList[0].IsDirectory());
 }
 
@@ -2068,7 +2068,7 @@ TEST(CTGitPath, ParserFromLsFile_Merged_SubmoduleConflict_FileSubmodule)
 	ASSERT_EQ(1, testList.GetCount());
 	EXPECT_STREQ(L"libgit2", testList[0].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[0].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_UNMERGED, testList[0].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_UNMERGED, testList[0].m_Action);
 	EXPECT_TRUE(testList[0].IsDirectory());
 }
 
@@ -2083,7 +2083,7 @@ TEST(CTGitPath, ParserFromLsFile_Merged_DeletedFileConflict)
 	ASSERT_EQ(1, testList.GetCount());
 	EXPECT_STREQ(L"Neues Textdokument.txt", testList[0].GetGitPathString().c_str());
 	EXPECT_STREQ(L"", testList[0].GetGitOldPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_UNMERGED, testList[0].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_UNMERGED, testList[0].m_Action);
 	EXPECT_FALSE(testList[0].IsDirectory());
 }
 
@@ -2099,9 +2099,9 @@ TEST(CTGitPath, ParserFromLsFile_Merged_MultipleFilesConflict)
 	EXPECT_STREQ(L"OSMtracker.sln", testList[0].GetGitPathString().c_str());
 	EXPECT_STREQ(L"OSMtracker/frmMain.vb", testList[1].GetGitPathString().c_str());
 	EXPECT_STREQ(L"OSMtracker/osmTileMap.vb", testList[2].GetGitPathString().c_str());
-	EXPECT_EQ(CTGitPath::LOGACTIONS_UNMERGED, testList[0].m_Action);
-	EXPECT_EQ(CTGitPath::LOGACTIONS_UNMERGED, testList[1].m_Action);
-	EXPECT_EQ(CTGitPath::LOGACTIONS_UNMERGED, testList[2].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_UNMERGED, testList[0].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_UNMERGED, testList[1].m_Action);
+	EXPECT_EQ(TGitPath::Actions::LOGACTIONS_UNMERGED, testList[2].m_Action);
 	EXPECT_FALSE(testList[0].IsDirectory());
 	EXPECT_FALSE(testList[1].IsDirectory());
 	EXPECT_FALSE(testList[2].IsDirectory());
@@ -2120,7 +2120,7 @@ TEST(CTGitPath, FillUnRev)
 	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), 0));
 	EXPECT_EQ(0, testList.GetCount());
 
-	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), CTGitPath::LOGACTIONS_IGNORE));
+	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), TGitPath::Actions::LOGACTIONS_IGNORE));
 	EXPECT_EQ(0, testList.GetCount());
 
 	CString fileOne = (tmpDir.GetTempDir() / L"one").c_str();
@@ -2130,7 +2130,7 @@ TEST(CTGitPath, FillUnRev)
 	EXPECT_EQ(1, testList.GetCount());
 	EXPECT_STREQ(L"one", testList[0].GetGitPathString().c_str());
 
-	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), CTGitPath::LOGACTIONS_IGNORE));
+	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), TGitPath::Actions::LOGACTIONS_IGNORE));
 	EXPECT_EQ(0, testList.GetCount());
 
 	CTGitPathList selectList;
@@ -2140,7 +2140,7 @@ TEST(CTGitPath, FillUnRev)
 	EXPECT_EQ(1, testList.GetCount());
 	EXPECT_STREQ(L"one", testList[0].GetGitPathString().c_str());
 
-	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), CTGitPath::LOGACTIONS_IGNORE, &selectList));
+	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), TGitPath::Actions::LOGACTIONS_IGNORE, &selectList));
 	EXPECT_EQ(0, testList.GetCount());
 
 	CString gitIgnore = (tmpDir.GetTempDir() / L".gitignore").c_str();
@@ -2151,14 +2151,14 @@ TEST(CTGitPath, FillUnRev)
 	EXPECT_STREQ(L".gitignore", testList[0].GetGitPathString().c_str());
 	EXPECT_STREQ(L"one", testList[1].GetGitPathString().c_str());
 
-	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), CTGitPath::LOGACTIONS_IGNORE));
+	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), TGitPath::Actions::LOGACTIONS_IGNORE));
 	EXPECT_EQ(0, testList.GetCount());
 
 	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), 0, &selectList));
 	EXPECT_EQ(1, testList.GetCount());
 	EXPECT_STREQ(L"one", testList[0].GetGitPathString().c_str());
 
-	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), CTGitPath::LOGACTIONS_IGNORE, &selectList));
+	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), TGitPath::Actions::LOGACTIONS_IGNORE, &selectList));
 	EXPECT_EQ(0, testList.GetCount());
 
 	EXPECT_TRUE(StringUtils::WriteStringToTextFile(gitIgnore, L"/one"));
@@ -2167,14 +2167,14 @@ TEST(CTGitPath, FillUnRev)
 	EXPECT_EQ(1, testList.GetCount());
 	EXPECT_STREQ(L".gitignore", testList[0].GetGitPathString().c_str());
 
-	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), CTGitPath::LOGACTIONS_IGNORE));
+	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), TGitPath::Actions::LOGACTIONS_IGNORE));
 	EXPECT_EQ(1, testList.GetCount());
 	EXPECT_STREQ(L"one", testList[0].GetGitPathString().c_str());
 
 	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), 0, &selectList));
 	EXPECT_EQ(0, testList.GetCount());
 
-	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), CTGitPath::LOGACTIONS_IGNORE, &selectList));
+	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), TGitPath::Actions::LOGACTIONS_IGNORE, &selectList));
 	EXPECT_EQ(1, testList.GetCount());
 	EXPECT_STREQ(L"one", testList[0].GetGitPathString().c_str());
 
@@ -2184,7 +2184,7 @@ TEST(CTGitPath, FillUnRev)
 	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), 0, &selectList));
 	EXPECT_EQ(0, testList.GetCount());
 
-	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), CTGitPath::LOGACTIONS_IGNORE, &selectList));
+	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), TGitPath::Actions::LOGACTIONS_IGNORE, &selectList));
 	EXPECT_EQ(0, testList.GetCount());
 
 	fileOne = (tmpDir.GetTempDir() / L"subdir\\one").c_str();
@@ -2195,7 +2195,7 @@ TEST(CTGitPath, FillUnRev)
 	EXPECT_STREQ(L".gitignore", testList[0].GetGitPathString().c_str());
 	EXPECT_STREQ(L"subdir/one", testList[1].GetGitPathString().c_str());
 
-	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), CTGitPath::LOGACTIONS_IGNORE));
+	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), TGitPath::Actions::LOGACTIONS_IGNORE));
 	EXPECT_EQ(1, testList.GetCount());
 	EXPECT_STREQ(L"one", testList[0].GetGitPathString().c_str());
 
@@ -2203,7 +2203,7 @@ TEST(CTGitPath, FillUnRev)
 	EXPECT_EQ(1, testList.GetCount());
 	EXPECT_STREQ(L"subdir/one", testList[0].GetGitPathString().c_str());
 
-	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), CTGitPath::LOGACTIONS_IGNORE, &selectList));
+	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), TGitPath::Actions::LOGACTIONS_IGNORE, &selectList));
 	EXPECT_EQ(0, testList.GetCount());
 
 	EXPECT_TRUE(StringUtils::WriteStringToTextFile(gitIgnore, L"one"));
@@ -2212,11 +2212,11 @@ TEST(CTGitPath, FillUnRev)
 	EXPECT_EQ(1, testList.GetCount());
 	EXPECT_STREQ(L".gitignore", testList[0].GetGitPathString().c_str());
 
-	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), CTGitPath::LOGACTIONS_IGNORE));
+	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), TGitPath::Actions::LOGACTIONS_IGNORE));
 	EXPECT_STREQ(L"one", testList[0].GetGitPathString().c_str());
 	EXPECT_STREQ(L"subdir/one", testList[1].GetGitPathString().c_str());
 
-	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), CTGitPath::LOGACTIONS_IGNORE, &selectList));
+	EXPECT_EQ(0, testList.FillUnRev(GitRunnerFor(g_Git), TGitPath::Actions::LOGACTIONS_IGNORE, &selectList));
 	EXPECT_EQ(1, testList.GetCount());
 	EXPECT_STREQ(L"subdir/one", testList[0].GetGitPathString().c_str());
 }
@@ -2619,19 +2619,19 @@ TEST(CTGitPath, GetActionNameDoesNotDereferenceAResourceId)
 {
 	constexpr unsigned int actions[] = {
 		0,
-		CTGitPath::LOGACTIONS_UNMERGED,
-		CTGitPath::LOGACTIONS_ADDED,
-		CTGitPath::LOGACTIONS_MISSING,
-		CTGitPath::LOGACTIONS_DELETED,
-		CTGitPath::LOGACTIONS_MERGED,
-		CTGitPath::LOGACTIONS_MODIFIED,
-		CTGitPath::LOGACTIONS_REPLACED,
-		CTGitPath::LOGACTIONS_COPY,
-		CTGitPath::LOGACTIONS_ASSUMEVALID,
-		CTGitPath::LOGACTIONS_SKIPWORKTREE,
-		CTGitPath::LOGACTIONS_IGNORE,
-		CTGitPath::LOGACTIONS_UNVER,
-		CTGitPath::LOGACTIONS_ADDED | CTGitPath::LOGACTIONS_MODIFIED,
+		TGitPath::Actions::LOGACTIONS_UNMERGED,
+		TGitPath::Actions::LOGACTIONS_ADDED,
+		TGitPath::Actions::LOGACTIONS_MISSING,
+		TGitPath::Actions::LOGACTIONS_DELETED,
+		TGitPath::Actions::LOGACTIONS_MERGED,
+		TGitPath::Actions::LOGACTIONS_MODIFIED,
+		TGitPath::Actions::LOGACTIONS_REPLACED,
+		TGitPath::Actions::LOGACTIONS_COPY,
+		TGitPath::Actions::LOGACTIONS_ASSUMEVALID,
+		TGitPath::Actions::LOGACTIONS_SKIPWORKTREE,
+		TGitPath::Actions::LOGACTIONS_IGNORE,
+		TGitPath::Actions::LOGACTIONS_UNVER,
+		TGitPath::Actions::LOGACTIONS_ADDED | TGitPath::Actions::LOGACTIONS_MODIFIED,
 	};
 	for (const unsigned int action : actions)
 	{
@@ -2651,7 +2651,7 @@ TEST(CTGitPath, GetActionNameDoesNotDereferenceAResourceId)
 
 	// The instance overload takes the same path via m_Action.
 	CTGitPath path;
-	path.m_Action = CTGitPath::LOGACTIONS_ADDED;
+	path.m_Action = TGitPath::Actions::LOGACTIONS_ADDED;
 	EXPECT_LT(path.GetActionName().size(), static_cast<size_t>(4096));
 }
 

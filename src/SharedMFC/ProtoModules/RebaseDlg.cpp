@@ -1107,7 +1107,7 @@ int CRebaseDlg::VerifyNoConflict()
 		for (int i = 0; i < nListItems; ++i)
 		{
 			auto entry = m_FileListCtrl.GetListEntry(i);
-			if (entry->m_Action & CTGitPath::LOGACTIONS_UNMERGED)
+			if (entry->m_Action & TGitPath::Actions::LOGACTIONS_UNMERGED)
 			{
 				m_FileListCtrl.EnsureVisible(i, FALSE);
 				m_FileListCtrl.SetItemState(i, LVIS_SELECTED, LVIS_SELECTED);
@@ -1366,33 +1366,33 @@ void CRebaseDlg::OnBnClickedContinue()
 			auto entry = m_FileListCtrl.GetListEntry(i);
 			if (entry->m_Checked)
 			{
-				if ((entry->m_Action & CTGitPath::LOGACTIONS_UNVER) || (entry->IsDirectory() && !(entry->m_Action & CTGitPath::LOGACTIONS_DELETED)))
+				if ((entry->m_Action & TGitPath::Actions::LOGACTIONS_UNVER) || (entry->IsDirectory() && !(entry->m_Action & TGitPath::Actions::LOGACTIONS_DELETED)))
 					mgtAdd.AddFile(entry->GetGitPathString().c_str());
-				else if (entry->m_Action & CTGitPath::LOGACTIONS_DELETED)
+				else if (entry->m_Action & TGitPath::Actions::LOGACTIONS_DELETED)
 					mgtUpdateIndexForceRemove.AddFile(entry->GetGitPathString().c_str());
 				else
 					mgtUpdateIndex.AddFile(entry->GetGitPathString().c_str());
 
-				if ((entry->m_Action & CTGitPath::LOGACTIONS_REPLACED) && !entry->GetGitOldPathString().empty())
+				if ((entry->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED) && !entry->GetGitOldPathString().empty())
 					mgtRm.AddFile(entry->GetGitOldPathString().c_str());
 			}
 			else
 			{
-				if (entry->m_Action & CTGitPath::LOGACTIONS_ADDED || entry->m_Action & CTGitPath::LOGACTIONS_REPLACED)
+				if (entry->m_Action & TGitPath::Actions::LOGACTIONS_ADDED || entry->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED)
 				{
 					mgtRmFCache.AddFile(entry->GetGitPathString().c_str());
 					mgtReAddAfterCommit.AddFile(*entry);
 
-					if (entry->m_Action & CTGitPath::LOGACTIONS_REPLACED && !entry->GetGitOldPathString().empty())
+					if (entry->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED && !entry->GetGitOldPathString().empty())
 					{
 						mgtReset.AddFile(entry->GetGitOldPathString().c_str());
 						mgtReDelAfterCommit.AddFile(entry->GetGitOldPathString().c_str());
 					}
 				}
-				else if(!(entry->m_Action & CTGitPath::LOGACTIONS_UNVER))
+				else if(!(entry->m_Action & TGitPath::Actions::LOGACTIONS_UNVER))
 				{
 					mgtReset.AddFile(entry->GetGitPathString().c_str());
-					if (entry->m_Action & CTGitPath::LOGACTIONS_DELETED && !(entry->m_Action & CTGitPath::LOGACTIONS_MISSING))
+					if (entry->m_Action & TGitPath::Actions::LOGACTIONS_DELETED && !(entry->m_Action & TGitPath::Actions::LOGACTIONS_MISSING))
 						mgtReDelAfterCommit.AddFile(entry->GetGitPathString().c_str());
 				}
 			}
@@ -2459,7 +2459,7 @@ void CRebaseDlg::ListConflictFile(bool noStoreScrollPosition)
 	}
 
 	this->m_FileListCtrl.GetStatus(nullptr, true);
-	m_FileListCtrl.Show(CTGitPath::LOGACTIONS_UNMERGED | CTGitPath::LOGACTIONS_MODIFIED | CTGitPath::LOGACTIONS_ADDED | CTGitPath::LOGACTIONS_DELETED | CTGitPath::LOGACTIONS_REPLACED, CTGitPath::LOGACTIONS_UNMERGED);
+	m_FileListCtrl.Show(TGitPath::Actions::LOGACTIONS_UNMERGED | TGitPath::Actions::LOGACTIONS_MODIFIED | TGitPath::Actions::LOGACTIONS_ADDED | TGitPath::Actions::LOGACTIONS_DELETED | TGitPath::Actions::LOGACTIONS_REPLACED, TGitPath::Actions::LOGACTIONS_UNMERGED);
 
 	m_FileListCtrl.Check(GITSLC_SHOWFILES);
 	bool hasSubmoduleChange = false;

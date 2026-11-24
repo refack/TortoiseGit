@@ -77,16 +77,16 @@ static_assert(eCol_LFSLock + 1 == GITSLC_NUMCOLUMNS && eCol_LFSLock < 32);
 //constexprt auto SVNSLC_COLCOPYFROM = 0x000020000;
 
 export {
-constexpr auto GITSLC_SHOWUNVERSIONED = CTGitPath::LOGACTIONS_UNVER;
+constexpr auto GITSLC_SHOWUNVERSIONED = TGitPath::Actions::LOGACTIONS_UNVER;
 constexpr auto GITSLC_SHOWNORMAL = 0x00000000;
-constexpr auto GITSLC_SHOWMODIFIED = (CTGitPath::LOGACTIONS_MODIFIED);
-constexpr auto GITSLC_SHOWADDED	= (CTGitPath::LOGACTIONS_ADDED|CTGitPath::LOGACTIONS_COPY);
-constexpr auto GITSLC_SHOWREMOVED = CTGitPath::LOGACTIONS_DELETED;
-constexpr auto GITSLC_SHOWCONFLICTED = CTGitPath::LOGACTIONS_UNMERGED;
+constexpr auto GITSLC_SHOWMODIFIED = (TGitPath::Actions::LOGACTIONS_MODIFIED);
+constexpr auto GITSLC_SHOWADDED	= (TGitPath::Actions::LOGACTIONS_ADDED|TGitPath::Actions::LOGACTIONS_COPY);
+constexpr auto GITSLC_SHOWREMOVED = TGitPath::Actions::LOGACTIONS_DELETED;
+constexpr auto GITSLC_SHOWCONFLICTED = TGitPath::Actions::LOGACTIONS_UNMERGED;
 constexpr auto GITSLC_SHOWMISSING = 0x00000000;
-constexpr auto GITSLC_SHOWREPLACED = CTGitPath::LOGACTIONS_REPLACED;
-constexpr auto GITSLC_SHOWMERGED = CTGitPath::LOGACTIONS_MERGED;
-constexpr auto GITSLC_SHOWIGNORED = CTGitPath::LOGACTIONS_IGNORE;
+constexpr auto GITSLC_SHOWREPLACED = TGitPath::Actions::LOGACTIONS_REPLACED;
+constexpr auto GITSLC_SHOWMERGED = TGitPath::Actions::LOGACTIONS_MERGED;
+constexpr auto GITSLC_SHOWIGNORED = TGitPath::Actions::LOGACTIONS_IGNORE;
 constexpr auto GITSLC_SHOWOBSTRUCTED = 0x00000000;
 constexpr auto GITSLC_SHOWEXTERNAL = 0x00000000;
 constexpr auto GITSLC_SHOWINCOMPLETE = 0x00000000;
@@ -97,8 +97,8 @@ constexpr auto GITSLC_SHOWDIRECTFOLDER = 0x00000000;
 constexpr auto GITSLC_SHOWEXTERNALFROMDIFFERENTREPO = 0x00000000;
 constexpr auto GITSLC_SHOWSWITCHED = 0x00000000;
 constexpr auto GITSLC_SHOWINCHANGELIST = 0x00000000;
-constexpr auto GITSLC_SHOWASSUMEVALID = CTGitPath::LOGACTIONS_ASSUMEVALID;
-constexpr auto GITSLC_SHOWSKIPWORKTREE = CTGitPath::LOGACTIONS_SKIPWORKTREE;
+constexpr auto GITSLC_SHOWASSUMEVALID = TGitPath::Actions::LOGACTIONS_ASSUMEVALID;
+constexpr auto GITSLC_SHOWSKIPWORKTREE = TGitPath::Actions::LOGACTIONS_SKIPWORKTREE;
 constexpr auto GITSLC_SHOWLFSLOCKS = 0x00200000;
 
 constexpr auto GITSLC_SHOWDIRECTS	=	(GITSLC_SHOWDIRECTFILES | GITSLC_SHOWDIRECTFOLDER);
@@ -1629,7 +1629,7 @@ void CGitStatusListCtrl::Show(unsigned int dwShow,
 			CString path = entry->GetGitPathString().c_str();
 			if (m_bThreeStateCheckboxes) {
 				const auto stagingStatus = entry->m_stagingStatus;
-				if (stagingStatus == CTGitPath::StagingStatus::TotallyStaged || stagingStatus == CTGitPath::StagingStatus::PartiallyStaged)
+				if (stagingStatus == TGitPath::StagingStatus::TotallyStaged || stagingStatus == TGitPath::StagingStatus::PartiallyStaged)
 					entry->m_Checked = true;
 				else
 					entry->m_Checked = false;
@@ -1638,7 +1638,7 @@ void CGitStatusListCtrl::Show(unsigned int dwShow,
 			}else if (!UseStoredCheckStatus) {
 				const bool autoSelectSubmodules = !(entry->IsDirectory() && m_bDoNotAutoselectSubmodules);
 				if (((entry->m_Action & dwCheck) &&
-					!(m_bNoAutoselectMissing && entry->m_Action & CTGitPath::LOGACTIONS_MISSING) ||
+					!(m_bNoAutoselectMissing && entry->m_Action & TGitPath::Actions::LOGACTIONS_MISSING) ||
 					dwShow & GITSLC_SHOWDIRECTFILES && m_setDirectFiles.find(path) != m_setDirectFiles.end()
 				) && autoSelectSubmodules) {
 					auto it = m_pathToChangelist.find(path);
@@ -1759,13 +1759,13 @@ void CGitStatusListCtrl::GitUnstageEntry(CTGitPath* entry) {
 	CString out;
 	std::vector<std::wstring> cmd1, cmd2;
 	// git restore --staged would avoid the whole mess below but requires at least git version 2.23
-	if (entry->m_Action & CTGitPath::Actions::LOGACTIONS_ADDED)
+	if (entry->m_Action & TGitPath::Actions::LOGACTIONS_ADDED)
 		cmd1 = { L"git.exe", L"rm", L"-f", L"--cached", L"--", entry->GetGitPathString() };
-	else if (entry->m_Action & CTGitPath::Actions::LOGACTIONS_DELETED)
+	else if (entry->m_Action & TGitPath::Actions::LOGACTIONS_DELETED)
 		cmd1 = { L"git.exe", L"reset", L"--", entry->GetGitPathString() };
-	else if (entry->m_Action & CTGitPath::Actions::LOGACTIONS_MODIFIED)
+	else if (entry->m_Action & TGitPath::Actions::LOGACTIONS_MODIFIED)
 		cmd1 = { L"git.exe", L"reset", L"--", entry->GetGitPathString() };
-	else if (entry->m_Action & CTGitPath::Actions::LOGACTIONS_REPLACED) {
+	else if (entry->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED) {
 		cmd1 = { L"git.exe", L"rm", L"-f", L"--cached", L"--", entry->GetGitPathString() };
 		cmd2 = { L"git.exe", L"reset", L"--", entry->GetGitOldPathString() };
 	} else
@@ -1791,11 +1791,11 @@ void CGitStatusListCtrl::UpdateSelectedFileStagingStatus(CTGitPath::StagingStatu
 		p->m_stagingStatus = newStatus;
 		{
 			ScopedInDecrement blocker(m_nBlockItemChangeHandler);
-			if (newStatus == CTGitPath::StagingStatus::PartiallyStaged)
+			if (newStatus == TGitPath::StagingStatus::PartiallyStaged)
 				ListView_SetItemState(m_hWnd, nSelect, INDEXTOSTATEIMAGEMASK(3), LVIS_STATEIMAGEMASK) else if (newStatus ==
-				CTGitPath::StagingStatus::TotallyStaged)
+				TGitPath::StagingStatus::TotallyStaged)
 				SetCheck(nSelect, true);
-			else if (newStatus == CTGitPath::StagingStatus::TotallyUnstaged)
+			else if (newStatus == TGitPath::StagingStatus::TotallyUnstaged)
 				SetCheck(nSelect, false);
 		}
 
@@ -1828,7 +1828,7 @@ CString CGitStatusListCtrl::GetCellText(int listIndex, int column) {
 	switch (column) {
 	case eCol_Name: // relative path
 		// similar code in FileDiffDlg.cpp::GetFilename
-		if (!(entry->m_Action & (CTGitPath::LOGACTIONS_REPLACED | CTGitPath::LOGACTIONS_COPY) && !entry->GetGitOldPathString().empty()))
+		if (!(entry->m_Action & (TGitPath::Actions::LOGACTIONS_REPLACED | TGitPath::Actions::LOGACTIONS_COPY) && !entry->GetGitOldPathString().empty()))
 			return entry->GetGitPathString().c_str();
 
 		if (!abbreviateRenamings) {
@@ -1857,7 +1857,7 @@ CString CGitStatusListCtrl::GetCellText(int listIndex, int column) {
 		return entry->m_StatDel.c_str();
 
 	case eCol_LastModificationDate: // GITSLC_COLMODIFICATIONDATE
-		if (!(entry->m_Action & CTGitPath::LOGACTIONS_DELETED) && m_ColumnManager.IsRelevant(GetColumnIndex(GITSLC_COLMODIFICATIONDATE))) {
+		if (!(entry->m_Action & TGitPath::Actions::LOGACTIONS_DELETED) && m_ColumnManager.IsRelevant(GetColumnIndex(GITSLC_COLMODIFICATIONDATE))) {
 			const __int64 filetime = entry->GetLastWriteTime();
 			if (filetime)
 				return CLoglistUtils::FormatDateAndTime(CTime(TGitH::filetime_to_time_t(filetime)), DATE_SHORTDATE, true, relativeTimes);
@@ -1918,26 +1918,26 @@ void CGitStatusListCtrl::AddEntry(size_t arStatusArrayIndex, CTGitPath* GitPath,
 		m_nShownFiles++;
 	}
 	switch (GitPath->m_Action) {
-	case CTGitPath::LOGACTIONS_ADDED:
-	case CTGitPath::LOGACTIONS_COPY:
+	case TGitPath::Actions::LOGACTIONS_ADDED:
+	case TGitPath::Actions::LOGACTIONS_COPY:
 		m_nShownAdded++;
 		break;
-	case CTGitPath::LOGACTIONS_DELETED:
-	case CTGitPath::LOGACTIONS_MISSING:
-	case CTGitPath::LOGACTIONS_DELETED | CTGitPath::LOGACTIONS_MISSING:
+	case TGitPath::Actions::LOGACTIONS_DELETED:
+	case TGitPath::Actions::LOGACTIONS_MISSING:
+	case TGitPath::Actions::LOGACTIONS_DELETED | TGitPath::Actions::LOGACTIONS_MISSING:
 		m_nShownDeleted++;
 		break;
-	case CTGitPath::LOGACTIONS_REPLACED:
-	case CTGitPath::LOGACTIONS_MODIFIED:
-	case CTGitPath::LOGACTIONS_MERGED:
+	case TGitPath::Actions::LOGACTIONS_REPLACED:
+	case TGitPath::Actions::LOGACTIONS_MODIFIED:
+	case TGitPath::Actions::LOGACTIONS_MERGED:
 		m_nShownModified++;
 		break;
-	case CTGitPath::LOGACTIONS_UNMERGED:
-	case CTGitPath::LOGACTIONS_UNMERGED | CTGitPath::LOGACTIONS_ADDED:
-	case CTGitPath::LOGACTIONS_UNMERGED | CTGitPath::LOGACTIONS_MODIFIED:
+	case TGitPath::Actions::LOGACTIONS_UNMERGED:
+	case TGitPath::Actions::LOGACTIONS_UNMERGED | TGitPath::Actions::LOGACTIONS_ADDED:
+	case TGitPath::Actions::LOGACTIONS_UNMERGED | TGitPath::Actions::LOGACTIONS_MODIFIED:
 		m_nShownConflicted++;
 		break;
-	case CTGitPath::LOGACTIONS_UNVER:
+	case TGitPath::Actions::LOGACTIONS_UNVER:
 		m_nShownUnversioned++;
 		break;
 	default:
@@ -1960,11 +1960,11 @@ void CGitStatusListCtrl::AddEntry(size_t arStatusArrayIndex, CTGitPath* GitPath,
 
 	if (m_bThreeStateCheckboxes) // if three-state, display the staging status in the checkboxes
 	{
-		if (GitPath->m_stagingStatus == CTGitPath::StagingStatus::PartiallyStaged)
+		if (GitPath->m_stagingStatus == TGitPath::StagingStatus::PartiallyStaged)
 			ListView_SetItemState(m_hWnd, listIndex, INDEXTOSTATEIMAGEMASK(3), LVIS_STATEIMAGEMASK) else if (GitPath->m_stagingStatus ==
-			CTGitPath::StagingStatus::TotallyStaged)
+			TGitPath::StagingStatus::TotallyStaged)
 			SetCheck(listIndex, true);
-		else if (GitPath->m_stagingStatus == CTGitPath::StagingStatus::TotallyUnstaged)
+		else if (GitPath->m_stagingStatus == TGitPath::StagingStatus::TotallyUnstaged)
 			SetCheck(listIndex, false);
 	} else
 		SetCheck(listIndex, GitPath->m_Checked);
@@ -1994,11 +1994,11 @@ bool CGitStatusListCtrl::SetItemGroup(int item, const CTGitPath* pGitPath) {
 
 	int groupindex = GetChangeListIdForPath(pGitPath);
 	if (groupindex == -1) {
-		if ((pGitPath->m_Action & CTGitPath::LOGACTIONS_SKIPWORKTREE) || (pGitPath->m_Action & CTGitPath::LOGACTIONS_ASSUMEVALID))
+		if ((pGitPath->m_Action & TGitPath::Actions::LOGACTIONS_SKIPWORKTREE) || (pGitPath->m_Action & TGitPath::Actions::LOGACTIONS_ASSUMEVALID))
 			groupindex = 3;
-		else if (pGitPath->m_Action & CTGitPath::LOGACTIONS_IGNORE)
+		else if (pGitPath->m_Action & TGitPath::Actions::LOGACTIONS_IGNORE)
 			groupindex = 2;
-		else if (pGitPath->m_Action & CTGitPath::LOGACTIONS_UNVER)
+		else if (pGitPath->m_Action & TGitPath::Actions::LOGACTIONS_UNVER)
 			groupindex = 1;
 		else
 			groupindex = pGitPath->m_ParentNo & (TGitPath::PARENT_MASK | TGitPath::MERGE_MASK);
@@ -2167,7 +2167,7 @@ void CGitStatusListCtrl::CheckEntry(int index, int /*nListItems*/) {
 	}
 	if (m_bThreeStateCheckboxes) {
 		GitStageEntry(path);
-		path->m_stagingStatus = CTGitPath::StagingStatus::TotallyStaged;
+		path->m_stagingStatus = TGitPath::StagingStatus::TotallyStaged;
 	}
 }
 
@@ -2214,7 +2214,7 @@ void CGitStatusListCtrl::UncheckEntry(int index, int /*nListItems*/) {
 	}
 	if (m_bThreeStateCheckboxes) {
 		GitUnstageEntry(path);
-		path->m_stagingStatus = CTGitPath::StagingStatus::TotallyUnstaged;
+		path->m_stagingStatus = TGitPath::StagingStatus::TotallyUnstaged;
 	}
 }
 
@@ -2241,22 +2241,22 @@ void CGitStatusListCtrl::BuildStatistics() {
 		m_nLineAdded += _wtol(m_arStatusArray[i]->m_StatAdd.c_str());
 		m_nLineDeleted += _wtol(m_arStatusArray[i]->m_StatDel.c_str());
 
-		if (status & (CTGitPath::LOGACTIONS_ADDED | CTGitPath::LOGACTIONS_COPY))
+		if (status & (TGitPath::Actions::LOGACTIONS_ADDED | TGitPath::Actions::LOGACTIONS_COPY))
 			m_nAdded++;
 
-		if (status & CTGitPath::LOGACTIONS_DELETED)
+		if (status & TGitPath::Actions::LOGACTIONS_DELETED)
 			m_nDeleted++;
 
-		if (status & (CTGitPath::LOGACTIONS_REPLACED | CTGitPath::LOGACTIONS_MODIFIED))
+		if (status & (TGitPath::Actions::LOGACTIONS_REPLACED | TGitPath::Actions::LOGACTIONS_MODIFIED))
 			m_nModified++;
 
-		if (status & CTGitPath::LOGACTIONS_UNMERGED)
+		if (status & TGitPath::Actions::LOGACTIONS_UNMERGED)
 			m_nConflicted++;
 
-		if (status & (CTGitPath::LOGACTIONS_IGNORE | CTGitPath::LOGACTIONS_UNVER))
+		if (status & (TGitPath::Actions::LOGACTIONS_IGNORE | TGitPath::Actions::LOGACTIONS_UNVER))
 			m_nUnversioned++;
 
-		if (status & (CTGitPath::LOGACTIONS_REPLACED))
+		if (status & (TGitPath::Actions::LOGACTIONS_REPLACED))
 			m_nRenamed++;
 
 		if (m_arStatusArray[i]->m_Checked)
@@ -2425,7 +2425,7 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 		if (popup.CreatePopupMenu()) {
 			//Add Menu for version controlled file
 
-			if (selectedCount > 0 && (wcStatus & CTGitPath::LOGACTIONS_UNMERGED)) {
+			if (selectedCount > 0 && (wcStatus & TGitPath::Actions::LOGACTIONS_UNMERGED)) {
 				if (selectedCount == 1 && (m_dwContextMenus & GITSLC_POPCONFLICT)) {
 					popup.AppendMenuIcon(IDGITLC_EDITCONFLICT, IDS_MENUCONFLICT, IDI_CONFLICT);
 					popup.SetDefaultItem(IDGITLC_EDITCONFLICT, FALSE);
@@ -2450,7 +2450,7 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 			}
 
 			if (selectedCount > 0) {
-				if (wcStatus & (CTGitPath::LOGACTIONS_UNVER | CTGitPath::LOGACTIONS_IGNORE)) {
+				if (wcStatus & (TGitPath::Actions::LOGACTIONS_UNVER | TGitPath::Actions::LOGACTIONS_IGNORE)) {
 					if (m_dwContextMenus & GITSLC_POPADD) {
 						popup.AppendMenuIcon(IDGITLC_ADD, IDS_STATUSLIST_CONTEXT_ADD, IDI_ADD);
 						if (!filepath->IsDirectory() && bShift) {
@@ -2463,9 +2463,9 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 				}
 			}
 
-			if (!(wcStatus & (CTGitPath::LOGACTIONS_UNVER | CTGitPath::LOGACTIONS_IGNORE)) && !((wcStatus & CTGitPath::LOGACTIONS_MISSING) && wcStatus != (
-				CTGitPath::LOGACTIONS_MISSING | CTGitPath::LOGACTIONS_DELETED) && wcStatus != (CTGitPath::LOGACTIONS_MISSING | CTGitPath::LOGACTIONS_DELETED |
-				CTGitPath::LOGACTIONS_MODIFIED)) && selectedCount > 0) {
+			if (!(wcStatus & (TGitPath::Actions::LOGACTIONS_UNVER | TGitPath::Actions::LOGACTIONS_IGNORE)) && !((wcStatus & TGitPath::Actions::LOGACTIONS_MISSING) && wcStatus != (
+				TGitPath::Actions::LOGACTIONS_MISSING | TGitPath::Actions::LOGACTIONS_DELETED) && wcStatus != (TGitPath::Actions::LOGACTIONS_MISSING | TGitPath::Actions::LOGACTIONS_DELETED |
+				TGitPath::Actions::LOGACTIONS_MODIFIED)) && selectedCount > 0) {
 				bool bEntryAdded = false;
 				if (m_dwContextMenus & GITSLC_POPCOMPAREWITHBASE) {
 					if (filepath->m_ParentNo & TGitPath::MERGE_MASK)
@@ -2473,7 +2473,7 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 					else
 						popup.AppendMenuIcon(IDGITLC_COMPARE, IDS_LOG_COMPAREWITHBASE, IDI_DIFF);
 
-					if (!(wcStatus & (CTGitPath::LOGACTIONS_UNMERGED)) || selectedCount != 1)
+					if (!(wcStatus & (TGitPath::Actions::LOGACTIONS_UNMERGED)) || selectedCount != 1)
 						popup.SetDefaultItem(IDGITLC_COMPARE, FALSE);
 					bEntryAdded = true;
 				}
@@ -2529,24 +2529,24 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 				}
 			}
 
-			if (selectedCount > 0 && (!(wcStatus & (CTGitPath::LOGACTIONS_UNVER | CTGitPath::LOGACTIONS_IGNORE))) && m_bHasWC) {
-				if ((m_dwContextMenus & GITSLC_POPCOMMIT) && m_CurrentVersion.IsEmpty() && !(wcStatus & (CTGitPath::LOGACTIONS_SKIPWORKTREE |
-					CTGitPath::LOGACTIONS_ASSUMEVALID)))
+			if (selectedCount > 0 && (!(wcStatus & (TGitPath::Actions::LOGACTIONS_UNVER | TGitPath::Actions::LOGACTIONS_IGNORE))) && m_bHasWC) {
+				if ((m_dwContextMenus & GITSLC_POPCOMMIT) && m_CurrentVersion.IsEmpty() && !(wcStatus & (TGitPath::Actions::LOGACTIONS_SKIPWORKTREE |
+					TGitPath::Actions::LOGACTIONS_ASSUMEVALID)))
 					popup.AppendMenuIcon(IDGITLC_COMMIT, IDS_STATUSLIST_CONTEXT_COMMIT, IDI_COMMIT);
 
 				if ((m_dwContextMenus & GITSLC_POPREVERT) && m_CurrentVersion.IsEmpty())
 					popup.AppendMenuIcon(IDGITLC_REVERT, IDS_MENUREVERT, IDI_REVERT);
 
-				if ((m_dwContextMenus & GITSLC_POPSKIPWORKTREE) && m_CurrentVersion.IsEmpty() && !(wcStatus & (CTGitPath::LOGACTIONS_ADDED |
-					CTGitPath::LOGACTIONS_UNMERGED | CTGitPath::LOGACTIONS_SKIPWORKTREE)))
+				if ((m_dwContextMenus & GITSLC_POPSKIPWORKTREE) && m_CurrentVersion.IsEmpty() && !(wcStatus & (TGitPath::Actions::LOGACTIONS_ADDED |
+					TGitPath::Actions::LOGACTIONS_UNMERGED | TGitPath::Actions::LOGACTIONS_SKIPWORKTREE)))
 					popup.AppendMenuIcon(IDGITLC_SKIPWORKTREE, IDS_STATUSLIST_SKIPWORKTREE);
 
-				if ((m_dwContextMenus & GITSLC_POPASSUMEVALID) && m_CurrentVersion.IsEmpty() && !(wcStatus & (CTGitPath::LOGACTIONS_ADDED |
-					CTGitPath::LOGACTIONS_DELETED | CTGitPath::LOGACTIONS_UNMERGED | CTGitPath::LOGACTIONS_ASSUMEVALID)))
+				if ((m_dwContextMenus & GITSLC_POPASSUMEVALID) && m_CurrentVersion.IsEmpty() && !(wcStatus & (TGitPath::Actions::LOGACTIONS_ADDED |
+					TGitPath::Actions::LOGACTIONS_DELETED | TGitPath::Actions::LOGACTIONS_UNMERGED | TGitPath::Actions::LOGACTIONS_ASSUMEVALID)))
 					popup.AppendMenuIcon(IDGITLC_ASSUMEVALID, IDS_MENUASSUMEVALID);
 
-				if ((m_dwContextMenus & GITSLC_POPUNSETIGNORELOCALCHANGES) && m_CurrentVersion.IsEmpty() && (wcStatus & (CTGitPath::LOGACTIONS_SKIPWORKTREE |
-					CTGitPath::LOGACTIONS_ASSUMEVALID)))
+				if ((m_dwContextMenus & GITSLC_POPUNSETIGNORELOCALCHANGES) && m_CurrentVersion.IsEmpty() && (wcStatus & (TGitPath::Actions::LOGACTIONS_SKIPWORKTREE |
+					TGitPath::Actions::LOGACTIONS_ASSUMEVALID)))
 					popup.AppendMenuIcon(IDGITLC_UNSETIGNORELOCALCHANGES, IDS_STATUSLIST_UNSETIGNORELOCALCHANGES);
 
 				if (m_dwContextMenus & GITSLC_POPRESTORE && !filepath->IsDirectory()) {
@@ -2557,10 +2557,10 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 				}
 
 				if ((m_dwContextMenus & (GITSLC_POPLFSLOCK | GITSLC_POPLFSUNLOCK)) && m_CurrentVersion.IsEmpty() && !(wcStatus &
-					CTGitPath::LOGACTIONS_UNMERGED))
+					TGitPath::Actions::LOGACTIONS_UNMERGED))
 					AppendLocksMenuItems(popup);
 
-				if ((m_dwContextMenus & GetContextMenuBit(IDGITLC_REVERTTOREV)) && !m_CurrentVersion.IsEmpty() && !(wcStatus & CTGitPath::LOGACTIONS_DELETED)) {
+				if ((m_dwContextMenus & GetContextMenuBit(IDGITLC_REVERTTOREV)) && !m_CurrentVersion.IsEmpty() && !(wcStatus & TGitPath::Actions::LOGACTIONS_DELETED)) {
 					popup.AppendMenuIcon(IDGITLC_REVERTTOREV, IDS_LOG_POPUP_REVERTTOREV, IDI_REVERT);
 				}
 
@@ -2575,39 +2575,39 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 				}
 			}
 
-			if (selectedCount == 1 && !(wcStatus & (CTGitPath::LOGACTIONS_UNVER | CTGitPath::LOGACTIONS_IGNORE))) {
+			if (selectedCount == 1 && !(wcStatus & (TGitPath::Actions::LOGACTIONS_UNVER | TGitPath::Actions::LOGACTIONS_IGNORE))) {
 				if (m_dwContextMenus & GITSLC_POPSHOWLOG)
 					popup.AppendMenuIcon(IDGITLC_LOG, IDS_REPOBROWSE_SHOWLOG, IDI_LOG);
 				if (m_dwContextMenus & GITSLC_POPSHOWLOGSUBMODULE && filepath->IsDirectory())
 					popup.AppendMenuIcon(IDGITLC_LOGSUBMODULE, IDS_LOG_SUBMODULE, IDI_LOG);
-				if (m_dwContextMenus & GITSLC_POPSHOWLOGOLDNAME && (wcStatus & (CTGitPath::LOGACTIONS_REPLACED | CTGitPath::LOGACTIONS_COPY) && !filepath->
+				if (m_dwContextMenus & GITSLC_POPSHOWLOGOLDNAME && (wcStatus & (TGitPath::Actions::LOGACTIONS_REPLACED | TGitPath::Actions::LOGACTIONS_COPY) && !filepath->
 					GetGitOldPathString().empty()))
 					popup.AppendMenuIcon(IDGITLC_LOGOLDNAME, IDS_STATUSLIST_SHOWLOGOLDNAME, IDI_LOG);
-				if ((m_dwContextMenus & GITSLC_POPBLAME) && !filepath->IsDirectory() && !(wcStatus & CTGitPath::LOGACTIONS_DELETED) && !((wcStatus &
-					CTGitPath::LOGACTIONS_ADDED) && m_CurrentVersion.IsEmpty()) && m_bHasWC)
+				if ((m_dwContextMenus & GITSLC_POPBLAME) && !filepath->IsDirectory() && !(wcStatus & TGitPath::Actions::LOGACTIONS_DELETED) && !((wcStatus &
+					TGitPath::Actions::LOGACTIONS_ADDED) && m_CurrentVersion.IsEmpty()) && m_bHasWC)
 					popup.AppendMenuIcon(IDGITLC_BLAME, IDS_MENUBLAME, IDI_BLAME);
 			}
 
 			if (selectedCount > 0) {
-				if ((m_dwContextMenus & GetContextMenuBit(IDGITLC_EXPORT)) && !(wcStatus & (CTGitPath::LOGACTIONS_DELETED | CTGitPath::LOGACTIONS_MISSING)))
+				if ((m_dwContextMenus & GetContextMenuBit(IDGITLC_EXPORT)) && !(wcStatus & (TGitPath::Actions::LOGACTIONS_DELETED | TGitPath::Actions::LOGACTIONS_MISSING)))
 					popup.AppendMenuIcon(IDGITLC_EXPORT, IDS_LOG_POPUP_EXPORT, IDI_EXPORT);
 			}
 
 			if (selectedCount == 1) {
-				if (m_dwContextMenus & this->GetContextMenuBit(IDGITLC_SAVEAS) && !filepath->IsDirectory() && !(wcStatus & CTGitPath::LOGACTIONS_DELETED))
+				if (m_dwContextMenus & this->GetContextMenuBit(IDGITLC_SAVEAS) && !filepath->IsDirectory() && !(wcStatus & TGitPath::Actions::LOGACTIONS_DELETED))
 					popup.AppendMenuIcon(IDGITLC_SAVEAS, IDS_LOG_POPUP_SAVE, IDI_SAVEAS);
 
-				if (m_dwContextMenus & GITSLC_POPOPEN && !filepath->IsDirectory() && !(wcStatus & (CTGitPath::LOGACTIONS_DELETED |
-					CTGitPath::LOGACTIONS_MISSING))) {
+				if (m_dwContextMenus & GITSLC_POPOPEN && !filepath->IsDirectory() && !(wcStatus & (TGitPath::Actions::LOGACTIONS_DELETED |
+					TGitPath::Actions::LOGACTIONS_MISSING))) {
 					popup.AppendMenuIcon(IDGITLC_VIEWREV, IDS_LOG_POPUP_VIEWREV, IDI_NOTEPAD);
 					popup.AppendMenuIcon(IDGITLC_OPEN, IDS_REPOBROWSE_OPEN, IDI_OPEN);
 					popup.AppendMenuIcon(IDGITLC_OPENWITH, IDS_LOG_POPUP_OPENWITH, IDI_OPEN);
 				}
 
-				if (m_dwContextMenus & GITSLC_POPEXPLORE && !(wcStatus & CTGitPath::LOGACTIONS_DELETED) && m_bHasWC)
+				if (m_dwContextMenus & GITSLC_POPEXPLORE && !(wcStatus & TGitPath::Actions::LOGACTIONS_DELETED) && m_bHasWC)
 					popup.AppendMenuIcon(IDGITLC_EXPLORE, IDS_STATUSLIST_CONTEXT_EXPLORE, IDI_EXPLORER);
 
-				if (m_dwContextMenus & GITSLC_POPPREPAREDIFF && !(wcStatus & CTGitPath::LOGACTIONS_DELETED)) {
+				if (m_dwContextMenus & GITSLC_POPPREPAREDIFF && !(wcStatus & TGitPath::Actions::LOGACTIONS_DELETED)) {
 					popup.AppendMenu(MF_SEPARATOR);
 					popup.AppendMenuIcon(IDGITLC_PREPAREDIFF, IDS_PREPAREDIFF, IDI_DIFF);
 					UpdateDiffWithFileFromReg();
@@ -2639,12 +2639,12 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 				//					else
 				//						popup.AppendMenuIcon(IDGitLC_REMOVE, IDS_MENUREMOVE, IDI_DELETE);
 				//				}
-				if ((wcStatus & (CTGitPath::LOGACTIONS_UNVER | CTGitPath::LOGACTIONS_IGNORE | CTGitPath::LOGACTIONS_MISSING))
+				if ((wcStatus & (TGitPath::Actions::LOGACTIONS_UNVER | TGitPath::Actions::LOGACTIONS_IGNORE | TGitPath::Actions::LOGACTIONS_MISSING))
 					/*||(wcStatus == git_wc_status_deleted)*/) {
 					if (m_dwContextMenus & GITSLC_POPDELETE)
 						popup.AppendMenuIcon(IDGITLC_DELETE, IDS_MENUREMOVE, IDI_DELETE);
 				}
-				if ((wcStatus & CTGitPath::LOGACTIONS_UNVER || wcStatus & CTGitPath::LOGACTIONS_DELETED)) {
+				if ((wcStatus & TGitPath::Actions::LOGACTIONS_UNVER || wcStatus & TGitPath::Actions::LOGACTIONS_DELETED)) {
 					if (m_dwContextMenus & GITSLC_POPIGNORE) {
 						CTGitPathList ignorelist;
 						FillListOfSelectedItemPaths(ignorelist);
@@ -2753,7 +2753,7 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 			}
 
 			m_hShellMenu = nullptr;
-			if (selectedCount > 0 && !(wcStatus & (CTGitPath::LOGACTIONS_DELETED | CTGitPath::LOGACTIONS_MISSING)) && m_bHasWC && m_CurrentVersion.IsEmpty() &&
+			if (selectedCount > 0 && !(wcStatus & (TGitPath::Actions::LOGACTIONS_DELETED | TGitPath::Actions::LOGACTIONS_MISSING)) && m_bHasWC && m_CurrentVersion.IsEmpty() &&
 				shellMenu.CreatePopupMenu()) {
 				// insert the shell context menu
 				popup.AppendMenu(MF_SEPARATOR);
@@ -2968,11 +2968,11 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 					else
 						sCmd.Format(L"/command:diff /path:%s /startrev:%s /path2:%s /endrev:%s /hwnd:%p",
 						            str::EscapeCmdValue(firstfilepath->GetWinPathString()).c_str(),
-						            firstfilepath->m_Action & CTGitPath::LOGACTIONS_DELETED ?
+						            firstfilepath->m_Action & TGitPath::Actions::LOGACTIONS_DELETED ?
 						            (m_CurrentVersion.ToString() + L"~1").c_str() :
 						            (m_CurrentVersion.ToString()).c_str(),
 						            str::EscapeCmdValue(secondfilepath->GetWinPathString()).c_str(),
-						            secondfilepath->m_Action & CTGitPath::LOGACTIONS_DELETED ?
+						            secondfilepath->m_Action & TGitPath::Actions::LOGACTIONS_DELETED ?
 						            (m_CurrentVersion.ToString() + L"~1").c_str() :
 						            (m_CurrentVersion.ToString()).c_str(),
 						            m_hWnd);
@@ -3015,7 +3015,7 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 						}
 					} else {
 						if ((selectedFilepath->m_ParentNo & (TGitPath::PARENT_MASK | TGitPath::MERGE_MASK)) == 0) {
-							if ((selectedFilepath->m_Action & CTGitPath::LOGACTIONS_ADDED) && revfail) {
+							if ((selectedFilepath->m_Action & TGitPath::Actions::LOGACTIONS_ADDED) && revfail) {
 								if (g_Git.GetUnifiedDiff(*selectedFilepath,
 								                         GitRev::GetWorkingCopyRef(),
 								                         CString(m_CurrentVersion.ToString().c_str()),
@@ -3121,7 +3121,7 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 					else
 						sCmd += std::format(L" /endrev:\"{0}\" /rev:\"{0}\"", m_CurrentVersion.ToString()).c_str();
 				}
-				if (cmd == IDGITLC_LOGSUBMODULE && !m_CurrentVersion.IsEmpty() && (filepath->m_Action & CTGitPath::Actions::LOGACTIONS_DELETED) == 0 &&
+				if (cmd == IDGITLC_LOGSUBMODULE && !m_CurrentVersion.IsEmpty() && (filepath->m_Action & TGitPath::Actions::LOGACTIONS_DELETED) == 0 &&
 					CRegDWORD(L"Software\\TortoiseGit\\LogSubmoduleShowRevision", TRUE)) {
 					CGitHash submoduleHash;
 					if (CString error; g_Git.GetSubmoduleHash(filepath->GetGitPathString().c_str(), m_CurrentVersion, submoduleHash, error) == 0 && !
@@ -3192,8 +3192,8 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 						auto path = GetListEntry(nItem);
 						if (!resolvedConflictFiles.contains(path->GetGitPathString().c_str()))
 							continue;
-						path->m_Action |= CTGitPath::LOGACTIONS_MODIFIED;
-						path->m_Action &= ~CTGitPath::LOGACTIONS_UNMERGED;
+						path->m_Action |= TGitPath::Actions::LOGACTIONS_MODIFIED;
+						path->m_Action &= ~TGitPath::Actions::LOGACTIONS_UNMERGED;
 					}
 
 					StoreScrollPos();
@@ -3260,7 +3260,7 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 				int index;
 				while ((index = GetNextSelectedItem(pos)) >= 0) {
 					auto fentry = GetListEntry(index);
-					if (fentry && fentry->m_Action & CTGitPath::LOGACTIONS_MODIFIED && !fentry->IsDirectory()) {
+					if (fentry && fentry->m_Action & TGitPath::Actions::LOGACTIONS_MODIFIED && !fentry->IsDirectory()) {
 						bConfirm = TRUE;
 						break;
 					}
@@ -3293,8 +3293,8 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 							if (!path || !revertedFiles.contains(path->GetGitPathString().c_str()))
 								continue;
 							if (!path->IsDirectory()) {
-								if (path->m_Action & CTGitPath::LOGACTIONS_ADDED) {
-									path->m_Action = CTGitPath::LOGACTIONS_UNVER;
+								if (path->m_Action & TGitPath::Actions::LOGACTIONS_ADDED) {
+									path->m_Action = TGitPath::Actions::LOGACTIONS_UNVER;
 									SetEntryCheck(path, nItem, false);
 #if 0 // revert an added file and some entry will be cloned (part 1/2)
 									SetItemGroup(nItem, 1);
@@ -3587,11 +3587,11 @@ void CGitStatusListCtrl::OnNMDblclk(NMHDR* pNMHDR, LRESULT* pResult) {
 
 	auto file = GetListEntry(pNMLV->iItem);
 
-	if (file->m_Action & (CTGitPath::LOGACTIONS_UNVER | CTGitPath::LOGACTIONS_IGNORE)) {
+	if (file->m_Action & (TGitPath::Actions::LOGACTIONS_UNVER | TGitPath::Actions::LOGACTIONS_IGNORE)) {
 		StartDiffWC(pNMLV->iItem);
 		return;
 	}
-	if (file->m_Action & CTGitPath::LOGACTIONS_UNMERGED) {
+	if (file->m_Action & TGitPath::Actions::LOGACTIONS_UNMERGED) {
 		if (m_pActions && m_pActions->EditConflict(GetParentHWND(),
 		                            *file,
 		                            !!(GetAsyncKeyState(VK_SHIFT) & 0x8000),
@@ -3605,8 +3605,8 @@ void CGitStatusListCtrl::OnNMDblclk(NMHDR* pNMHDR, LRESULT* pResult) {
 			StoreScrollPos();
 			Show(m_dwShow, 0, m_bShowFolders, 0, true);
 		}
-	} else if ((file->m_Action & CTGitPath::LOGACTIONS_MISSING) && file->m_Action != (CTGitPath::LOGACTIONS_MISSING | CTGitPath::LOGACTIONS_DELETED) && file->
-		m_Action != (CTGitPath::LOGACTIONS_MISSING | CTGitPath::LOGACTIONS_DELETED | CTGitPath::LOGACTIONS_MODIFIED))
+	} else if ((file->m_Action & TGitPath::Actions::LOGACTIONS_MISSING) && file->m_Action != (TGitPath::Actions::LOGACTIONS_MISSING | TGitPath::Actions::LOGACTIONS_DELETED) && file->
+		m_Action != (TGitPath::Actions::LOGACTIONS_MISSING | TGitPath::Actions::LOGACTIONS_DELETED | TGitPath::Actions::LOGACTIONS_MODIFIED))
 		return;
 	else {
 		if (!m_Rev1.IsEmpty() && !m_Rev2.IsEmpty())
@@ -3627,9 +3627,9 @@ void CGitStatusListCtrl::StartDiffTwo(int fileindex) {
 		return;
 	const CTGitPath file1 = *ptr;
 
-	if (file1.m_Action & CTGitPath::LOGACTIONS_ADDED)
+	if (file1.m_Action & TGitPath::Actions::LOGACTIONS_ADDED)
 		CGitDiff::DiffNull(GetParentHWND(), &file1, CString((m_Rev1.ToString()).c_str()), true, 0, !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
-	else if (file1.m_Action & CTGitPath::LOGACTIONS_DELETED)
+	else if (file1.m_Action & TGitPath::Actions::LOGACTIONS_DELETED)
 		CGitDiff::DiffNull(GetParentHWND(), &file1, CString((m_Rev2.ToString()).c_str()), false, 0, !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
 	else
 		CGitDiff::Diff(GetParentHWND(),
@@ -3683,14 +3683,14 @@ void CGitStatusListCtrl::StartDiff(int fileindex) {
 		return;
 	CTGitPath file1 = *ptr;
 	CTGitPath file2;
-	if (file1.m_Action & (CTGitPath::LOGACTIONS_REPLACED | CTGitPath::LOGACTIONS_COPY))
+	if (file1.m_Action & (TGitPath::Actions::LOGACTIONS_REPLACED | TGitPath::Actions::LOGACTIONS_COPY))
 		file2.SetFromGit(file1.GetGitOldPathString().c_str());
 	else
 		file2 = file1;
 
 	if (m_CurrentVersion.IsEmpty()) {
 		CString fromwhere;
-		if (m_amend && (file1.m_Action & CTGitPath::LOGACTIONS_ADDED) == 0)
+		if (m_amend && (file1.m_Action & TGitPath::Actions::LOGACTIONS_ADDED) == 0)
 			fromwhere = L"~1";
 		if (g_Git.IsInitRepos())
 			CGitDiff::DiffNull(GetParentHWND(),
@@ -3699,14 +3699,14 @@ void CGitStatusListCtrl::StartDiff(int fileindex) {
 			                   true,
 			                   0,
 			                   !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
-		else if (file1.m_Action & CTGitPath::LOGACTIONS_ADDED)
+		else if (file1.m_Action & TGitPath::Actions::LOGACTIONS_ADDED)
 			CGitDiff::DiffNull(GetParentHWND(),
 			                   GetListEntry(fileindex),
 			                   CString((m_CurrentVersion.ToString() + fromwhere.GetString()).c_str()),
 			                   true,
 			                   0,
 			                   !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
-		else if (file1.m_Action & CTGitPath::LOGACTIONS_DELETED)
+		else if (file1.m_Action & TGitPath::Actions::LOGACTIONS_DELETED)
 			CGitDiff::DiffNull(GetParentHWND(),
 			                   GetListEntry(fileindex),
 			                   L"HEAD" + fromwhere,
@@ -4075,19 +4075,19 @@ BOOL CGitStatusListCtrl::OnNMCustomdraw(NMHDR* pNMHDR, LRESULT* pResult) {
 			// green  : merged (or potential merges)
 			// red    : conflicts or sure conflicts
 			COLORREF crText;
-			if (entry->m_Action & CTGitPath::LOGACTIONS_GRAY)
+			if (entry->m_Action & TGitPath::Actions::LOGACTIONS_GRAY)
 				crText = CTheme::Instance().GetThemeColor(GetSysColor(COLOR_GRAYTEXT));
-			else if (entry->m_Action & CTGitPath::LOGACTIONS_UNMERGED)
+			else if (entry->m_Action & TGitPath::Actions::LOGACTIONS_UNMERGED)
 				crText = CTheme::Instance().GetThemeColor(g_Colors.GetColor(CColors::Conflict), true);
-			else if (entry->m_Action & (CTGitPath::LOGACTIONS_MODIFIED))
+			else if (entry->m_Action & (TGitPath::Actions::LOGACTIONS_MODIFIED))
 				crText = CTheme::Instance().GetThemeColor(g_Colors.GetColor(CColors::Modified), true);
-			else if (entry->m_Action & (CTGitPath::LOGACTIONS_ADDED | CTGitPath::LOGACTIONS_COPY))
+			else if (entry->m_Action & (TGitPath::Actions::LOGACTIONS_ADDED | TGitPath::Actions::LOGACTIONS_COPY))
 				crText = CTheme::Instance().GetThemeColor(g_Colors.GetColor(CColors::Added), true);
-			else if (entry->m_Action & CTGitPath::LOGACTIONS_DELETED)
+			else if (entry->m_Action & TGitPath::Actions::LOGACTIONS_DELETED)
 				crText = CTheme::Instance().GetThemeColor(g_Colors.GetColor(CColors::Deleted), true);
-			else if (entry->m_Action & CTGitPath::LOGACTIONS_REPLACED)
+			else if (entry->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED)
 				crText = CTheme::Instance().GetThemeColor(g_Colors.GetColor(CColors::Renamed), true);
-			else if (entry->m_Action & CTGitPath::LOGACTIONS_MERGED)
+			else if (entry->m_Action & TGitPath::Actions::LOGACTIONS_MERGED)
 				crText = CTheme::Instance().GetThemeColor(g_Colors.GetColor(CColors::Merged), true);
 			else
 				crText = CTheme::Instance().GetThemeColor(GetSysColor(COLOR_WINDOWTEXT));
@@ -4163,10 +4163,10 @@ void CGitStatusListCtrl::SetEntryCheck(CTGitPath* pEntry, int listboxIndex, bool
 	if (m_bThreeStateCheckboxes) {
 		if (bCheck) {
 			GitStageEntry(pEntry);
-			pEntry->m_stagingStatus = CTGitPath::StagingStatus::TotallyStaged;
+			pEntry->m_stagingStatus = TGitPath::StagingStatus::TotallyStaged;
 		} else {
 			GitUnstageEntry(pEntry);
-			pEntry->m_stagingStatus = CTGitPath::StagingStatus::TotallyUnstaged;
+			pEntry->m_stagingStatus = TGitPath::StagingStatus::TotallyUnstaged;
 		}
 	}
 	SetCheck(listboxIndex, bCheck);
@@ -4272,9 +4272,9 @@ void CGitStatusListCtrl::OnNMReturn(NMHDR* /*pNMHDR*/, LRESULT* pResult) {
 		auto file = GetListEntry(index);
 		if (file == nullptr)
 			return;
-		if (file->m_Action & (CTGitPath::LOGACTIONS_UNVER | CTGitPath::LOGACTIONS_IGNORE))
+		if (file->m_Action & (TGitPath::Actions::LOGACTIONS_UNVER | TGitPath::Actions::LOGACTIONS_IGNORE))
 			StartDiffWC(index);
-		else if ((file->m_Action & CTGitPath::LOGACTIONS_UNMERGED)) {
+		else if ((file->m_Action & TGitPath::Actions::LOGACTIONS_UNMERGED)) {
 			if (m_pActions && m_pActions->EditConflict(GetParentHWND(),
 			                            *file,
 			                            !!(GetAsyncKeyState(VK_SHIFT) & 0x8000),
@@ -4282,10 +4282,10 @@ void CGitStatusListCtrl::OnNMReturn(NMHDR* /*pNMHDR*/, LRESULT* pResult) {
 			                            GetLogicalParent() ? GetLogicalParent()->GetSafeHwnd() : nullptr)) {
 				CString conflictedFile = g_Git.CombinePath(*file).c_str();
 				needsRefresh = needsRefresh || !PathFileExists(conflictedFile);
-				resolvedTreeConfict = resolvedTreeConfict || (file->m_Action & CTGitPath::LOGACTIONS_UNMERGED) == 0;
+				resolvedTreeConfict = resolvedTreeConfict || (file->m_Action & TGitPath::Actions::LOGACTIONS_UNMERGED) == 0;
 			}
-		} else if ((file->m_Action & CTGitPath::LOGACTIONS_MISSING) && file->m_Action != (CTGitPath::LOGACTIONS_MISSING | CTGitPath::LOGACTIONS_DELETED) && file
-			->m_Action != (CTGitPath::LOGACTIONS_MISSING | CTGitPath::LOGACTIONS_DELETED | CTGitPath::LOGACTIONS_MODIFIED))
+		} else if ((file->m_Action & TGitPath::Actions::LOGACTIONS_MISSING) && file->m_Action != (TGitPath::Actions::LOGACTIONS_MISSING | TGitPath::Actions::LOGACTIONS_DELETED) && file
+			->m_Action != (TGitPath::Actions::LOGACTIONS_MISSING | TGitPath::Actions::LOGACTIONS_DELETED | TGitPath::Actions::LOGACTIONS_MODIFIED))
 			continue;
 		else {
 			if (!m_Rev1.IsEmpty() && !m_Rev2.IsEmpty())
@@ -4488,7 +4488,7 @@ BOOL CGitStatusListCtrl::PreTranslateMessage(MSG* pMsg) {
 			if ((GetSelectedCount() > 0) && (m_dwContextMenus & GITSLC_POPDELETE)) {
 				CAutoReadLock locker(m_guard);
 				const auto filepath = GetListEntry(GetSelectionMark());
-				if (filepath != nullptr && (filepath->m_Action & (CTGitPath::LOGACTIONS_UNVER | CTGitPath::LOGACTIONS_IGNORE)))
+				if (filepath != nullptr && (filepath->m_Action & (TGitPath::Actions::LOGACTIONS_UNVER | TGitPath::Actions::LOGACTIONS_IGNORE)))
 					DeleteSelectedFiles();
 			}
 		}
@@ -4744,7 +4744,7 @@ int CGitStatusListCtrl::UpdateFileList(const CTGitPathList* list, bool getStagin
 		const auto gitpatch = const_cast<CTGitPath*>(&m_StatusFileList[i]);
 		gitpatch->m_Checked = TRUE;
 
-		if ((gitpatch->m_Action & (CTGitPath::LOGACTIONS_ADDED | CTGitPath::LOGACTIONS_REPLACED | CTGitPath::LOGACTIONS_MODIFIED)) && !gitpatch->Exists()) {
+		if ((gitpatch->m_Action & (TGitPath::Actions::LOGACTIONS_ADDED | TGitPath::Actions::LOGACTIONS_REPLACED | TGitPath::Actions::LOGACTIONS_MODIFIED)) && !gitpatch->Exists()) {
 			if (!bDeleteChecked) {
 				CString message;
 				message.Format(IDS_ASK_REMOVE_FROM_INDEX, gitpatch->GetGitPathString().c_str());
@@ -4789,7 +4789,7 @@ int CGitStatusListCtrl::UpdateWithGitPathList(CTGitPathList& list) {
 	for (int i = 0; i < list.GetCount(); ++i) {
 		const auto gitpath = const_cast<CTGitPath*>(&list[i]);
 
-		if (gitpath->m_Action & CTGitPath::LOGACTIONS_HIDE)
+		if (gitpath->m_Action & TGitPath::Actions::LOGACTIONS_HIDE)
 			continue;
 
 		gitpath->m_Checked = TRUE;
@@ -4826,12 +4826,12 @@ int CGitStatusListCtrl::UpdateLFSLockedFileList(bool onlyExisting) {
 
 int CGitStatusListCtrl::UpdateUnRevFileList(const CTGitPathList* List) {
 	CAutoWriteLock locker(m_guard);
-	if (std::wstring err; m_UnRevFileList.FillUnRev(RunGit, CTGitPath::LOGACTIONS_UNVER, List, &err)) {
+	if (std::wstring err; m_UnRevFileList.FillUnRev(RunGit, TGitPath::Actions::LOGACTIONS_UNVER, List, &err)) {
 		MessageBox(std::format(L"Failed to get UnRev file list\n{}", err).c_str(), L"TortoiseGit", MB_OK | MB_ICONERROR);
 		return -1;
 	}
 
-	if (m_StatusFileList.m_Action & CTGitPath::LOGACTIONS_DELETED) {
+	if (m_StatusFileList.m_Action & TGitPath::Actions::LOGACTIONS_DELETED) {
 		int unrev = 0;
 		int status = 0;
 		while (unrev < m_UnRevFileList.GetCount() && status < m_StatusFileList.GetCount()) {
@@ -4857,7 +4857,7 @@ int CGitStatusListCtrl::UpdateUnRevFileList(const CTGitPathList* List) {
 
 int CGitStatusListCtrl::UpdateIgnoreFileList(const CTGitPathList* List) {
 	CAutoWriteLock locker(m_guard);
-	if (std::wstring err; m_IgnoreFileList.FillUnRev(RunGit, CTGitPath::LOGACTIONS_IGNORE, List, &err)) {
+	if (std::wstring err; m_IgnoreFileList.FillUnRev(RunGit, TGitPath::Actions::LOGACTIONS_IGNORE, List, &err)) {
 		MessageBox(std::format(L"Failed to get Ignore file list\n{}", err).c_str(), L"TortoiseGit", MB_OK | MB_ICONERROR);
 		return -1;
 	}
@@ -5001,7 +5001,7 @@ void CGitStatusListCtrl::FilesExport() {
 	while ((index = GetNextSelectedItem(pos)) >= 0) {
 		const auto fd = GetListEntry(index);
 		// we cannot export directories or folders
-		if ((fd->m_Action & CTGitPath::LOGACTIONS_DELETED) || fd->IsDirectory())
+		if ((fd->m_Action & TGitPath::Actions::LOGACTIONS_DELETED) || fd->IsDirectory())
 			continue;
 
 		PathUtils::MakeSureDirectoryPathExists(exportDir + L'\\' + fd->GetContainingDirectory().GetWinPathString().c_str());
@@ -5111,7 +5111,7 @@ int CGitStatusListCtrl::RevertSelectedItemToVersion(bool parent) {
 		CString filename = fentry->GetGitPathString().c_str();
 		if (!fentry->GetGitOldPathString().empty())
 			filename = fentry->GetGitOldPathString().c_str();
-		const boolean isAdded = parent && (fentry->m_Action & CTGitPath::LOGACTIONS_ADDED);
+		const boolean isAdded = parent && (fentry->m_Action & TGitPath::Actions::LOGACTIONS_ADDED);
 		if (CTGitPath path{ g_Git.CombinePath(filename).native() }; useRecycleBin && !isAdded && !path.IsDirectory())
 			path.Delete(useRecycleBin, true);
 		CString out;

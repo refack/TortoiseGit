@@ -972,28 +972,28 @@ void CLogDlg::FillLogMessageCtrl(bool bShow /* = true*/)
 				bool somethingHidden = false;
 				for (int i = 0; i < count; ++i)
 				{
-					const_cast<CTGitPath&>(files[i]).m_Action &= ~(CTGitPath::LOGACTIONS_HIDE | CTGitPath::LOGACTIONS_GRAY);
+					const_cast<CTGitPath&>(files[i]).m_Action &= ~(TGitPath::Actions::LOGACTIONS_HIDE | TGitPath::Actions::LOGACTIONS_GRAY);
 
 					const bool bothAreDirectory = m_path.IsDirectory() && files[i].IsDirectory() && static_cast<int>(files[i].GetGitPathString().size()) == matchPathLen - 1; // submodules don't end with slash, but we must also not match a submodule in a fodler with an equal prefix
-					if ((bothAreDirectory && wcsncmp(files[i].GetGitPathString().c_str(), matchpath, matchPathLen - 1) || !bothAreDirectory && wcsncmp(files[i].GetGitPathString().c_str(), matchpath, matchPathLen)) && ((files[i].m_Action & (CTGitPath::LOGACTIONS_REPLACED | CTGitPath::LOGACTIONS_COPY)) == 0 || (bothAreDirectory && wcsncmp(files[i].GetGitOldPathString().c_str(), matchpath, matchPathLen - 1) || !bothAreDirectory && wcsncmp(files[i].GetGitOldPathString().c_str(), matchpath, matchPathLen))))
+					if ((bothAreDirectory && wcsncmp(files[i].GetGitPathString().c_str(), matchpath, matchPathLen - 1) || !bothAreDirectory && wcsncmp(files[i].GetGitPathString().c_str(), matchpath, matchPathLen)) && ((files[i].m_Action & (TGitPath::Actions::LOGACTIONS_REPLACED | TGitPath::Actions::LOGACTIONS_COPY)) == 0 || (bothAreDirectory && wcsncmp(files[i].GetGitOldPathString().c_str(), matchpath, matchPathLen - 1) || !bothAreDirectory && wcsncmp(files[i].GetGitOldPathString().c_str(), matchpath, matchPathLen))))
 					{
 						somethingHidden = true;
 						if (m_iHidePaths == 1)
-							const_cast<CTGitPath&>(files[i]).m_Action |= CTGitPath::LOGACTIONS_HIDE;
+							const_cast<CTGitPath&>(files[i]).m_Action |= TGitPath::Actions::LOGACTIONS_HIDE;
 						else if (m_iHidePaths == 2)
-							const_cast<CTGitPath&>(files[i]).m_Action |= CTGitPath::LOGACTIONS_GRAY;
+							const_cast<CTGitPath&>(files[i]).m_Action |= TGitPath::Actions::LOGACTIONS_GRAY;
 					}
 				}
 				if (somethingHidden)
-					pLogEntry->GetAction(&m_LogList) |= CTGitPath::LOGACTIONS_HIDE;
+					pLogEntry->GetAction(&m_LogList) |= TGitPath::Actions::LOGACTIONS_HIDE;
 				else
-					pLogEntry->GetAction(&m_LogList) &= ~CTGitPath::LOGACTIONS_HIDE;
+					pLogEntry->GetAction(&m_LogList) &= ~TGitPath::Actions::LOGACTIONS_HIDE;
 			}
-			else if (pLogEntry->GetAction(&m_LogList) & CTGitPath::LOGACTIONS_HIDE)
+			else if (pLogEntry->GetAction(&m_LogList) & TGitPath::Actions::LOGACTIONS_HIDE)
 			{
-				pLogEntry->GetAction(&m_LogList) &= ~CTGitPath::LOGACTIONS_HIDE;
+				pLogEntry->GetAction(&m_LogList) &= ~TGitPath::Actions::LOGACTIONS_HIDE;
 				for (int i = 0 ; i < count; ++i)
-					const_cast<CTGitPath&>(files[i]).m_Action &= ~(CTGitPath::LOGACTIONS_HIDE | CTGitPath::LOGACTIONS_GRAY);
+					const_cast<CTGitPath&>(files[i]).m_Action &= ~(TGitPath::Actions::LOGACTIONS_HIDE | TGitPath::Actions::LOGACTIONS_GRAY);
 			}
 
 			m_ChangedFileListCtrl.SetEmptyString(IDS_STATUSLIST_EMPTYMSG);
@@ -1008,14 +1008,14 @@ void CLogDlg::FillLogMessageCtrl(bool bShow /* = true*/)
 				{
 					if (!fileFilter(files[i]))
 					{
-						const_cast<CTGitPath&>(files[i]).m_Action |= CTGitPath::LOGACTIONS_HIDE;
+						const_cast<CTGitPath&>(files[i]).m_Action |= TGitPath::Actions::LOGACTIONS_HIDE;
 						somethingHidden = true;
 					}
 				}
 				if (somethingHidden)
 				{
 					m_ChangedFileListCtrl.SetEmptyString(IDS_STATUSLIST_EMPTYMSGFILTERED);
-					pLogEntry->GetAction(&m_LogList) |= CTGitPath::LOGACTIONS_HIDE;
+					pLogEntry->GetAction(&m_LogList) |= TGitPath::Actions::LOGACTIONS_HIDE;
 				}
 			}
 
@@ -1106,7 +1106,7 @@ void CLogDlg::FillPatchView(bool onlySetTimer)
 		{
 			const int nSelect = m_ChangedFileListCtrl.GetNextSelectedItem(pos);
 			auto p = m_ChangedFileListCtrl.GetListEntry(nSelect);
-			if (p && !(p->m_Action&CTGitPath::LOGACTIONS_UNVER))
+			if (p && !(p->m_Action&TGitPath::Actions::LOGACTIONS_UNVER))
 			{
 				std::vector<std::wstring> cmd{ L"git.exe", L"diff" };
 				if (pLogEntry->m_CommitHash.IsEmpty())

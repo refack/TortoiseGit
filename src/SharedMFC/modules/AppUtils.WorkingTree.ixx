@@ -434,8 +434,8 @@ bool ConflictEdit(HWND hWnd, CTGitPath& path, bool bAlternativeTool = false, boo
 			}
 			if (!dlg.m_bIsDelete)
 			{
-				path.m_Action |= CTGitPath::LOGACTIONS_ADDED;
-				path.m_Action &= ~CTGitPath::LOGACTIONS_UNMERGED;
+				path.m_Action |= TGitPath::Actions::LOGACTIONS_ADDED;
+				path.m_Action &= ~TGitPath::Actions::LOGACTIONS_UNMERGED;
 			}
 			return TRUE;
 		}

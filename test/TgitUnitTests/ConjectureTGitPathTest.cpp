@@ -264,8 +264,8 @@ TEST(ConjectureTGitPath, GetActionNameLoadsThroughTheHost)
 	HostGuard guard;
 	std::vector<unsigned int> asked;
 	TGitPath::InstallHost({ .loadString = [&asked](const unsigned int id) { asked.push_back(id); return std::format(L"#{}", id); } });
-	const unsigned int id = TGitPath::CTGitPath::GetActionNameResourceId(TGitPath::CTGitPath::LOGACTIONS_ADDED);
-	EXPECT_EQ(std::format(L"#{}", id), TGitPath::CTGitPath::GetActionName(TGitPath::CTGitPath::LOGACTIONS_ADDED));
+	const unsigned int id = TGitPath::CTGitPath::GetActionNameResourceId(TGitPath::Actions::LOGACTIONS_ADDED);
+	EXPECT_EQ(std::format(L"#{}", id), TGitPath::CTGitPath::GetActionName(TGitPath::Actions::LOGACTIONS_ADDED));
 	EXPECT_EQ(std::vector<unsigned int>{ id }, asked);
 }
 
@@ -333,7 +333,7 @@ TEST(ConjectureTGitPath, FillUnRevWithoutFilterRunsGitOnce)
 		return 0;
 	};
 	TGitPath::CTGitPathList list;
-	ASSERT_EQ(0, list.FillUnRev(git, TGitPath::CTGitPath::LOGACTIONS_UNVER));
+	ASSERT_EQ(0, list.FillUnRev(git, TGitPath::Actions::LOGACTIONS_UNVER));
 	ASSERT_EQ(1u, calls.size());
 	EXPECT_EQ((std::vector<std::wstring>{ L"git.exe", L"ls-files", L"--exclude-standard", L"--full-name", L"--others", L"-z" }), calls[0]);
 	ASSERT_EQ(1, list.GetCount());
@@ -355,7 +355,7 @@ TEST(ConjectureTGitPath, FillUnRevBuildsAFreshCommandPerFilterEntry)
 	filter.AddPath(TGitPath::CTGitPath(L"d1"));
 	filter.AddPath(TGitPath::CTGitPath(L"d2"));
 	TGitPath::CTGitPathList list;
-	ASSERT_EQ(0, list.FillUnRev(git, TGitPath::CTGitPath::LOGACTIONS_IGNORE, &filter));
+	ASSERT_EQ(0, list.FillUnRev(git, TGitPath::Actions::LOGACTIONS_IGNORE, &filter));
 	ASSERT_EQ(2u, calls.size());
 	EXPECT_EQ(1, std::ranges::count(calls[1], L"-i"s));
 	EXPECT_EQ(0, std::ranges::count(calls[1], L"d1"s));

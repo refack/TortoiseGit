@@ -227,7 +227,7 @@ void CSubmoduleResolveConflictDlg::Resolve(const CString& path, bool useMine)
 		return;
 
 	CTGitPath gitpath(path.GetString());
-	gitpath.m_Action = CTGitPath::LOGACTIONS_UNMERGED;
+	gitpath.m_Action = TGitPath::Actions::LOGACTIONS_UNMERGED;
 
 	CGitProgressDlg progDlg;
 	ResolveProgressCommand resolveCommand{ useMine ? ResolveWith::Mine : ResolveWith::Theirs };

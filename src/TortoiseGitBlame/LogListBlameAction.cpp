@@ -224,9 +224,9 @@ void CGitBlameLogList::GetParentNumbers(GitRevLoglist* pRev, const std::vector<C
 					if (!(file.m_ParentNo & MERGE_MASK))
 					{
 						int action = file.m_Action;
-						// ignore (action & CTGitPath::LOGACTIONS_ADDED), as then there is nothing to blame/diff
-						// ignore (action & CTGitPath::LOGACTIONS_DELETED), should never happen as the file must exist
-						if (action & (CTGitPath::LOGACTIONS_MODIFIED | CTGitPath::LOGACTIONS_REPLACED))
+						// ignore (action & TGitPath::Actions::LOGACTIONS_ADDED), as then there is nothing to blame/diff
+						// ignore (action & TGitPath::Actions::LOGACTIONS_DELETED), should never happen as the file must exist
+						if (action & (TGitPath::Actions::LOGACTIONS_MODIFIED | TGitPath::Actions::LOGACTIONS_REPLACED))
 						{
 							int parentNo = file.m_ParentNo & PARENT_MASK;
 							if (parentNo >= 0 && static_cast<size_t>(parentNo) < pRev->m_ParentHash.size())
@@ -279,12 +279,12 @@ void CGitBlameLogList::GetParentHash(GitRevLoglist* pRev, int index, CGitHash& p
 					if (!(file.m_ParentNo & MERGE_MASK))
 					{
 						int action = file.m_Action;
-						// ignore (action & CTGitPath::LOGACTIONS_ADDED), as then there is nothing to blame/diff
-						// ignore (action & CTGitPath::LOGACTIONS_DELETED), should never happen as the file must exist
-						if (action & (CTGitPath::LOGACTIONS_MODIFIED | CTGitPath::LOGACTIONS_REPLACED))
+						// ignore (action & TGitPath::Actions::LOGACTIONS_ADDED), as then there is nothing to blame/diff
+						// ignore (action & TGitPath::Actions::LOGACTIONS_DELETED), should never happen as the file must exist
+						if (action & (TGitPath::Actions::LOGACTIONS_MODIFIED | TGitPath::Actions::LOGACTIONS_REPLACED))
 						{
 							if (parentNo == (file.m_ParentNo & PARENT_MASK) && static_cast<size_t>(parentNo) < pRev->m_ParentHash.size())
-								parentFilenames.push_back( (action & CTGitPath::LOGACTIONS_REPLACED) ? file.GetGitOldPathString().c_str() : file.GetGitPathString().c_str());
+								parentFilenames.push_back( (action & TGitPath::Actions::LOGACTIONS_REPLACED) ? file.GetGitOldPathString().c_str() : file.GetGitPathString().c_str());
 						}
 					}
 				}

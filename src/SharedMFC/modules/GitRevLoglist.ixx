@@ -684,7 +684,7 @@ public:
 			path.SetFromGit(tgit::str::StringView(file), tgit::str::StringView(oldfile), fileheader->m_IsSubmodule != 0);
 
 			path.m_ParentNo = fileheader->m_ParentNo;
-			path.m_Action = fileheader->m_Action & ~(CTGitPath::LOGACTIONS_HIDE | CTGitPath::LOGACTIONS_GRAY);
+			path.m_Action = fileheader->m_Action & ~(TGitPath::Actions::LOGACTIONS_HIDE | TGitPath::Actions::LOGACTIONS_GRAY);
 			Rev.m_Action |= path.m_Action;
 
 			if (fileheader->m_Add == 0xFFFFFFFF)
