@@ -5,6 +5,7 @@ module;
 
 export module GitMailmap;
 import std;
+import wil;
 import git_h;
 import Registry;
 import str_utils;

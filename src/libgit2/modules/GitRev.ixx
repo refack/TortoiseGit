@@ -4,16 +4,18 @@ module;
 #include <crtdbg.h>		// _ASSERTE: a macro, which no import carries. No ATL header: see Git.ixx
 #include <gitdll.h>
 #include <git2.h>
-
 export module GitRev;
-import std;
 
+
+import std;
+import wil;
+import libgit2;
 import str_utils;
 import git_h;
 import GitMailmap;
-import wil;
 import GitHash;
 import invarients;
+using namespace tgit;
 
 // a using-declaration, not an alias: MSVC mangles CGitHash reached through a module-local
 // alias as CGitHash[!GitHash] ($$_B) rather than CGitHash[GitHash] ($$_A), so every call
@@ -54,7 +56,7 @@ protected:
 	TimeType m_CommitterDate;
 	CString m_Subject;
 	CString m_Body;
-	git_object_t m_objectType = GIT_OBJECT_INVALID;
+	git_object_t m_objectType = libgit2::git_object_t::GIT_OBJECT_INVALID;
 
 	CString m_sErr;
 
@@ -184,7 +186,7 @@ public:
 			int error;
 			while (!(error = git_reference_next(ref.put(), iter.get())))
 			{
-				CString refName = CUnicodeUtils::GetUnicode<CString>(git_reference_name(ref.get()));
+				CString refName = str::GitUTF8ToCStringW(libgit2::git_reference_name(ref.get()));
 				if (filterCallback && !filterCallback(refName))
 					continue;
 
@@ -228,14 +230,14 @@ public:
 					entry.m_objectType = GIT_OBJECT_TAG;
 					const char* msg = git_tag_message(tag.get());
 					if (const char* body = strchr(msg, '\n'); !body)
-						entry.m_Subject = CUnicodeUtils::GetUnicode<CString>(msg);
+						entry.m_Subject = str::UTF8ToWString(str::cstr_range_s(msg)).c_str();
 					else
 						entry.m_Subject = CUnicodeUtils::GetUnicode<CString>(std::string_view(msg, body - msg));
 					auto tagger = git_tag_tagger(tag.get());
 					if (tagger)
 					{
-						entry.m_CommitterName = CUnicodeUtils::GetUnicode<CString>(tagger->name);
-						entry.m_CommitterEmail = CUnicodeUtils::GetUnicode<CString>(tagger->email);
+						entry.m_CommitterName = str::UTF8ToWString(str::cstr_range_s(tagger->name)).c_str();
+						entry.m_CommitterEmail = str::UTF8ToWString(str::cstr_range_s(tagger->email)).c_str();
 						entry.m_CommitterDate = tagger->when.time;
 						if (mailmap)
 							entry.m_CommitterEmail = mailmap.TranslateAuthor(entry.m_CommitterEmail, entry.m_AuthorEmail);
@@ -267,12 +269,12 @@ public:
 				wil::unique_git_commit commit{ reinterpret_cast<git_commit*>(object.release()) };
 				auto author = git_commit_author(commit.get());
 				auto committer = git_commit_committer(commit.get());
-				entry.m_Subject = CUnicodeUtils::GetUnicode<CString>(git_commit_summary(commit.get()));
-				entry.m_AuthorName = CUnicodeUtils::GetUnicode<CString>(author->name);
-				entry.m_AuthorEmail = CUnicodeUtils::GetUnicode<CString>(author->email);
+				entry.m_Subject = str::GitUTF8ToCStringW(git_commit_summary(commit.get()));
+				entry.m_AuthorName = str::GitUTF8ToCStringW(author->name);
+				entry.m_AuthorEmail = str::GitUTF8ToCStringW(author->email);
 				entry.m_AuthorDate = author->when.time;
-				entry.m_CommitterName = CUnicodeUtils::GetUnicode<CString>(committer->name);
-				entry.m_CommitterEmail = CUnicodeUtils::GetUnicode<CString>(committer->email);
+				entry.m_CommitterName = str::GitUTF8ToCStringW(committer->name);
+				entry.m_CommitterEmail = str::GitUTF8ToCStringW(committer->email);
 				entry.m_CommitterDate = committer->when.time;
 				if (mailmap)
 				{
@@ -286,7 +288,7 @@ public:
 
 					wil::unique_git_buf buf;
 					if (const auto ret = git_branch_upstream_name(&buf, repo.get(), git_reference_name(ref.get())); ret == 0) {
-						entry.m_UpstreamRef = CUnicodeUtils::GetUnicode<CString>(std::string{buf.ptr, buf.ptr + buf.size});
+						entry.m_UpstreamRef = CUnicodeUtils::DecodeUtf8UpToNul({buf.ptr, buf.ptr + buf.size}).c_str();
 					} else if (ret != GIT_ENOTFOUND) {
 						err = TGitH::GetLibGit2LastErr();
 						return -1;
@@ -437,35 +439,30 @@ int GitRev::ParserParentFromCommit(const GIT_COMMIT* commit)
 int GitRev::ParserFromCommit(const GIT_COMMIT *commit)
 {
 	_ASSERTE(commit);
-	auto get_value1 = [](const char* str, const int len, std::optional<bool> encode = std::nullopt) {
-		const std::string_view multibyte{str, gsl::narrow<unsigned long long>(len)};
-		if (encode) {
-			return CUnicodeUtils::StdGetUnicode<CString>(multibyte, *encode);
-		} else {
-			return CUnicodeUtils::GetUnicode<CString>(multibyte);
-		}
+	_ASSERTE(false);
+	const auto code_page = CUnicodeUtils::StdGetCPCode(CUnicodeUtils::DecodeUtf8UpToNul({commit->m_Encode, size_t_cast(commit->m_EncodeSize)}));
+	auto get_value1 = [code_page](const char* str, const int len) {
+		return str::to_atl(str::MultiByteToWideChar(std::string_view{str, size_t_cast(len)}, { .code_page = code_page }));
 	};
 
-	int encode = (commit->m_Encode != 0 && commit->m_EncodeSize != 0) ?
-		CUnicodeUtils::StdGetCPCode(StringView{get_value1(commit->m_Encode, commit->m_EncodeSize)}) :
-		CP_UTF8;
 
 	this->m_CommitHash = CGitHash::FromRaw(commit->m_hash);
 
 	this->m_AuthorDate = commit->m_Author.Date;
-	this->m_AuthorEmail = get_value1(commit->m_Author.Email, commit->m_Author.EmailSize, encode);
-	this->m_AuthorName = get_value1(commit->m_Author.Name, commit->m_Author.NameSize, encode);
+	this->m_AuthorEmail = get_value1(commit->m_Author.Email, commit->m_Author.EmailSize);
+	this->m_AuthorName = get_value1(commit->m_Author.Name, commit->m_Author.NameSize);
 
-	this->m_Body = get_value1(commit->m_Body, commit->m_BodySize, encode);
+	this->m_Body = get_value1(commit->m_Body, commit->m_BodySize);
 
 	this->m_CommitterDate = commit->m_Committer.Date;
-	this->m_CommitterEmail = get_value1(commit->m_Committer.Email, commit->m_Committer.EmailSize, encode);
-	this->m_CommitterName = get_value1(commit->m_Committer.Name, commit->m_Committer.NameSize, encode);
+	this->m_CommitterEmail = get_value1(commit->m_Committer.Email, commit->m_Committer.EmailSize);
+	this->m_CommitterName = get_value1(commit->m_Committer.Name, commit->m_Committer.NameSize);
 
-	this->m_Subject = get_value1(commit->m_Subject, commit->m_SubjectSize, encode);
+	this->m_Subject = get_value1(commit->m_Subject, commit->m_SubjectSize);
 
 	return 0;
 }
+
 
 int GitRev::ParserParentFromCommit(const git_commit* commit)
 {
@@ -488,7 +485,7 @@ int GitRev::ParserFromCommit(const git_commit* commit)
 
 	const char* encodingstr = git_commit_message_encoding(commit);
 	if (encodingstr) {
-		encode = CUnicodeUtils::StdGetCPCode(CUnicodeUtils::StdGetUnicode(encodingstr));
+		encode = CUnicodeUtils::StdGetCPCode(str::GitUTF8ToWString(encodingstr));
 	}
 
 	m_CommitHash = git_commit_id(commit);
@@ -566,7 +563,7 @@ int GitRev::GetParentFromHash(const CGitHash& hash)
 	}
 	catch (const std::exception& ex)
 	{
-		m_sErr = std::format(L"Could not get parents of commit \"{}\".\nlibgit reports:\n{}", hash.ToString(), CUnicodeUtils::StdGetUnicode(ex.what())).c_str();
+		m_sErr = std::format(L"Could not get parents of commit \"{}\".\nlibgit reports:\n{}", hash.ToString(), CString(ex.what())).c_str();
 		return -1;
 	}
 
@@ -592,7 +589,7 @@ int GitRev::GetCommitFromHash_withoutLock(const CGitHash& hash)
 	}
 	catch (const std::exception& ex)
 	{
-		m_sErr = std::format(L"Could not get commit \"{}\".\nlibgit reports:\n{}", hash.ToString(), CUnicodeUtils::StdGetUnicode(ex.what())).c_str();
+		m_sErr = std::format(L"Could not get commit \"{}\".\nlibgit reports:\n{}", hash.ToString(), CString(ex.what())).c_str();
 		return -1;
 	}
 
@@ -645,7 +642,7 @@ int GitRev::GetCommit(const CString& refname, bool allowTree /* false */) {
 	}
 	catch (const std::exception& ex)
 	{
-		m_sErr = L"Could not initiate libgit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(ex.what());
+		m_sErr = L"Could not initiate libgit.\nlibgit reports:\n" + CString(ex.what());
 		return -1;
 	}
 
@@ -669,7 +666,7 @@ int GitRev::GetCommit(const CString& refname, bool allowTree /* false */) {
 	}
 	catch (const std::exception& ex)
 	{
-		m_sErr = L"Could not get SHA-1 of ref \"" + g_Git.FixBranchName(refname) + L"\".\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(ex.what());
+		m_sErr = L"Could not get SHA-1 of ref \"" + g_Git.FixBranchName(refname) + L"\".\nlibgit reports:\n" + CString(ex.what());
 		return -1;
 	}
 
@@ -688,7 +685,7 @@ int GitRev::GetCommit(const CString& refname, bool allowTree /* false */) {
 	}
 	catch (const std::exception& ex)
 	{
-		m_sErr = L"Could not parse ref.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(ex.what());
+		m_sErr = L"Could not parse ref.\nlibgit reports:\n" + CString(ex.what());
 		return -1;
 	}
 

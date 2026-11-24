@@ -129,7 +129,7 @@ struct t_point_t {
 
 // describes the sizes of the menu bar or menu item
 union MenubarMenuitemmetrics {
-    std::array<t_point_t, 2> rgSizeBar{};
+    std::array<t_point_t, 2> rgSizeBar;
     std::array<t_point_t, 4> rgSizePopup{};
 };
 

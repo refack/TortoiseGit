@@ -11,12 +11,11 @@ module;
 #include <strsafe.h>	// We need this for linking
 #include <stdexcept>
 #include <tgitlib/sanity.h>
-
 export module GitIndex;
+
+
 import std;
 import wil;
-namespace fs = std::filesystem;
-
 import ReaderWriterLock;
 import DebugOutput;
 import GitHash;
@@ -27,6 +26,7 @@ import TGitPath;
 import git_h;
 import invarients;
 
+namespace fs = std::filesystem;
 using namespace RegistryDep;
 using namespace PathUtils;
 using namespace tgit::DebugOutput;

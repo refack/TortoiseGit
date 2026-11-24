@@ -1406,7 +1406,9 @@ std::wstring MultiByteToWideChar(const cstr_range_s narrow, const ConvOpts opts 
 }
 
 
-std::wstring UTF8ToWString(const cstr_range_s narrow) { return str::MultiByteToWideChar(narrow); }
+auto UTF8ToWString(const cstr_range_s narrow) { return str::MultiByteToWideChar(narrow); }
+auto GitUTF8ToWString(const char* narrow) { return str::MultiByteToWideChar(cstr_range_s{narrow}); }
+auto GitUTF8ToCStringW(const char* narrow) { return to_atl(str::MultiByteToWideChar(cstr_range_s{narrow})); }
 
 // ---- POSIX quoting: NOT exported ------------------------------------------------
 // Moved verbatim from str_utils, where they were parked unexported. They are git
@@ -1641,7 +1643,7 @@ TOut GetUnicode(const std::span<const char> inStr) {
 /// CGitByteArray::Decode did, for a buffer held as a std::string. git's own
 /// output is frequently NUL-separated (`-z`), so this yields only the first
 /// record of such a buffer; that truncation is the contract, and the name says so.
-std::wstring DecodeUtf8UpToNul(const wil::zstring_view bytes) {
+std::wstring DecodeUtf8UpToNul(const std::string_view bytes) {
 	const std::string_view real = bytes.substr(0, bytes.find('\0'));
 	return GetUnicode<std::wstring>(real);
 }

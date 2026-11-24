@@ -314,8 +314,8 @@ public:
 							path.UnsetDirectoryStatus();
 						path.m_StatAdd = L"-";
 						path.m_StatDel = L"-";
-						path.m_Action = CTGitPath::LOGACTIONS_MODIFIED;
-						m_Action = oldAction | CTGitPath::LOGACTIONS_MODIFIED;
+						path.m_Action = TGitPath::Actions::LOGACTIONS_MODIFIED;
+						m_Action = oldAction | TGitPath::Actions::LOGACTIONS_MODIFIED;
 						m_Files.AddPath(path);
 						lastDelta = nullptr;
 						continue;
@@ -325,8 +325,8 @@ public:
 					if (delta->new_file.path == delta->old_file.path)
 						path.SetFromGit(delta->new_file.path, isDir != FALSE);
 					else {
-						const auto newname = CUnicodeUtils::StdGetUnicode(delta->new_file.path);
-						const auto oldname = CUnicodeUtils::StdGetUnicode(delta->old_file.path);
+						const auto newname = str::GitUTF8ToWString(delta->new_file.path);
+						const auto oldname = str::GitUTF8ToWString(delta->old_file.path);
 						path.SetFromGit(newname, oldname, isDir);
 					}
 					oldAction = win32_cast(m_Action);
@@ -365,7 +365,7 @@ public:
 				return -1;
 			}
 		} catch (std::exception& e) {
-			m_sErr = std::format(L"Could not get commit \"{}\".\nlibgit reports:\n{}", m_CommitHash.ToString(), CUnicodeUtils::StdGetUnicode(e.what())).data();
+			m_sErr = std::format(L"Could not get commit \"{}\".\nlibgit reports:\n{}", m_CommitHash.ToString(), CStringW(e.what())).data();
 			tgit::DebugOutput::TraceRaw(std::wstring(__FUNCTION__ L": " + m_sErr + L'\n'));
 			return -1;
 		}

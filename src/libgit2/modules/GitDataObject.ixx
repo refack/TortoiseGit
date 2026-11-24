@@ -171,7 +171,7 @@ GitDataObject::GitDataObject(const CTGitPathList& gitpaths, const CGitHash& rev,
 	Expects((m_revision.IsEmpty() && m_iStripLength == -1) || (!m_revision.IsEmpty() && m_iStripLength >= -1)); // m_iStripLength only possible if rev is set
 	for (int i = 0; i < m_gitPaths.GetCount(); ++i)
 	{
-		if ((m_gitPaths[i].m_Action == 0 || (m_gitPaths[i].m_Action & ~(CTGitPath::LOGACTIONS_MISSING | CTGitPath::LOGACTIONS_DELETED))) && !m_gitPaths[i].IsDirectory())
+		if ((m_gitPaths[i].m_Action == 0 || (m_gitPaths[i].m_Action & ~(TGitPath::Actions::LOGACTIONS_MISSING | TGitPath::Actions::LOGACTIONS_DELETED))) && !m_gitPaths[i].IsDirectory())
 		{
 			m_containsExistingFiles = true;
 			break;
@@ -262,7 +262,7 @@ STDMETHODIMP GitDataObject::GetData(FORMATETC* pformatetcIn, STGMEDIUM* pmedium)
 			filepath = TempFiles::GetTempFilePath(true).GetWinPathString();
 			if (pformatetcIn->lindex >= 0 && pformatetcIn->lindex < static_cast<LONG>(m_allPaths.size()))
 			{
-				if (g_Git.GetOneFile(m_revision.ToString().data(), m_allPaths[pformatetcIn->lindex], filepath.c_str()))
+				if (g_Git.GetOneFile(m_revision.ToString().data(), m_allPaths[pformatetcIn->lindex].GetStdPath(), filepath.c_str()))
 				{
 					fs::remove(filepath);
 					return STG_E_ACCESSDENIED;
@@ -287,7 +287,7 @@ STDMETHODIMP GitDataObject::GetData(FORMATETC* pformatetcIn, STGMEDIUM* pmedium)
 	{
 		for (int i = 0; i < m_gitPaths.GetCount(); ++i)
 		{
-			if (m_gitPaths[i].m_Action & (CTGitPath::LOGACTIONS_MISSING | CTGitPath::LOGACTIONS_DELETED) || m_gitPaths[i].IsDirectory())
+			if (m_gitPaths[i].m_Action & (TGitPath::Actions::LOGACTIONS_MISSING | TGitPath::Actions::LOGACTIONS_DELETED) || m_gitPaths[i].IsDirectory())
 				continue;
 			m_allPaths.push_back(m_gitPaths[i]);
 		}
@@ -364,7 +364,7 @@ STDMETHODIMP GitDataObject::GetData(FORMATETC* pformatetcIn, STGMEDIUM* pmedium)
 		std::wstring names;
 		for (const auto& path : m_gitPaths)
 		{
-			if (path.m_Action & (CTGitPath::LOGACTIONS_MISSING | CTGitPath::LOGACTIONS_DELETED) || path.IsDirectory())
+			if (path.m_Action & (TGitPath::Actions::LOGACTIONS_MISSING | TGitPath::Actions::LOGACTIONS_DELETED) || path.IsDirectory())
 				continue;
 			names += g_Git.CombinePath(path).c_str();
 			names += L'\0';

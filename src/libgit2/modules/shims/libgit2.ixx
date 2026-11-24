@@ -280,6 +280,7 @@ using ::git_repository_init_ext;
 using ::git_clone;
 using ::git_oid_is_zero;
 using ::git_oid_equal;
+using ::git_reference_name;
 
 
 // Reigning in MACROS
