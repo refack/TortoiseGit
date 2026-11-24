@@ -462,7 +462,7 @@ bool IsListedInSafeDirectory(const std::wstring_view topDir) {
             return 0;
         }
 
-        auto valueW = CUnicodeUtils::GetUnicode<std::wstring>(value);
+        auto valueW = str::GitUTF8ToWString(entry->value);
         if (valueW.starts_with(L"~/"))
             valueW = AskHost(host.homeDirectory) + valueW.substr(1);
         std::ranges::replace(valueW, L'/', L'\\');
@@ -589,7 +589,7 @@ std::wstring ReadGitLink(const std::wstring_view topDir, const std::wstring_view
         return {};
     gitPathA.remove_prefix(GITDIR_PREFIX.size());
     gitPathA = gitPathA.substr(0, gitPathA.find_last_not_of("\r\n") + 1);
-    auto gitPath = CUnicodeUtils::GetUnicode<std::wstring>(gitPathA);
+    auto gitPath = CUnicodeUtils::StdGetUnicode(gitPathA, CP_UTF8);
     if (gitPath.empty())
         return gitPath;
 
@@ -684,7 +684,7 @@ std::optional<AdminDir> GetAdminDirPath(const std::wstring_view projectTopDir) {
     if (!contents)
         return std::nullopt;
 
-    auto commonDir = CUnicodeUtils::GetUnicode<std::wstring>(std::string_view{*contents});
+    auto commonDir = str::GitUTF8ToWString(contents->c_str());
     tgit::wstr::Trim(commonDir, L"\r\n"sv);
     PathUtils::ConvertToBackslash(commonDir);
     if (::PathIsRelative(commonDir.c_str()))
@@ -996,7 +996,7 @@ public:
         Reset();
         if (pPath.empty())
             return;
-        m_sFwdslashPath = CUnicodeUtils::StdGetUnicode(pPath);
+        m_sFwdslashPath = CUnicodeUtils::StdGetUnicode(pPath, CP_UTF8);
         detail::SanitizeRootPath(m_sFwdslashPath, L'/');
     }
 
@@ -2462,7 +2462,7 @@ int CTGitPathList::ParserFromLsFileSimple(const std::string& out, const unsigned
             return -1;
 
         std::string_view multibyte(&out[pos], endOfLine - pos);
-        auto pathstring = CUnicodeUtils::GetUnicode<std::wstring>(multibyte);
+        auto pathstring = CUnicodeUtils::StdGetUnicode(multibyte, CP_UTF8);
         // SetFromGit resets the path
         if (pathstring.ends_with(L'/')) {
             pathstring.pop_back();
@@ -2521,7 +2521,7 @@ int CTGitPathList::ParserFromLsFile(const std::string& out) {
         const size_t fileNameEnd = out.find('\0', pos);
         if (fileNameEnd == std::string::npos || fileNameEnd == pos || pos - lineStart != expected_line_width)
             return -1;
-        const auto pathstring = CUnicodeUtils::GetUnicode<std::wstring>(std::string_view(&out[pos], fileNameEnd - pos));
+        const auto pathstring = CUnicodeUtils::StdGetUnicode(std::string_view(&out[pos], fileNameEnd - pos), CP_UTF8);
         const bool isDir = (strtol(&out[modestart], nullptr, 8) & git_filemode_t::GIT_FILEMODE_TREE) == git_filemode_t::GIT_FILEMODE_TREE;
         // SetFromGit resets the path
         path.SetFromGit(pathstring, isDir);
@@ -2589,13 +2589,13 @@ int CTGitPathList::ParserFromLog(const std::string& log) { // NOLINT(*-function-
                 if (filenameEnd == std::string::npos || pos == filenameEnd || filenameEnd - pos >= INT_MAX)
                     return -1;
                 // old filename before rename
-                oldPathname = CUnicodeUtils::GetUnicode<std::wstring>(std::string_view(&log[pos], filenameEnd - pos));
+                oldPathname = CUnicodeUtils::StdGetUnicode(std::string_view(&log[pos], filenameEnd - pos), CP_UTF8);
                 pos = filenameEnd + 1;
             }
             const size_t filenameEnd = log.find('\0', pos);
             if (filenameEnd == std::string::npos || pos == filenameEnd || filenameEnd - pos >= INT_MAX)
                 return -1;
-            const auto pathname = CUnicodeUtils::GetUnicode<std::wstring>(std::string_view(&log[pos], filenameEnd - pos));
+            const auto pathname = CUnicodeUtils::StdGetUnicode(std::string_view(&log[pos], filenameEnd - pos), CP_UTF8);
             pos = filenameEnd + 1;
 
             if (const auto existing = duplicateMap.find(pathname); existing != duplicateMap.end()) {
@@ -2637,14 +2637,14 @@ int CTGitPathList::ParserFromLog(const std::string& log) { // NOLINT(*-function-
             if (tabstart == std::string::npos || tabstart - pos >= INT_MAX)
                 return -1;
 
-            const auto statAdd = CUnicodeUtils::GetUnicode<std::wstring>(std::string_view(&log[pos], tabstart - pos));
+            const auto statAdd = CUnicodeUtils::StdGetUnicode(std::string_view(&log[pos], tabstart - pos), CP_UTF8);
             pos = tabstart + 1;
 
             tabstart = log.find('\t', pos); // find end of second number (removed lines)
             if (tabstart == std::string::npos || tabstart - pos >= INT_MAX)
                 return -1;
 
-            const auto statDel = CUnicodeUtils::GetUnicode<std::wstring>(std::string_view(&log[pos], tabstart - pos));
+            const auto statDel = CUnicodeUtils::StdGetUnicode(std::string_view(&log[pos], tabstart - pos), CP_UTF8);
             pos = tabstart + 1;
 
             if (pos >= logend)
@@ -2657,13 +2657,13 @@ int CTGitPathList::ParserFromLog(const std::string& log) { // NOLINT(*-function-
                 const size_t endPathname = log.find('\0', pos);
                 if (endPathname == std::string::npos || pos == endPathname || endPathname - pos >= INT_MAX)
                     return -1;
-                oldPathname = CUnicodeUtils::GetUnicode<std::wstring>(std::string_view(&log[pos], endPathname - pos));
+                oldPathname = CUnicodeUtils::StdGetUnicode(std::string_view(&log[pos], endPathname - pos), CP_UTF8);
                 pos = endPathname + 1;
             }
             const size_t endPathname = log.find('\0', pos);
             if (endPathname == std::string::npos || pos == endPathname || endPathname - pos >= INT_MAX)
                 return -1;
-            const auto pathname = CUnicodeUtils::GetUnicode<std::wstring>(std::string_view(&log[pos], endPathname - pos));
+            const auto pathname = CUnicodeUtils::StdGetUnicode(std::string_view(&log[pos], endPathname - pos), CP_UTF8);
             pos = endPathname + 1;
 
             // SetFromGit resets the path. numstat does not say, so "not a directory".
@@ -2699,14 +2699,14 @@ int CTGitPathList::ParserFromLFSLocks(const unsigned int action, const std::wstr
             if (r["id"].get<std::string>().empty())
                 continue;
             CTGitPath gitPath;
-            gitPath.SetFromGit(CUnicodeUtils::GetUnicode<std::wstring>(r["path"].get<std::string>()));
+            gitPath.SetFromGit(str::GitUTF8ToWString(r["path"].get<std::string>().c_str()));
             gitPath.m_Action = action;
-            gitPath.m_LFSLockOwner = CUnicodeUtils::GetUnicode<std::wstring>(r["owner"]["name"].get<std::string>());
+            gitPath.m_LFSLockOwner = str::GitUTF8ToWString(r["owner"]["name"].get<std::string>().c_str());
             AddPath(gitPath);
         }
     } catch (json::parse_error& ex) {
         if (err)
-            err->append(CUnicodeUtils::GetUnicode<std::wstring>(std::string_view(ex.what())));
+            err->append(CStringW(ex.what()).GetString());
         return -1;
     }
     return 0;
@@ -2753,11 +2753,11 @@ int CTGitPathList::FillLFSLocks(const GitRunner& git, const unsigned int action,
     std::string errb;
     if (git({L"git.exe", L"lfs", L"locks", L"--json"}, &out, &errb) != 0) {
         if (err)
-            err->append(CUnicodeUtils::GetUnicode<std::wstring>(std::string_view(errb.data(), errb.size())));
+            err->append(CUnicodeUtils::StdGetUnicode(std::string_view(errb.data(), errb.size()), CP_UTF8));
         return -1;
     }
 
-    return ParserFromLFSLocks(action, CUnicodeUtils::GetUnicode<std::wstring>(std::string_view(out.data(), out.size())), err);
+    return ParserFromLFSLocks(action, CUnicodeUtils::StdGetUnicode(std::string_view(out.data(), out.size()), CP_UTF8), err);
 }
 
 
@@ -2801,7 +2801,7 @@ int CTGitPathList::FillBasedOnIndexFlags( // NOLINT(*-function-cognitive-complex
             if (!e || !((e->flags & flag) || (e->flags_extended & flagextended)) || !e->path)
                 continue;
 
-            const std::wstring one = CUnicodeUtils::StdGetUnicode(wil::zstring_view{e->path});
+            const std::wstring one = str::GitUTF8ToWString(e->path);
 
             if (filter && !filter->GetWinPathString().empty() && one != filter->GetGitPathString()) {
                 if (!one.starts_with(filter->GetGitPathString() + L'/'))

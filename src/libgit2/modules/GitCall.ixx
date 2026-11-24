@@ -629,9 +629,9 @@ int RunReceiver(const til::ArgvData& argv, Receiver&& recv, ErrStr* outputErr = 
 	CGitCall call{ argv.SerializeArgv(has_weird_paths()), CGitCall::LineReceiver{ std::forward<Receiver>(recv) }, &err };
 	auto&& ret = Run(call);
 	if (outputErr)
-		*outputErr = CUnicodeUtils::GetUnicode<ErrStr>(err);
+		*outputErr = CUnicodeUtils::StdGetUnicode<ErrStr>(err, CP_UTF8);
 	else
-		gitLastErr = CUnicodeUtils::StdGetUnicode(err);
+		gitLastErr = CUnicodeUtils::StdGetUnicode(err, CP_UTF8);
 
 	return ret;
 }
@@ -713,7 +713,7 @@ int RunLogFile(const CStringW& atl_cmd, const CStringW& filename, CStringW* cons
 	std::string errBytes;
 	auto&& ret = RunLogFile(std::wstring{atl_cmd}, str::StringView{filename}, &errBytes);
 	if (stdErr)
-		*stdErr += CUnicodeUtils::GetUnicode<CStringW>(errBytes);
+		*stdErr += CUnicodeUtils::StdGetUnicode<CStringW>(errBytes, CP_UTF8);
 	return ret;
 }
 

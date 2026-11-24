@@ -391,7 +391,7 @@ public:
 			} catch (const std::exception& ex) {
 				m_sErr.Format(L"Could do diff for \"%ls\".\nlibgit reports:\n%s",
 				              m_CommitHash.ToString().data(),
-				              CUnicodeUtils::GetUnicode<CString>(ex.what()));
+				              CStringW(ex.what()).GetString());
 				tgit::DebugOutput::TraceRaw(std::wstring(__FUNCTION__ L": " + m_sErr + L'\n'));
 				git_free_commit(&commit);
 				return -1;
@@ -407,12 +407,12 @@ public:
 				int isBin, inc, dec, isDir;
 				git_get_diff_file(git->GetGitDiff(), file, j, &newname, &oldname, &isDir, &status, &isBin, &inc, &dec);
 
-				auto strnewname = CUnicodeUtils::StdGetUnicode(newname);
+				auto strnewname = str::GitUTF8ToWString(newname);
 				// SetFromGit resets the path
 				if (strcmp(newname, oldname) == 0)
 					path.SetFromGit(strnewname, !!isDir);
 				else {
-					auto stroldname = CUnicodeUtils::StdGetUnicode(oldname);
+					auto stroldname = str::GitUTF8ToWString(oldname);
 					path.SetFromGit(strnewname, stroldname, !!isDir);
 				}
 				path.ParseAndUpdateStatus(status);
@@ -469,7 +469,7 @@ public:
 				const size_t deltas = git_diff_num_deltas(diff.get());
 				for (size_t i = 0; i < deltas; ++i) {
 					const git_diff_delta* delta = git_diff_get_delta(diff.get(), i);
-					m_SimpleFileList.push_back(CUnicodeUtils::StdGetUnicode(delta->new_file.path));
+					m_SimpleFileList.push_back(str::GitUTF8ToWString(delta->new_file.path));
 				}
 			}
 
@@ -524,7 +524,7 @@ public:
 					return -1;
 				}
 
-				m_SimpleFileList.push_back(CUnicodeUtils::StdGetUnicode(newname));
+				m_SimpleFileList.push_back(str::GitUTF8ToWString(newname));
 			}
 
 			git_diff_flush(git->GetGitSimpleListDiff());
@@ -570,7 +570,7 @@ public:
 				rev.m_Ref.Format(L"%s@{%zu}", ref.data(), i);
 				rev.GetCommitterDate() = CTime(git_reflog_entry_committer(entry)->when.time);
 				if (git_reflog_entry_message(entry) != nullptr) {
-					CString one = CUnicodeUtils::GetUnicode<CString>(git_reflog_entry_message(entry));
+					CString one = str::GitUTF8ToCStringW(libgit2::git_reflog_entry_message(entry));
 					const int message = one.Find(L": ");
 					if (message > 0) {
 						rev.m_RefAction = one.Left(message);
@@ -601,7 +601,7 @@ public:
 				rev.m_CommitHash = CGitHash::FromRaw(new_oid->hash);
 				rev.GetCommitterDate() = CTime(win32_cast(time));
 
-				CString one = CUnicodeUtils::GetUnicode<CString>(msg);
+				CString one = str::GitUTF8ToCStringW(msg);
 				const int message = one.Find(L": ");
 				if (message > 0) {
 					rev.m_RefAction = one.Left(message);

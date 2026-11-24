@@ -311,7 +311,7 @@ CStringW UnescapeGitQuotePathA(const std::string_view s) {
                 t += c;
         }
     }
-    return CUnicodeUtils::GetUnicode<CStringW>(t);
+    return str::GitUTF8ToCStringW(t.GetString());
 }
 
 
@@ -400,7 +400,7 @@ std::expected<long, int> TryGetConfigLong(const git_config* const config, const 
 /// What CAutoStrArray::AppendTo was.
 void AppendTo(const git_strarray& array, std::vector<std::wstring>& list) {
     for (size_t i = 0; i < array.count; ++i)
-        list.push_back(CUnicodeUtils::StdGetUnicode(wil::zstring_view{array.strings[i]}));
+        list.push_back(str::GitUTF8ToWString(array.strings[i]));
 }
 
 
@@ -413,7 +413,7 @@ CStringW GetLibGit2LastErr(const CStringW& msg = {}) {
         return msg + L'\n' + GetLibGit2LastErr();
 
     if (const git_error* libgit2err = git_error_last()) {
-        const auto lastError = CUnicodeUtils::GetUnicode<CStringW>(std::string_view{libgit2err->message});
+        const auto lastError = str::GitUTF8ToCStringW(libgit2err->message);
         tgit::libgit2::git_error_clear();
         return L"libgit2 returned: " + lastError;
     } else {
@@ -845,10 +845,11 @@ public:
         auto sErr = std::string{};
         CGitCall call{argv.SerializeArgv(has_weird_paths()), &sOut, &sErr};
         auto&& ret = GitCall::Run(call);
+        // git's output, possibly -z NUL-separated: sized, so embedded NULs survive.
         if (out)
-            *out = CUnicodeUtils::GetUnicode<wstr::CString>(sOut);
+            *out = CUnicodeUtils::StdGetUnicode<wstr::CString>(sOut, CP_UTF8);
         if (err)
-            *err = CUnicodeUtils::GetUnicode<wstr::CString>(sErr);
+            *err = CUnicodeUtils::StdGetUnicode<wstr::CString>(sErr, CP_UTF8);
         return ret;
     }
 
@@ -979,7 +980,7 @@ public:
      * so upgrades do not keep exporting a binary that no longer exists.
      */
     [[nodiscard]] CStringW GetNotesRef() const {
-        return CUnicodeUtils::GetUnicode<CStringW>(std::string_view{git_default_notes_ref()});
+        return str::GitUTF8ToCStringW(git_default_notes_ref());   // gitdll's, not libgit2's
     }
 
 
@@ -1857,8 +1858,8 @@ int libgit2_addto_map_each_ref_fn(git_reference* rawref, void* payload) {
     const wil::unique_git_reference ref{std::move(rawref)};
     const auto payloadContent = static_cast<map_each_ref_payload*>(payload);
 
-    const auto ref_name = wil::zstring_view{git_reference_name(ref.get())};
-    std::wstring str = CUnicodeUtils::StdGetUnicode(ref_name);
+    const auto ref_name = wil::zstring_view{libgit2::git_reference_name(ref.get())};
+    std::wstring str = str::GitUTF8ToWString(ref_name.c_str());
 
     wil::unique_git_object gitObject;
     if (git_revparse_single(&gitObject, payloadContent->repo, ref_name.c_str()))
@@ -2083,7 +2084,7 @@ std::wstring CGit::ReadConfigValue(const CStringW& name, const CStringW& def_, c
             return def;
         }
 
-        return CUnicodeUtils::StdGetUnicode(str::StringView{value});
+        return str::GitUTF8ToWString(value.GetString());
     } else {
         til::ArgvData argv{L"git.exe", L"config"};
         if (canonicalizeBool)
@@ -2221,7 +2222,7 @@ int CGit::GetCurrentBranchFromFile(const fs::path& projectRoot, CStringW& branch
     if (constexpr auto pfx = "ref: refs/heads/"_zv; headLine.starts_with(pfx)) {
         const auto in_str = headLine.substr(pfx.size());
         // On a branch. It might not exist, but HEAD looks good enough.
-        branchOut = CUnicodeUtils::GetUnicode<CStringW>(in_str);
+        branchOut = CUnicodeUtils::StdGetUnicode<CStringW>(in_str, CP_UTF8);   // a slice: sized
         return branchOut.IsEmpty() ? GFail : 0;
     }
 
@@ -2778,7 +2779,7 @@ CStringW CGit::DerefFetchHead() const {
         }
     }
 
-    return CUnicodeUtils::GetUnicode<CStringW>(hashToReturn);
+    return str::GitUTF8ToCStringW(hashToReturn.c_str());
 }
 
 
@@ -2813,7 +2814,7 @@ int CGit::GetBranchList(std::vector<std::wstring>& list, int* current, const BRA
                 if (git_branch_name(&name, ref.get()))
                     continue;
 
-                std::wstring branchname = CUnicodeUtils::StdGetUnicode(wil::zstring_view{name});
+                std::wstring branchname = str::GitUTF8ToWString(name);
                 if (branchType & GIT_BRANCH_REMOTE)
                     list.push_back(L"remotes/" + branchname);
                 else {
@@ -2842,7 +2843,7 @@ int CGit::GetBranchList(std::vector<std::wstring>& list, int* current, const BRA
                                        if (lineA.find(" -> ") != std::string_view::npos)
                                            return; // skip something like: refs/origin/HEAD -> refs/origin/master
 
-                                       auto branch = CUnicodeUtils::StdGetUnicode(lineA);
+                                       auto branch = CUnicodeUtils::StdGetUnicode(lineA, CP_UTF8);   // a slice: sized
                                        if (lineA[0] == '*') {
                                            if (skipCurrent)
                                                return;
@@ -2982,7 +2983,7 @@ int CGit::GetRemoteList(std::vector<std::wstring>& list) const {
         [&](const std::string_view lineA) {
             if (lineA.empty())
                 return;
-            list.push_back(CUnicodeUtils::StdGetUnicode(lineA));
+            list.push_back(CUnicodeUtils::StdGetUnicode(lineA, CP_UTF8));   // a slice: sized
         }
     );
 }
@@ -3024,7 +3025,7 @@ bool CGit::GetRemoteRefsLibGit2(const CStringW& remote, REF_VECTOR& list, bool i
     }
 
     for (size_t i = 0; i < size; i++) {
-        auto ref = CUnicodeUtils::GetUnicode<CStringW>(std::string_view{heads[i]->name});
+        auto ref = str::GitUTF8ToCStringW(heads[i]->name);
         CStringW shortname;
         if (details::GetShortName(ref, shortname, L"refs/tags/")) {
             if (!includeTags)
@@ -3078,7 +3079,7 @@ int CGit::GetRemoteRefs(const CStringW& remote, REF_VECTOR& list, const bool inc
                     // OID, tab, refname
                     return;
                 const CGitHash hash = CGitHash::FromHexStr(origLineA.substr(0, GitFormatHolder::GitHashSize() * 2));
-                const auto ref = CUnicodeUtils::GetUnicode<CStringW>(origLineA.substr(GitFormatHolder::GitHashSize() * 2 + strlen("\t")));
+                const auto ref = CUnicodeUtils::StdGetUnicode<CStringW>(origLineA.substr(GitFormatHolder::GitHashSize() * 2 + strlen("\t")), CP_UTF8);   // a slice: sized
                 CStringW shortname;
                 if (details::GetShortName(ref, shortname, L"refs/tags/")) {
                     if (!includeTags)
@@ -3871,7 +3872,7 @@ int CGit::GetGitNotes(const CGitHash& hash, CStringW& notes) const {
         return 0;
     } else if (ret)
         return -1;
-    notes = CUnicodeUtils::GetUnicode<CStringW>(std::string_view{git_note_message(note.get())});
+    notes = str::GitUTF8ToCStringW(libgit2::git_note_message(note.get()));
     return 0;
 }
 
@@ -3912,17 +3913,17 @@ int CGit::get_value_libgit2(const CStringW& tagName, CStringW& output, const tim
         output = TGitH::GetLibGit2LastErr();
         return -1;
     }
-    output = L"tag " + CUnicodeUtils::GetUnicode<CStringW>(std::string_view{git_tag_name(tag.get())}) + L"\n";
+    output = L"tag " + str::GitUTF8ToCStringW(libgit2::git_tag_name(tag.get())) + L"\n";
     const auto tagger = git_tag_tagger(tag.get());
     if (tagger) {
         output += "tagger ";
         if (tagger->name) {
-            output += CUnicodeUtils::GetUnicode<CStringW>(std::string_view{tagger->name});
+            output += str::GitUTF8ToCStringW(tagger->name);
             output += L' ';
         }
         if (tagger->email) {
             output += L'<';
-            output += CUnicodeUtils::GetUnicode<CStringW>(std::string_view{tagger->email});
+            output += str::GitUTF8ToCStringW(tagger->email);
             output += L'>';
             output += L' ';
         }
@@ -3930,7 +3931,7 @@ int CGit::get_value_libgit2(const CStringW& tagName, CStringW& output, const tim
         output += L'\n';
     }
     output += L'\n';
-    output += CUnicodeUtils::GetUnicode<CStringW>(std::string_view{git_tag_message(tag.get())});
+    output += str::GitUTF8ToCStringW(libgit2::git_tag_message(tag.get()));   // "or NULL" for a message-less tag
     output.TrimRight().AppendChar(L'\n');
     return 0;
 }
@@ -3959,7 +3960,7 @@ std::expected<std::wstring, int> CGit::DescribeCommit(const CGitHash& hash) cons
         return UnexFail;
 
     // what CAutoBuf::ToString() was: the buffer's bytes, UTF-8 decoded
-    auto&& result = CUnicodeUtils::StdGetUnicode({describe_buf.ptr, describe_buf.size});
+    auto&& result = CUnicodeUtils::StdGetUnicode({describe_buf.ptr, describe_buf.size}, CP_UTF8);
     return result;
 }
 

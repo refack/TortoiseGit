@@ -846,7 +846,7 @@ bool ReadStringFromTextFile(const CString& path, CString& text) {
         return false;
     buf.resize(bytesread);
 
-    text = CUnicodeUtils::GetUnicode<CString>(std::string_view{buf});
+    text = CUnicodeUtils::StdGetUnicode<CString>(buf, CP_UTF8);   // the whole file: sized
     return true;
 }
 

@@ -25,6 +25,7 @@ import str_utils;
 import TGitPath;
 import git_h;
 import invarients;
+import libgit2;
 
 namespace fs = std::filesystem;
 using namespace RegistryDep;
@@ -168,7 +169,8 @@ namespace details {
 	template <class TEntry>
 	struct EntryList {
 		using entry = TEntry;
-		static_assert(entry{}.NameView);
+		static_assert(requires(const entry& e) { { e.NameView() } -> std::convertible_to<std::wstring_view>; },
+		              "EntryList's sorted-name helpers read entries through NameView()");
 
 		[[nodiscard]] auto begin() noexcept { return m_entries.begin(); }
 		[[nodiscard]] auto begin() const noexcept { return m_entries.begin(); }
@@ -814,7 +816,7 @@ int CGitIndexList::ReadIndex(const std::wstring& dgitdir) {
 		const git_index_entry* e = git_index_get_byindex(index.get(), i);
 
 		auto& item = m_entries[i];
-		item.m_FileName = CUnicodeUtils::StdGetUnicode(e->path);
+		item.m_FileName = str::GitUTF8ToWString(e->path);
 		if (e->mode & S_IFDIR)
 			item.m_FileName += L'/';
 		static_assert(std::is_same_v<decltype(item.m_ModifyTime), decltype(e->mtime.seconds)>);
@@ -871,14 +873,14 @@ std::expected<void, int> CGitIndexList::ReadIncomingOutgoing(git_repository* rep
 			return std::unexpected(-1);
 
 		// StripRefName still speaks CString; a null target reads as empty either way
-		m_branch = std::wstring(TGitH::StripRefName(CUnicodeUtils::GetUnicode<CString>(git_reference_symbolic_target(head.get()))));
+		m_branch = std::wstring(TGitH::StripRefName(str::GitUTF8ToCStringW(libgit2::git_reference_symbolic_target(head.get()))));
 		return {};
 	}
 
 	if (git_repository_head(head.put(), repository) < 0)
 		return std::unexpected(-1);
 
-	m_branch = CUnicodeUtils::StdGetUnicode(git_reference_shorthand(head.get())); // nullptr reads as empty
+	m_branch = str::GitUTF8ToWString(libgit2::git_reference_shorthand(head.get())); // nullptr reads as empty
 
 	wil::unique_git_buf upstreambranchname;
 	git_oid upstream{};
@@ -1090,7 +1092,7 @@ std::expected<void, int> CGitHeadFileList::GetPackRef(const std::wstring& gitdir
 			continue;
 
 		if (const auto refHash = CGitHash::FromHexStr(line.substr(0, space)); !refHash.IsEmpty())
-			m_PackRefMap[CUnicodeUtils::GetUnicode<std::wstring>(ref)] = refHash;
+			m_PackRefMap[CUnicodeUtils::StdGetUnicode(ref, CP_UTF8)] = refHash;
 	}
 	return {};
 }
@@ -1130,7 +1132,7 @@ std::expected<void, int> CGitHeadFileList::ReadHeadHash(const std::wstring& gitd
 			return std::unexpected(-1);
 
 		// m_HeadRefFile keeps the trimmed text; ref is only its first line
-		m_HeadRefFile = CUnicodeUtils::GetUnicode<std::wstring>(head.substr(refPrefix.size()));
+		m_HeadRefFile = CUnicodeUtils::StdGetUnicode(head.substr(refPrefix.size()), CP_UTF8);
 		details::TrimSpace(m_HeadRefFile);
 		int start = 0;
 		const std::wstring ref = tgit::wstr::Tokenize(m_HeadRefFile, L"\n", start);
@@ -1246,7 +1248,7 @@ void CGitHeadFileList::ReadTreeRecursive(git_repository& repo, const git_tree* t
 			// CGit::StringAppend, a failed conversion contributes nothing rather than throwing
 			CGitTreeItem item;
 			item.m_Hash = git_tree_entry_id(entry);
-			item.m_FileName = base + CUnicodeUtils::StdGetUnicode(git_tree_entry_name(entry));
+			item.m_FileName = base + str::GitUTF8ToWString(libgit2::git_tree_entry_name(entry));
 			if (isSubmodule)
 				item.m_FileName += L'/';
 			m_entries.push_back(std::move(item));
@@ -1258,7 +1260,7 @@ void CGitHeadFileList::ReadTreeRecursive(git_repository& repo, const git_tree* t
 		if (!object)
 			continue;
 		std::wstring parent = base;
-		parent += CUnicodeUtils::StdGetUnicode(git_tree_entry_name(entry));
+		parent += str::GitUTF8ToWString(libgit2::git_tree_entry_name(entry));
 		parent += L'/';
 		ReadTreeRecursive(repo, reinterpret_cast<git_tree*>(object.get()), parent);
 	}

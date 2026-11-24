@@ -60,7 +60,7 @@ bool CPersonalDictionary::Load()
 
 	for (std::string line; std::getline(File, line);)
 	{
-		auto sWord = CUnicodeUtils::GetUnicode<std::wstring>(line);
+		auto sWord = tgit::str::GitUTF8ToWString(line.c_str());
 		tgit::wstr::Trim(sWord);
 		if (sWord.empty() || sWord.length() >= PDICT_MAX_WORD_LENGTH)
 			continue;

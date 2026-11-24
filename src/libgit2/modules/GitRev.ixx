@@ -232,7 +232,7 @@ public:
 					if (const char* body = strchr(msg, '\n'); !body)
 						entry.m_Subject = str::UTF8ToWString(str::cstr_range_s(msg)).c_str();
 					else
-						entry.m_Subject = CUnicodeUtils::GetUnicode<CString>(std::string_view(msg, body - msg));
+						entry.m_Subject = CUnicodeUtils::StdGetUnicode<CString>(std::string_view(msg, body - msg), CP_UTF8);   // a slice: sized
 					auto tagger = git_tag_tagger(tag.get());
 					if (tagger)
 					{

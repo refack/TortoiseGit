@@ -281,6 +281,10 @@ using ::git_clone;
 using ::git_oid_is_zero;
 using ::git_oid_equal;
 using ::git_reference_name;
+using ::git_reference_symbolic_target;
+using ::git_note_message;
+using ::git_tag_name;
+using ::git_tag_message;
 
 
 // Reigning in MACROS
