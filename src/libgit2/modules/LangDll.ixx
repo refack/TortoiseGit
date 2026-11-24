@@ -18,7 +18,12 @@ using namespace tgit;
 
 
 
+// Exported under LangDll:: - ShellCache, ShellState, SetMainPage, SetDialogs3 and
+// FirstStartWizardLanguage name it that way; the module's own uses stay unqualified.
+export namespace LangDll {
 constexpr auto s_defaultLang = DWORD{ 1033 };
+}
+using LangDll::s_defaultLang;
 constexpr auto s_languagesfolder = L"Languages\\"sv;
 
 

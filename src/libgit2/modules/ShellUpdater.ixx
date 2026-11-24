@@ -4,6 +4,7 @@ module;
 
 export module CShellUpdater;
 import git_h;
+import wil;		// RIAA::CAutoFile, RIAA::CAutoRegKey (RIAA.ixx folded into wil)
 import str_utils;
 import TGitPath;
 import DebugOutput;

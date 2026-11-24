@@ -1,4 +1,4 @@
-﻿module;
+module;
 #include <windows.h>
 
 
@@ -55,7 +55,7 @@ constexpr auto TGITCACHE_FLAGS_MASK = 0x0f;
  */
 struct TGITCacheRequest {
     DWORD flags{};
-    auto path = std::array<wchar_t, MAX_PATH>{};
+    std::array<wchar_t, MAX_PATH> path{};
 };
 
 
@@ -85,7 +85,7 @@ static_assert(
  */
 struct TGITCacheCommand {
     BYTE command{}; ///< the command to execute
-    auto path = std::array<wchar_t, MAX_PATH>{};
+    std::array<wchar_t, MAX_PATH> path{};
 };
 
 
@@ -167,7 +167,7 @@ bool SendCacheCommand(const BYTE command, const WCHAR* path = nullptr) // the de
         TGITCacheCommand cmd{};
         cmd.command = command;
         if (path)
-            wcsncpy_s(cmd.path, path, _TRUNCATE);
+            wcsncpy_s(cmd.path.data(), cmd.path.size(), path, _TRUNCATE);
 
         int retrycount = 2;
         bool fSuccess; // NOLINT(*-init-variables)
@@ -214,14 +214,14 @@ bool SendCacheCommand(const BYTE command, const WCHAR* path = nullptr) // the de
  * by sending TGITCACHECOMMAND_BLOCK and TGITCACHECOMMAND_UNBLOCK.
  */
 class CBlockCacheForPath {
-    auto path = std::array<wchar_t, MAX_PATH>{};
+    std::array<wchar_t, MAX_PATH> path{};
     bool m_bBlocked = false;
 
 public:
     explicit CBlockCacheForPath(const WCHAR* aPath) {
-        wcsncpy_s(path, aPath, _countof(path) - 1);
+        wcsncpy_s(path.data(), path.size(), aPath, path.size() - 1);
 
-        if (!SendCacheCommand(TGITCACHECOMMAND_BLOCK, path))
+        if (!SendCacheCommand(TGITCACHECOMMAND_BLOCK, path.data()))
             return;
 
         // Wait a short while to make sure the cache has
@@ -241,7 +241,7 @@ public:
             if (retry > 0)
                 Sleep(10);
 
-            if (SendCacheCommand(TGITCACHECOMMAND_UNBLOCK, path))
+            if (SendCacheCommand(TGITCACHECOMMAND_UNBLOCK, path.data()))
                 break;
         }
     }
