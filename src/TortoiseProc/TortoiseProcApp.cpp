@@ -340,7 +340,7 @@ BOOL CTortoiseProcApp::InitInstance() {
 			// make sure all config files are read in order to check that none contains an error
 			std::ignore = g_Git.GetConfigValue(L"doesnot.exist");
 		} catch (const std::exception& msg) {
-			err = CUnicodeUtils::GetUnicode<CString>(msg.what());
+			err = CString(msg.what());
 		}
 
 		if (!err.IsEmpty()) {

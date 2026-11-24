@@ -1,4 +1,4 @@
-﻿// TortoiseGitBlame - a Viewer for Git Blames
+// TortoiseGitBlame - a Viewer for Git Blames
 
 // Copyright (C) 2008-2021, 2023, 2025-2026 - TortoiseGit
 // Copyright (C) 2003 Don HO <donho@altern.org>
@@ -333,7 +333,7 @@ static int FindUtf8Lower(const CStringA& strA, bool allAscii, const CString& fin
 	if (allAscii)
 		return FindAsciiLower(strA, findA);
 
-	auto strW = CUnicodeUtils::GetUnicode<CString>(strA);
+	auto strW = tgit::str::GitUTF8ToCStringW(strA.GetString());
 	return strW.MakeLower().Find(findW);
 }
 
@@ -429,5 +429,5 @@ CString CTortoiseGitBlameData::UnquoteFilename(const std::string_view s) {
 	if (s[0] == '"')
 		return TGitH::UnescapeGitQuotePathA(s.substr(1));
 	else
-		return CUnicodeUtils::GetUnicode<CString>(s);
+		return CUnicodeUtils::StdGetUnicode<CString>(s, CP_UTF8);
 }

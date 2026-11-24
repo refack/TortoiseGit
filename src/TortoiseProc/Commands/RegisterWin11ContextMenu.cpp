@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2023-2025 - TortoiseGit
 // Copyright (C) 2025 - TortoiseSVN
@@ -127,7 +127,7 @@ std::wstring RegisterWin11ContextMenuCommand::ReRegisterPackage()
 		}
 		catch (const std::exception& ex)
 		{
-			return CUnicodeUtils::StdGetUnicode(ex.what(), CP_UTF8);
+			return tgit::str::GitUTF8ToWString(ex.what());
 		}
 		return {};
 	});

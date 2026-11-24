@@ -477,7 +477,7 @@ BOOL StartExtMerge(
 	) {
 		std::string out;
 		if (g_Git.Run({ L"git.exe", L"add", L"-f", L"--", mergedfile.GetGitPathString() }, &out)) {
-			MessageBox(GetExplorerHWND(), CUnicodeUtils::StdGetUnicode(out).c_str(), L"TortoiseGit", MB_OK | MB_ICONERROR);
+			MessageBox(GetExplorerHWND(), CUnicodeUtils::StdGetUnicode(out, CP_UTF8).c_str(), L"TortoiseGit", MB_OK | MB_ICONERROR);
 			return FALSE;
 		}
 	} else {

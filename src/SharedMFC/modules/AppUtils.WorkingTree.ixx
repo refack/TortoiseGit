@@ -63,7 +63,7 @@ public:
 		if (strA.IsEmpty())
 			return FALSE;
 
-		rString = CUnicodeUtils::GetUnicode<CString>(strA);
+		rString = tgit::str::GitUTF8ToCStringW(strA.GetString());
 		return TRUE;
 	}
 

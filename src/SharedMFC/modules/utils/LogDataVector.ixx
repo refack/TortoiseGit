@@ -1,4 +1,4 @@
-﻿module;
+module;
 #include <gitdll.h>	// GIT_LOG, git_get_log_*, git_get_notes; textual, so before the imports LogDataVector.h brings
 
 
@@ -235,7 +235,7 @@ int CLogDataVector::ParserFromLog(const CTGitPath* path, const DWORD count, DWOR
 		CAutoLocker lock(g_Git.m_critGitDllSec);
 		g_Git.ForceReInitDll();
 	} catch (const std::exception& msg) {
-		MessageBox(nullptr, L"Could not initialize libgit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()), L"TortoiseGit", MB_ICONERROR);
+		MessageBox(nullptr, L"Could not initialize libgit.\nlibgit reports:\n" + CString(msg.what()), L"TortoiseGit", MB_ICONERROR);
 		return -1;
 	}
 
@@ -247,7 +247,7 @@ int CLogDataVector::ParserFromLog(const CTGitPath* path, const DWORD count, DWOR
 	} catch (const std::exception& msg) {
 		CAutoLocker lock(g_Git.m_critGitDllSec);
 		git_close_log(handle, 0);
-		MessageBox(nullptr, L"Could not open log.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()), L"TortoiseGit", MB_ICONERROR);
+		MessageBox(nullptr, L"Could not open log.\nlibgit reports:\n" + CString(msg.what()), L"TortoiseGit", MB_ICONERROR);
 		return -1;
 	}
 
@@ -259,7 +259,7 @@ int CLogDataVector::ParserFromLog(const CTGitPath* path, const DWORD count, DWOR
 			return ret;
 		}
 	} catch (const std::exception& msg) {
-		MessageBox(nullptr, L"Could not get first commit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()), L"TortoiseGit", MB_ICONERROR);
+		MessageBox(nullptr, L"Could not get first commit.\nlibgit reports:\n" + CString(msg.what()), L"TortoiseGit", MB_ICONERROR);
 		return GitCall::GFail;
 	}
 
@@ -278,7 +278,7 @@ int CLogDataVector::ParserFromLog(const CTGitPath* path, const DWORD count, DWOR
 			[&] { ret = git_get_log_nextcommit(handle, &commit, infomask & TGitH::LOG_INFO_FOLLOW); }();
 		} catch (const std::exception& msg) {
 			MessageBox(nullptr,
-			           L"Could not get next commit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()),
+			           L"Could not get next commit.\nlibgit reports:\n" + CString(msg.what()),
 			           L"TortoiseGit",
 			           MB_ICONERROR);
 			break;
@@ -305,7 +305,7 @@ int CLogDataVector::ParserFromLog(const CTGitPath* path, const DWORD count, DWOR
 			git_get_notes(commit.m_hash, &pNote);
 		}
 		if (pNote) {
-			pRev->m_Notes = CUnicodeUtils::GetUnicode<CString>(pNote);
+			pRev->m_Notes = tgit::str::GitUTF8ToCStringW(pNote);
 			free(pNote);
 			pNote = nullptr;
 		}
@@ -347,7 +347,7 @@ int CLogDataVector::Fill(const std::unordered_set<CGitHash>& hashes) {
 	try {
 		g_Git.ForceReInitDll();
 	} catch (const std::exception& msg) {
-		MessageBox(nullptr, L"Could not initialize libgit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()), L"TortoiseGit", MB_ICONERROR);
+		MessageBox(nullptr, L"Could not initialize libgit.\nlibgit reports:\n" + CString(msg.what()), L"TortoiseGit", MB_ICONERROR);
 		return -1;
 	}
 
@@ -366,7 +366,7 @@ int CLogDataVector::Fill(const std::unordered_set<CGitHash>& hashes) {
 				return -1;
 		} catch (const std::exception& msg) {
 			MessageBox(nullptr,
-			           L"Could not get commit \"" + hash.ToString() + L"\".\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()),
+			           L"Could not get commit \"" + hash.ToString() + L"\".\nlibgit reports:\n" + CString(msg.what()),
 			           L"TortoiseGit",
 			           MB_ICONERROR);
 			return -1;

@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2013-2014, 2019-2020, 2023 - TortoiseGit
 
@@ -29,7 +29,7 @@ protected:
 
 	static void CheckoutCallback(const char *path, size_t cur, size_t tot, void *payload)
 	{
-		CTGitPath tpath{ CUnicodeUtils::StdGetUnicode(path, CP_UTF8) };
+		CTGitPath tpath{ tgit::str::GitUTF8ToWString(path) };
 		auto list = static_cast<CGitProgressList*>(payload);
 		list->m_itemCountTotal = static_cast<int>(tot);
 		list->m_itemCount = static_cast<int>(cur);

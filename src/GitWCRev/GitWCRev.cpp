@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2017-2019, 2021, 2023-2025 - TortoiseGit
 // Copyright (C) 2003-2016 - TortoiseSVN
@@ -234,7 +234,7 @@ bool InsertRevisionW(const wchar_t* def, wchar_t* pBuf, size_t& index, size_t& f
 			return false;
 		memmove(pBuild + Expansion, pBuild, (filelength - (pBuild - pBuf) * sizeof(wchar_t)));
 	}
-	std::wstring hash = CUnicodeUtils::StdGetUnicode(GitStat->HeadHashReadable);
+	std::wstring hash = tgit::str::GitUTF8ToWString(GitStat->HeadHashReadable);
 	memmove(pBuild, hash.c_str(), hashlen * sizeof(wchar_t));
 	filelength += (Expansion * sizeof(wchar_t));
 	return true;
@@ -681,7 +681,7 @@ bool InsertTextW(const wchar_t* def, wchar_t* pBuf, size_t& index, size_t& filel
 			return false;
 		memmove(pBuild + Expansion, pBuild, (filelength - (pBuild - pBuf) * sizeof(wchar_t)));
 	}
-	std::wstring wValue = CUnicodeUtils::GetUnicode<std::wstring>(Value);
+	std::wstring wValue = tgit::str::GitUTF8ToWString(Value.c_str());
 	memmove(pBuild, wValue.c_str(), wValue.length() * sizeof(wchar_t));
 	filelength += (Expansion * sizeof(wchar_t));
 	return true;
@@ -927,7 +927,7 @@ int wmain(int argc, wchar_t* argv[])
 
 	if (!bQuiet)
 	{
-		wprintf(L"HEAD is %s\n", CUnicodeUtils::StdGetUnicode(GitStat.HeadHashReadable).c_str());
+		wprintf(L"HEAD is %s\n", tgit::str::GitUTF8ToWString(GitStat.HeadHashReadable).c_str());
 
 		if (GitStat.HasMods)
 			wprintf(L"Uncommitted modifications found\n");

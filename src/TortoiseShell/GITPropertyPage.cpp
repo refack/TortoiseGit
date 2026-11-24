@@ -456,12 +456,12 @@ void CGitPropertyPage::DisplayCommit(const git_commit* commit, UINT hashLabel, U
 	int encode = CP_UTF8;
 	const char * encodingString = git_commit_message_encoding(commit);
 	if (encodingString)
-		encode = CUnicodeUtils::StdGetCPCode(CUnicodeUtils::GetUnicode<std::wstring>(encodingString));
+		encode = CUnicodeUtils::StdGetCPCode(tgit::str::GitUTF8ToWString(encodingString));
 
 	const git_signature * author = git_commit_author(commit);
-	const tgit::wstr::CString authorName = CUnicodeUtils::StdGetUnicode<tgit::wstr::CString>(author->name, encode);
+	const tgit::wstr::CString authorName = CUnicodeUtils::StdGetUnicode<tgit::wstr::CString>(std::string_view{author->name}, encode);
 
-	tgit::wstr::CString message = CUnicodeUtils::StdGetUnicode<tgit::wstr::CString>(git_commit_message(commit), encode);
+	tgit::wstr::CString message = CUnicodeUtils::StdGetUnicode<tgit::wstr::CString>(std::string_view{git_commit_message(commit)}, encode);
 
 	int start = 0;
 	message = message.Tokenize(L"\n", start);
@@ -545,20 +545,20 @@ void CGitPropertyPage::InitWorkfileView()
 		if ((err = git_repository_head_unborn(repository.get())) == 1)
 		{
 			err = git_reference_lookup(head.put(), repository.get(), "HEAD");
-			branch = CUnicodeUtils::GetUnicode<tgit::wstr::CString>(git_reference_symbolic_target(head.get()));
+			branch = tgit::str::GitUTF8ToCStringW(git_reference_symbolic_target(head.get()));
 			if (StringUtils::StartsWith(branch, L"refs/heads/"))
 				branch = branch.Mid(static_cast<int>(wcslen(L"refs/heads/")));
 		}
 		else if (err == 0 && (err = git_repository_head(head.put(), repository.get())) == 0)
 		{
 			const char * branchChar = git_reference_shorthand(head.get());
-			branch = CUnicodeUtils::GetUnicode<tgit::wstr::CString>(branchChar);
+			branch = tgit::str::GitUTF8ToCStringW(branchChar);
 
 			const char * branchFullChar = git_reference_name(head.get());
 			wil::unique_git_buf upstreambranchnamebuf;
 			if (int ret = git_branch_upstream_name(&upstreambranchnamebuf, repository.get(), branchFullChar); ret == 0)
 			{
-				remotebranch = CUnicodeUtils::GetUnicode<tgit::wstr::CString>(std::string_view(upstreambranchnamebuf.ptr, upstreambranchnamebuf.size).substr(wcslen(L"refs/remotes/")));
+				remotebranch = CUnicodeUtils::StdGetUnicode<tgit::wstr::CString>(std::string_view(upstreambranchnamebuf.ptr, upstreambranchnamebuf.size).substr(wcslen(L"refs/remotes/")), CP_UTF8);
 				int pos = remotebranch.Find(L'/');
 				if (pos > 0)
 				{

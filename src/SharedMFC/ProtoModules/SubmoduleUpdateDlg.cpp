@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2012-2017, 2019, 2022, 2024-2026 - TortoiseGit
 
@@ -76,7 +76,7 @@ static int SubmoduleCallback(git_submodule *sm, const char * /*name*/, void *pay
 {
 	auto list = *static_cast<std::vector<std::wstring>**>(payload);
 	auto prefixList = *(static_cast<std::vector<std::wstring>**>(payload) + 1);
-	CString path = CUnicodeUtils::GetUnicode<CString>(git_submodule_path(sm));
+	CString path = tgit::str::GitUTF8ToCStringW(git_submodule_path(sm));
 	if (prefixList->empty())
 		list->push_back(std::wstring(path));
 	else

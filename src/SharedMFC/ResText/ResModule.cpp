@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2015-2022 - TortoiseGit
 // Copyright (C) 2003-2008, 2010-2017, 2019 - TortoiseSVN
@@ -1644,12 +1644,12 @@ BOOL CResModule::ExtractRibbon(LPCWSTR lpszType)
 	const std::sregex_iterator end;
 	for (std::sregex_iterator it(ss.cbegin(), ss.cend(), regRevMatch); it != end; ++it)
 	{
-		std::wstring strIdNameVal = CUnicodeUtils::StdGetUnicode((*it)[1].str());
+		std::wstring strIdNameVal = tgit::str::GitUTF8ToWString((*it)[1].str().c_str());
 		strIdNameVal += L" - Ribbon name";
 
-		std::wstring strIdVal = CUnicodeUtils::StdGetUnicode((*it)[2].str());
+		std::wstring strIdVal = tgit::str::GitUTF8ToWString((*it)[2].str().c_str());
 
-		std::wstring str = CUnicodeUtils::StdGetUnicode((*it)[3].str());
+		std::wstring str = tgit::str::GitUTF8ToWString((*it)[3].str().c_str());
 
 		RESOURCEENTRY entry = m_StringEntries[str];
 		InsertResourceIDs(RT_RIBBON, 0, entry, std::stoi(strIdVal), strIdNameVal.c_str());
@@ -1664,7 +1664,7 @@ BOOL CResModule::ExtractRibbon(LPCWSTR lpszType)
 	const std::regex regRevMatchName("</ELEMENT_NAME><NAME>([^<]+)</NAME>");
 	for (std::sregex_iterator it(ss.cbegin(), ss.cend(), regRevMatchName); it != end; ++it)
 	{
-		std::wstring ret = CUnicodeUtils::StdGetUnicode((*it)[1].str());
+		std::wstring ret = tgit::str::GitUTF8ToWString((*it)[1].str().c_str());
 		RESOURCEENTRY entry = m_StringEntries[ret];
 		InsertResourceIDs(RT_RIBBON, 0, entry, reinterpret_cast<INT_PTR>(lpszType), L" - Ribbon element");
 		if (wcschr(ret.c_str(), '%'))
@@ -1684,13 +1684,13 @@ BOOL CResModule::ReplaceRibbon(LPCWSTR lpszType, WORD wLanguage)
 		MYERROR;
 
 	const std::string ss(ribbon.begin(), ribbon.end());
-	std::wstring ssw = CUnicodeUtils::StdGetUnicode(ss);
+	std::wstring ssw = tgit::str::GitUTF8ToWString(ss.c_str());
 
 	const std::regex regRevMatch("<TEXT>([^<]+)</TEXT>");
 	const std::sregex_iterator end;
 	for (std::sregex_iterator it(ss.cbegin(), ss.cend(), regRevMatch); it != end; ++it)
 	{
-		std::wstring ret = CUnicodeUtils::StdGetUnicode((*it)[1].str());
+		std::wstring ret = tgit::str::GitUTF8ToWString((*it)[1].str().c_str());
 
 		RESOURCEENTRY entry = m_StringEntries[ret];
 		ret = L"<TEXT>" + ret + L"</TEXT>";
@@ -1715,7 +1715,7 @@ BOOL CResModule::ReplaceRibbon(LPCWSTR lpszType, WORD wLanguage)
 	const std::regex regRevMatchName("</ELEMENT_NAME><NAME>([^<]+)</NAME>");
 	for (std::sregex_iterator it(ss.cbegin(), ss.cend(), regRevMatchName); it != end; ++it)
 	{
-		std::wstring ret = CUnicodeUtils::StdGetUnicode((*it)[1].str());
+		std::wstring ret = tgit::str::GitUTF8ToWString((*it)[1].str().c_str());
 
 		RESOURCEENTRY entry = m_StringEntries[ret];
 		ret = L"</ELEMENT_NAME><NAME>" + ret + L"</NAME>";
@@ -1951,27 +1951,27 @@ size_t CResModule::ScanHeaderFile(const std::wstring & filepath)
 					trim(text);
 					if (StartsWith(text, "IDS_") || StartsWith(text, "AFX_IDS_") || StartsWith(text, "AFX_IDP_"))
 					{
-						m_currentHeaderDataStrings[value] = CUnicodeUtils::StdGetUnicode(text);
+						m_currentHeaderDataStrings[value] = tgit::str::GitUTF8ToWString(text.c_str());
 						++count;
 					}
 					else if (StartsWith(text, "IDD_") || StartsWith(text, "AFX_IDD_"))
 					{
-						m_currentHeaderDataDialogs[value] = CUnicodeUtils::StdGetUnicode(text);
+						m_currentHeaderDataDialogs[value] = tgit::str::GitUTF8ToWString(text.c_str());
 						++count;
 					}
 					else if (StartsWith(text, "ID_") || StartsWith(text, "AFX_ID_"))
 					{
-						m_currentHeaderDataMenus[value] = CUnicodeUtils::StdGetUnicode(text);
+						m_currentHeaderDataMenus[value] = tgit::str::GitUTF8ToWString(text.c_str());
 						++count;
 					}
 					else if (StartsWith(text, "cmd"))
 					{
-						m_currentHeaderDataStrings[value] = CUnicodeUtils::StdGetUnicode(text);
+						m_currentHeaderDataStrings[value] = tgit::str::GitUTF8ToWString(text.c_str());
 						++count;
 					}
 					else if (text.find("_RESID") != std::string::npos)
 					{
-						m_currentHeaderDataStrings[value] = CUnicodeUtils::StdGetUnicode(text);
+						m_currentHeaderDataStrings[value] = tgit::str::GitUTF8ToWString(text.c_str());
 						++count;
 					}
 				}
@@ -1992,7 +1992,7 @@ size_t CResModule::ScanHeaderFile(const std::wstring & filepath)
 			auto defpos = file_line.find("#define");
 			if (defpos != std::wstring::npos)
 			{
-				std::wstring text = CUnicodeUtils::StdGetUnicode(file_line.substr(defpos + 7));
+				std::wstring text = tgit::str::GitUTF8ToWString(file_line.substr(defpos + 7).c_str());
 				trim(text);
 				auto spacepos = text.find(' ');
 				if (spacepos == std::wstring::npos)

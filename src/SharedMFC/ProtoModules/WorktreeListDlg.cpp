@@ -164,12 +164,12 @@ int CWorktreeListDlg::FillListCtrlWithWorktreeList(CString& error)
 		}
 		CString workDirPath;
 		if (git_repository_is_bare(baseRepo))
-			workDirPath = CUnicodeUtils::GetUnicode<CString>(git_repository_commondir(baseRepo));
+			workDirPath = tgit::str::GitUTF8ToCStringW(git_repository_commondir(baseRepo));
 		else
-			workDirPath = CUnicodeUtils::GetUnicode<CString>(git_repository_workdir(baseRepo));
+			workDirPath = tgit::str::GitUTF8ToCStringW(git_repository_workdir(baseRepo));
 		workDirPath.Replace(L'/', L'\\');
 		workDirPath.TrimRight(L'\\');
-		WorktreeDetails worktreeDetails(L"", workDirPath, CGitHash(git_reference_target(nonWorktreeHead.get())),CUnicodeUtils::GetUnicode<CString>(git_reference_shorthand(nonWorktreeHead.get())));
+		WorktreeDetails worktreeDetails(L"", workDirPath, CGitHash(git_reference_target(nonWorktreeHead.get())),tgit::str::GitUTF8ToCStringW(git_reference_shorthand(nonWorktreeHead.get())));
 		worktreeDetails.m_isBaseRepo = TRUE;
 		m_Worktrees.push_back(worktreeDetails);
 	}
@@ -182,7 +182,7 @@ int CWorktreeListDlg::FillListCtrlWithWorktreeList(CString& error)
 			error = TGitH::GetLibGit2LastErr();
 			return -1;
 		}
-		CString worktreePath = CUnicodeUtils::GetUnicode<CString>(git_worktree_path(worktree.get()));
+		CString worktreePath = tgit::str::GitUTF8ToCStringW(git_worktree_path(worktree.get()));
 		worktreePath.Replace(L'/', L'\\');
 
 		wil::unique_git_buf reason;
@@ -210,7 +210,7 @@ int CWorktreeListDlg::FillListCtrlWithWorktreeList(CString& error)
 			// `locked && reason` was always `locked`: the buffer converted to its own
 			// (never null) git_buf*. ToString() was the bytes, UTF-8 decoded.
 			if (locked)
-				worktreeDetails.m_LockedReason = CUnicodeUtils::GetUnicode<CString>(std::string_view(reason.ptr, reason.size));
+				worktreeDetails.m_LockedReason = CUnicodeUtils::StdGetUnicode<CString>(std::string_view(reason.ptr, reason.size), CP_UTF8);
 			m_Worktrees.push_back(worktreeDetails);
 			continue;
 		}
@@ -222,7 +222,7 @@ int CWorktreeListDlg::FillListCtrlWithWorktreeList(CString& error)
 			return -1;
 		}
 
-		CString branch = CUnicodeUtils::GetUnicode<CString>(git_reference_shorthand(head.get()));
+		CString branch = tgit::str::GitUTF8ToCStringW(git_reference_shorthand(head.get()));
 		if (branch == L"HEAD")
 		{
 			// `git worktree list` command says "detached HEAD", so we should say the same
@@ -233,7 +233,7 @@ int CWorktreeListDlg::FillListCtrlWithWorktreeList(CString& error)
 		worktreeDetails.m_isBaseRepo = FALSE;
 		worktreeDetails.m_IsLocked = locked;
 		if (locked)
-			worktreeDetails.m_LockedReason = CUnicodeUtils::GetUnicode<CString>(std::string_view(reason.ptr, reason.size));
+			worktreeDetails.m_LockedReason = CUnicodeUtils::StdGetUnicode<CString>(std::string_view(reason.ptr, reason.size), CP_UTF8);
 		m_Worktrees.push_back(worktreeDetails);
 	}
 

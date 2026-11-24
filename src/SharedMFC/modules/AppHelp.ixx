@@ -45,7 +45,7 @@ bool StartHtmlHelp(const DWORD_PTR id, CString page = L"index.html")
 				auto lineParts = str::stringtok(line, true, "=");
 				if (lineParts.size() == 2) {
 					const auto stoi = std::stoi(std::string{lineParts[0]});
-					idMap[stoi] = CUnicodeUtils::StdGetUnicode(lineParts[1]);
+					idMap[stoi] = CUnicodeUtils::StdGetUnicode(lineParts[1], CP_UTF8);
 				}
 			}
 		}

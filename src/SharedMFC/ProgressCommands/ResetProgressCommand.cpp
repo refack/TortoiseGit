@@ -64,7 +64,7 @@ bool ResetProgressCommand::Run(CGitProgressList* list, CString& sWindowTitle, in
 	checkout_options.notify_cb = [](git_checkout_notify_t, const char* pPath, const git_diff_file*, const git_diff_file*, const git_diff_file*, void* payload) -> int
 	{
 		const auto list = static_cast<CGitProgressList*>(payload);
-		const CString path(CUnicodeUtils::GetUnicode<CString>(pPath));
+		const CString path(tgit::str::GitUTF8ToCStringW(pPath));
 		if (DWORD(CRegDWORD(L"Software\\TortoiseGit\\RevertWithRecycleBin", TRUE)))
 		{
 			if (!CTGitPath(g_Git.CombinePath(path)).Delete(true, true))

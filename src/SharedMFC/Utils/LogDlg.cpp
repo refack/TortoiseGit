@@ -1098,7 +1098,7 @@ void CLogDlg::FillPatchView(bool onlySetTimer)
 		CString rev1 = pLogEntry->m_CommitHash.IsEmpty() ? CString(L"HEAD") : CString((pLogEntry->m_CommitHash.ToString() + L"~1").c_str());
 		CString rev2 = (pLogEntry->m_CommitHash.ToString()).c_str();
 		g_Git.GetUnifiedDiff(CTGitPath(), rev1, rev2, outA, false, false, diffContext);
-		out = CUnicodeUtils::GetUnicode<CString>(outA);
+		out = CUnicodeUtils::StdGetUnicode<CString>(outA, CP_UTF8);
 	}
 	else
 	{

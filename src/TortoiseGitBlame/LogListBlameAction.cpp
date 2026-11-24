@@ -239,7 +239,7 @@ void CGitBlameLogList::GetParentNumbers(GitRevLoglist* pRev, const std::vector<C
 	}
 	catch (const std::exception& msg)
 	{
-		MessageBox(L"Could not get files of parents.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()), L"TortoiseGit", MB_ICONERROR);
+		MessageBox(L"Could not get files of parents.\nlibgit reports:\n" + CString(msg.what()), L"TortoiseGit", MB_ICONERROR);
 	}
 }
 
@@ -293,6 +293,6 @@ void CGitBlameLogList::GetParentHash(GitRevLoglist* pRev, int index, CGitHash& p
 	}
 	catch (const std::exception& msg)
 	{
-		MessageBox(L"Could not get files of parents.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()), L"TortoiseGit", MB_ICONERROR);
+		MessageBox(L"Could not get files of parents.\nlibgit reports:\n" + CString(msg.what()), L"TortoiseGit", MB_ICONERROR);
 	}
 }

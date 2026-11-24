@@ -68,7 +68,7 @@ public:
 
 	static int GetCredentialUrlCallback(const git_config_entry *entry, void *payload)
 	{
-		const CString name = CUnicodeUtils::GetUnicode<CString>(entry->name);
+		const CString name = tgit::str::GitUTF8ToCStringW(entry->name);
 		const int pos1 = name.Find(L'.');
 		const int pos2 = name.ReverseFind(L'.');
 		const CString url = name.Mid(pos1 + 1, pos2 - pos1 - 1);
@@ -80,17 +80,17 @@ public:
 
 	static int GetCredentialEntryCallback(const git_config_entry *entry, void *payload)
 	{
-		const CString name = CUnicodeUtils::GetUnicode<CString>(entry->name);
+		const CString name = tgit::str::GitUTF8ToCStringW(entry->name);
 		static_cast<std::vector<std::wstring>*>(payload)->push_back(std::wstring(name));
 		return 0;
 	}
 
 	static int GetCredentialAnyEntryCallback(const git_config_entry *entry, void *payload)
 	{
-		const CString name = CUnicodeUtils::GetUnicode<CString>(entry->name);
+		const CString name = tgit::str::GitUTF8ToCStringW(entry->name);
 		CString value;
 		if (entry->value)
-			value = CUnicodeUtils::GetUnicode<CString>(entry->value);
+			value = tgit::str::GitUTF8ToCStringW(entry->value);
 		CString text;
 		text.Format(L"%s\n%s\n%s", static_cast<LPCWSTR>(ConfigLevelToKey(entry->level)), static_cast<LPCWSTR>(name), static_cast<LPCWSTR>(value));
 		static_cast<std::vector<std::wstring>*>(payload)->push_back(std::wstring(text));
@@ -667,7 +667,7 @@ CString CSettingGitCredential::Load(const CString& key)
 	if (!git_config_get_entry(&entry, config.get(), cmdA))
 		valueA = CStringA(entry->value);
 
-	return CUnicodeUtils::GetUnicode<CString>(valueA);
+	return tgit::str::GitUTF8ToCStringW(valueA.GetString());
 }
 
 void CSettingGitCredential::Save(const CString& key, const CString& value)

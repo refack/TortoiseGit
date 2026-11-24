@@ -1,4 +1,4 @@
-﻿module;
+module;
 #include "stdafx.h"
 
 
@@ -444,9 +444,9 @@ CString CGitRefCompareList::GetCommitMessage(const git_commit* commit) {
 	int encode = CP_UTF8;
 	const char* encodingString = git_commit_message_encoding(commit);
 	if (encodingString != nullptr)
-		encode = CUnicodeUtils::StdGetCPCode(tgit::str::StringView(CUnicodeUtils::GetUnicode<CString>(encodingString)));
+		encode = CUnicodeUtils::StdGetCPCode(tgit::str::GitUTF8ToWString(encodingString));
 
-	auto message = CUnicodeUtils::StdGetUnicode<CString>(git_commit_message(commit), encode);
+	auto message = CUnicodeUtils::StdGetUnicode<CString>(std::string_view{git_commit_message(commit)}, encode);
 	int start = 0;
 	message = message.Tokenize(L"\n", start);
 	return message;

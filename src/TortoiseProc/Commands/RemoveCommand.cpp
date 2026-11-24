@@ -62,7 +62,7 @@ bool RemoveCommand::Execute()
 		std::string output;
 		if (g_Git.Run(cmd, &output))
 		{
-			if (CMessageBox::Show(GetExplorerHWND(), CUnicodeUtils::StdGetUnicode(output).c_str(), IDS_APPNAME, 2, IDI_ERROR, IDS_IGNOREBUTTON, IDS_ABORTBUTTON) == 2)
+			if (CMessageBox::Show(GetExplorerHWND(), CUnicodeUtils::StdGetUnicode(output, CP_UTF8).c_str(), IDS_APPNAME, 2, IDI_ERROR, IDS_IGNOREBUTTON, IDS_ABORTBUTTON) == 2)
 			{
 				bRet = FALSE;
 				break;

@@ -118,7 +118,7 @@ bool DropCopyCommand::Execute()
 
 				std::string output;
 				if (g_Git.Run({ L"git.exe", L"add", L"--", std::wstring(path) }, &output))
-					MessageBox(GetExplorerHWND(), CUnicodeUtils::StdGetUnicode(output).c_str(), L"TortoiseGit", MB_OK | MB_ICONERROR);
+					MessageBox(GetExplorerHWND(), CUnicodeUtils::StdGetUnicode(output, CP_UTF8).c_str(), L"TortoiseGit", MB_OK | MB_ICONERROR);
 				else
 					CShellUpdater::Instance().AddPathForUpdate(fullDropPath);
 			}

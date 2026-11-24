@@ -406,7 +406,7 @@ void CTortoiseGitBlameView::OnRButtonUp(UINT /*nFlags*/, CPoint point)
 		}
 		catch (const std::exception& msg)
 		{
-			MessageBox(L"Could not get files of parents.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CStringW>(msg.what()), L"TortoiseGit", MB_ICONERROR);
+			MessageBox(L"Could not get files of parents.\nlibgit reports:\n" + CStringW(msg.what()), L"TortoiseGit", MB_ICONERROR);
 		}
 
 		// blame previous

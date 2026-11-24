@@ -139,7 +139,7 @@ BOOL CTortoiseGitBlameDoc::OnOpenDocument(LPCWSTR lpszPathName, CString Rev)
 		}
 		catch (const std::exception& libgiterr)
 		{
-			MessageBox(nullptr, CUnicodeUtils::GetUnicode<CStringW>(libgiterr.what()), L"TortoiseGitBlame", MB_ICONERROR);
+			MessageBox(nullptr, CStringW(libgiterr.what()), L"TortoiseGitBlame", MB_ICONERROR);
 			return FALSE;
 		}
 

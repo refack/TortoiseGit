@@ -435,7 +435,7 @@ void CCheckForUpdatesDlg::FillChangelog(CVersioncheckParser& versioncheck, bool 
 		std::string_view sv = std::string_view(buf.get(), read);
 		if (sv.length() >= 3 && sv[0] == 0xEF && sv[1] == 0xBB && sv[2] == 0xBF) // skip BOM?
 			sv.remove_prefix(3);
-		temp = CUnicodeUtils::GetUnicode<CString>(sv);
+		temp = CUnicodeUtils::StdGetUnicode<CString>(sv, CP_UTF8);
 	}
 	else
 		temp = L"Could not open downloaded changelog file.";

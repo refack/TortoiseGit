@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2012-2013 - TortoiseGit
 // Copyright (C) 2003-2008, 2011-2016, 2024 - TortoiseSVN
@@ -148,7 +148,7 @@ BOOL CPOFile::ParseFile(LPCWSTR szPath, BOOL bUpdateExisting, bool bAdjustEOLs) 
 			}
 			msgid.clear();
 		} else {
-			entry.push_back(CUnicodeUtils::StdGetUnicode(line));
+			entry.push_back(tgit::str::GitUTF8ToWString(line.c_str()));
 		}
 	};
 	printf("%s", ifstream.getloc().name().c_str());

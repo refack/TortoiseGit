@@ -246,7 +246,7 @@ void CPullFetchDlg::Refresh() {
 			if (wil::unique_git_submodule subModule; !git_submodule_lookup(subModule.put(), parentRepo.get(), subModulePath)) {
 				const auto branch = git_submodule_branch(subModule.get());
 				if (branch)
-					defaultRemoteTrackingBranch = CUnicodeUtils::GetUnicode<CString>(branch);
+					defaultRemoteTrackingBranch = tgit::str::GitUTF8ToCStringW(branch);
 			}
 		}
 	}

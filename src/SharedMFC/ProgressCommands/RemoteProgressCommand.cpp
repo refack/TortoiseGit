@@ -32,7 +32,7 @@ import IconMenu;
 int RemoteProgressCommand::RemoteProgressCallback(const char* str, int len, void* data)
 {
 	auto *payload = static_cast<CGitProgressList::Payload*>(data);
-	payload->list->SetProgressLabelText(CUnicodeUtils::GetUnicode<CString>(std::string_view(str, static_cast<size_t>(len))));
+	payload->list->SetProgressLabelText(CUnicodeUtils::StdGetUnicode<CString>(std::string_view(str, static_cast<size_t>(len)), CP_UTF8));
 	if (payload->list->m_bCancelled)
 	{
 		git_error_set_str(git_error_t::GIT_ERROR_NONE, "User cancelled.");
@@ -103,7 +103,7 @@ int RemoteProgressCommand::RemoteUpdatetipsCallback(const char* refname, const g
 RemoteProgressCommand::RefUpdateNotificationData::RefUpdateNotificationData(const char* refname, const git_oid* oldOid, const git_oid* newOid, const CString& change)
 	: NotificationData()
 {
-	CString str = CUnicodeUtils::GetUnicode<CString>(refname);
+	CString str = tgit::str::GitUTF8ToCStringW(refname);
 	m_NewHash = newOid;
 	m_OldHash = oldOid;
 	sActionColumnText.LoadString(IDS_GITACTION_UPDATE_REF);

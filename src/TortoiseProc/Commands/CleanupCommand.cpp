@@ -59,7 +59,7 @@ static bool GetSubmodulePathList(SubmodulePayload& payload);
 
 static int SubmoduleCallback(git_submodule* sm, const char* /*name*/, void* payload) {
 	const auto* spayload = static_cast<SubmodulePayload*>(payload);
-	const auto path = CUnicodeUtils::GetUnicode<CString>(git_submodule_path(sm));
+	const auto path = tgit::str::GitUTF8ToCStringW(git_submodule_path(sm));
 	CString fullPath(spayload->basePath);
 	fullPath += L'\\';
 	fullPath += path;
@@ -129,7 +129,7 @@ static bool GetFilesToCleanUp(CTGitPathList& delList,
 
 			const auto pathString = (quotepath && line[0] == '"') ?
 				CTGitPath{ TGitH::UnescapeGitQuotePathA(line.substr(1)) } :
-				CTGitPath{ CUnicodeUtils::GetUnicode<::CStringW>(line) };
+				CTGitPath{ CUnicodeUtils::StdGetUnicode<::CStringW>(line, CP_UTF8) };
 			delList.AddPath(CTGitPath(pGit->CombinePath(pathString)));
 		},
 		&cmdouterr

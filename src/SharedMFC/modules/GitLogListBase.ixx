@@ -3141,7 +3141,7 @@ std::expected<bool, CString> CGitLogListBase::BeginFetchLog() {
 		// a (re)load is the user's retry: a latched init failure must not outlive the fix
 		g_Git.RetryDllInit();
 	} catch (const std::exception& msg) {
-		return std::unexpected(L"Could not initialize libgit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()));
+		return std::unexpected(L"Could not initialize libgit.\nlibgit reports:\n" + CString(msg.what()));
 	}
 
 	// if not all branches, all basic refs, all local refs etc. are selected, check whether the selected branch is unborn
@@ -3160,7 +3160,7 @@ std::expected<bool, CString> CGitLogListBase::BeginFetchLog() {
 	} catch (const std::exception& msg) {
 		git_close_log(m_DllGitLog, 0);
 		m_DllGitLog = nullptr;
-		return std::unexpected(L"Could not open log.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()));
+		return std::unexpected(L"Could not open log.\nlibgit reports:\n" + CString(msg.what()));
 	}
 
 	return true;
@@ -3312,7 +3312,7 @@ UINT CGitLogListBase::LogThread() {
 			total = git_get_log_estimate_commit_count(m_DllGitLog);
 		} catch (const std::exception& msg) {
 			::MessageBox(nullptr,
-			             L"Could not get first commit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()),
+			             L"Could not get first commit.\nlibgit reports:\n" + CString(msg.what()),
 			             L"TortoiseGit",
 			             MB_ICONERROR);
 			ret = -1;
@@ -3348,7 +3348,7 @@ UINT CGitLogListBase::LogThread() {
 			} catch (const std::exception& msg) {
 				g_Git.m_critGitDllSec.unlock();
 				::MessageBox(nullptr,
-				             L"Could not get next commit.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()),
+				             L"Could not get next commit.\nlibgit reports:\n" + CString(msg.what()),
 				             L"TortoiseGit",
 				             MB_ICONERROR);
 				break;
@@ -3385,14 +3385,14 @@ UINT CGitLogListBase::LogThread() {
 			} catch (const std::exception& msg) {
 				g_Git.m_critGitDllSec.unlock();
 				::MessageBox(nullptr,
-				             L"Could not get commit notes.\nlibgit reports:\n" + CUnicodeUtils::GetUnicode<CString>(msg.what()),
+				             L"Could not get commit notes.\nlibgit reports:\n" + CString(msg.what()),
 				             L"TortoiseGit",
 				             MB_ICONERROR);
 				break;
 			}
 
 			if (note) {
-				pRev->m_Notes = CUnicodeUtils::GetUnicode<CString>(note);
+				pRev->m_Notes = tgit::str::GitUTF8ToCStringW(note);
 				free(note);
 				note = nullptr;
 			}

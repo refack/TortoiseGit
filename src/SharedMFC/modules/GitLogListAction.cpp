@@ -583,7 +583,7 @@ void CGitLogList::ContextMenuAction(int cmd, int FirstSelect, int LastSelect, CM
 			} else
 				throw std::exception(CUnicodeUtils::GetUTF8<CStringA>(CString(MAKEINTRESOURCE(IDS_USERCANCELLED))));
 		} catch (std::exception& e) {
-			CMessageBox::Show(GetParentHWND(), CUnicodeUtils::GetUnicode<CString>(e.what()), L"TortoiseGit", MB_OK | MB_ICONERROR);
+			CMessageBox::Show(GetParentHWND(), CString(e.what()), L"TortoiseGit", MB_OK | MB_ICONERROR);
 			out.Empty();
 			if (GitCall::Run({ L"git.exe", L"reset", L"--hard", std::wstring(headhash.ToString()), L"--" }, &out, CP_UTF8))
 				// stderr merged into out, as upstream's Run(cmd, &out, code)

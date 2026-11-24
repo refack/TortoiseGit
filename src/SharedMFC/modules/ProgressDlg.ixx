@@ -648,7 +648,7 @@ void CProgressDlg::UpdateCmdOutput(CGitCliOutputParser& cliOutputParser, CRichEd
 	else
 		log.SetSel(currentLength, currentLength);
 
-	CString str = CUnicodeUtils::GetUnicode<CString>(out.text);
+	CString str = CUnicodeUtils::StdGetUnicode<CString>(out.text, CP_UTF8);
 	if (currentLength == 0 && GitCall::m_LogEncode != CP_UTF8 &&!out.text.empty() && out.text[0] == '[')
 	{
 		size_t start = 0;
@@ -668,7 +668,7 @@ void CProgressDlg::UpdateCmdOutput(CGitCliOutputParser& cliOutputParser, CRichEd
 		// an explicit code page, so StdGetUnicode: GetUnicode is the UTF-8-only path
 		str = CUnicodeUtils::StdGetUnicode<CString>(buff.substr(0, start), GitCall::m_LogEncode);
 		buff.remove_prefix(start);
-		str += CUnicodeUtils::GetUnicode<CStringW>(buff);
+		str += CUnicodeUtils::StdGetUnicode<CStringW>(buff, CP_UTF8);
 	}
 	ClearESC(str);
 	log.ReplaceSel(str);
