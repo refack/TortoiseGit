@@ -266,6 +266,25 @@ def reshape($logtime):
 		  end
 	  end;
 
+# The schema declares toolComponent.rules uniqueItems, and CLion rejects the
+# whole log ("Item is not unique") over one repeat. clang's writer appends a
+# rule per diagnostic *emitted*, so two -Wunused-label warnings in a TU make
+# two identical rules, each result's ruleIndex pointing at its own copy. Keep
+# the first rule per id (SARIF wants ids unique within a component anyway; a
+# rule without one keeps its own slot) and re-point every ruleIndex. Runs
+# before reshape, so the dedupe key and the viewer see the final indices.
+def dedupe_rules:
+	(.tool.driver.rules // []) as $rules
+	| if $rules == [] then .
+	  else
+		(reduce range(0; $rules | length) as $i ({slot: {}, keep: [], to: []};
+			($rules[$i].id // "#\($i)") as $id
+			| if .slot[$id] == null then .slot[$id] = (.keep | length) | .keep += [$rules[$i]] else . end
+			| .to += [.slot[$id]])) as $d
+		| .tool.driver.rules = $d.keep
+		| .results |= (if . then map(if (.ruleIndex | type) == "number" then .ruleIndex = $d.to[.ruleIndex] else . end) else . end)
+	  end;
+
 # MSVC stamps every run with the same driver description and link; they are
 # noise when the viewer lists one run per translation unit.
 def prepare_run: del(.tool.driver.shortDescription, .tool.driver.informationUri);
@@ -285,7 +304,7 @@ else
 
 	# Load: parse, repair URIs, reshape every result of every run.
 	| [$entries[] | select(.log) | .mtime as $t
-		| .log | repair_uris | (.runs // [])[]
+		| .log | repair_uris | (.runs // [])[] | dedupe_rules
 		| {run: (prepare_run | del(.results)), items: [(.results // [])[] | reshape($t)]}
 	  ] as $runs
 
