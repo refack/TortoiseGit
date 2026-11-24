@@ -26,7 +26,6 @@ target_sources(SharedMFC
         MiscUI/HistoryCombo.cpp
         MiscUI/Picture.cpp
         MiscUI/BufferDC.cpp
-        MiscUI/FileDropEdit.cpp
         MiscUI/FilterEdit.cpp
         MiscUI/LinkControl.cpp
         MiscUI/MyGraph.cpp
@@ -134,6 +133,14 @@ target_sources(SharedMFC
         modules/UpdateDownloader.ixx
         modules/wil_MFC.ixx
         modules/utils/LogDataVector.ixx
+        modules/MiscUI/FileDropEdit.ixx
+)
+target_sources(SharedMFC
+    PUBLIC
+        FILE_SET CXX_MODULES
+        BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/Settings"
+    FILES
+        Settings/SettingsPropPage.ixx
 )
 
 # Module implementation units: a .cpp whose first declaration is `module X;` (after an

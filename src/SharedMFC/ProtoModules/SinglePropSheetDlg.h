@@ -19,7 +19,7 @@
 
 #pragma once
 
-#include "../../TortoiseProc/Settings/SettingsPropPage.h"
+import SettingsPropPage;
 #include "TreePropSheet/TreePropSheet.h"
 
 class CSinglePropSheetDlg : public TreePropSheet::CTreePropSheet

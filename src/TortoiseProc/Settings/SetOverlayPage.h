@@ -19,7 +19,7 @@
 //
 #pragma once
 
-#include "SettingsPropPage.h"
+import SettingsPropPage;
 import Registry;
 
 /**

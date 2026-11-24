@@ -3,6 +3,8 @@ cmake_minimum_required(VERSION 4.4)
 # before project() — the gate is read when the CXX toolchain is discovered
 set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "f35a9ac6-8463-4d38-8eec-5d6008153e7d")
 
+set(CMAKE_C_STANDARD 17)
+set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS ON)
@@ -72,7 +74,7 @@ if(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
     )
 
     # CLion compiler probe workaround.
-    string(APPEND CMAKE_CXX_COMPILE_OBJECT " -experimental:log${CMAKE_BINARY_DIR}/CMakeFiles/$<TARGET_PROPERTY:NAME>.dir/")
+#    string(APPEND CMAKE_CXX_COMPILE_OBJECT " -experimental:log${CMAKE_BINARY_DIR}/CMakeFiles/$<TARGET_PROPERTY:NAME>.dir/")
 else ()
     target_compile_options(tgit_std
         PRIVATE

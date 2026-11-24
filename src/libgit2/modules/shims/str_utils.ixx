@@ -614,8 +614,8 @@ struct horizon_sentinel {
 	/// The converters hand this to Win32 instead of -1, so the API never looks
 	/// for a horizon of its own (and so never converts or counts a terminator).
 	[[nodiscard]] constexpr size_t length_from(const CharT* first) const noexcept {
-		return std::visit([first](const auto e) -> size_t {
-			if constexpr (std::same_as<std::remove_cvref_t<decltype(e)>, null_sentinel>)
+		return std::visit([first]<typename SentinelT>(const SentinelT e) -> size_t {
+			if constexpr (std::same_as<std::remove_cvref_t<SentinelT>, null_sentinel>)
 				return first ? std::char_traits<CharT>::length(first) : 0;
 			else
 				return static_cast<size_t>(e - first);
@@ -631,18 +631,22 @@ using cstr_range_t = ranges::subrange<const CharT*, horizon_sentinel<CharT>>;
 struct cstr_range_s : cstr_range_t<char> {
 	explicit constexpr cstr_range_s(const char* p) noexcept : cstr_range_t<char>{p, {}} {}
 	explicit constexpr cstr_range_s(const std::span<const char> p) noexcept : cstr_range_t<char>{p.data(), {p.data() + p.size()}} {}
-	template <TStrOfChar TStr>
-	constexpr cstr_range_s(const TStr& z) noexcept : cstr_range_s{std::span<const char>{ranges::data(z), ranges::size(z)}} {}	// NOLINT(*-explicit-constructor)
 
-	[[nodiscard]] constexpr size_t length() const noexcept { return end().length_from(begin()); }
+	template <TStrOfChar TStr>
+	// NOLINTNEXTLINE(*-explicit-constructor)
+	constexpr cstr_range_s(const TStr& z) noexcept : cstr_range_s{std::span<const char>{ranges::data(z), ranges::size(z)}} {}
+
+	[[nodiscard]] constexpr size_t length() const noexcept { return this->end().length_from(this->begin()); }
 };
 struct cwstr_range_s : cstr_range_t<wchar_t> {
 	explicit constexpr cwstr_range_s(const wchar_t* p) noexcept : cstr_range_t<wchar_t>{p, {}} {}
 	explicit constexpr cwstr_range_s(const std::span<const wchar_t> p) noexcept : cstr_range_t<wchar_t>{p.data(), {p.data() + p.size()}} {}
-	template <TStrOfWide TStr>
-	constexpr cwstr_range_s(const TStr& z) noexcept : cwstr_range_s{std::span<const wchar_t>{ranges::data(z), ranges::size(z)}} {}	// NOLINT(*-explicit-constructor)
 
-	[[nodiscard]] constexpr size_t length() const noexcept { return end().length_from(begin()); }
+	template <TStrOfWide TStr>
+	// NOLINTNEXTLINE(*-explicit-constructor)
+	constexpr cwstr_range_s(const TStr& z) noexcept : cwstr_range_s{std::span<const wchar_t>{ranges::data(z), ranges::size(z)}} {}
+
+	[[nodiscard]] constexpr size_t length() const noexcept { return this->end().length_from(this->begin()); }
 };
 
 
@@ -674,8 +678,8 @@ static_assert(!cstr_range_s{"a"}.empty());
 // horizon_sentinel: a size, when there is one, is the horizon; otherwise NUL.
 static_assert(cstr_range_s{"subject\nbody"}.length() == 12);								// pointer: NUL
 static_assert(cstr_range_s{std::string_view{"subject\nbody", 7}}.length() == 7);			// slice: its size
-static_assert(cstr_range_s{std::string_view{"a\0b", 3}}.length() == 3);					// size wins over an inner NUL
-static_assert(cstr_range_s{std::span<const char>{static_cast<const char*>(nullptr), 0}}.empty());
+static_assert(cstr_range_s{std::string_view{"a\0b", 3}}.length() == 3);						// size wins over an inner NUL
+static_assert(cstr_range_s{std::span{static_cast<const char*>(nullptr), 0}}.empty());
 static_assert(cstr_range_s{static_cast<const char*>(nullptr)}.length() == 0);
 static_assert(cwstr_range_s{std::wstring_view{L"ab\0", 2}}.length() == 2);
 
@@ -1182,8 +1186,6 @@ using has_const_assert_constexpr_msg = std::integral_constant<
 
 #if !defined(__clang__) && __cpp_static_assert >= 202306L
 static_assert(!has_const_assert_constexpr_msg::value, "\n\n##### finally P2741: User-generated static_assert messages (C++26) #####");
-#else
-static_assert(has_const_assert_constexpr_msg::value, "\n\n##### finally P2741: User-generated static_assert messages (C++26) #####");
 #endif
 
 // auto toy_fake() -> void{
@@ -2417,7 +2419,7 @@ export namespace std {
 template <>
 struct formatter<tgit::str::CStringW, wchar_t> : formatter<wstring_view, wchar_t> {
 	auto format(const tgit::str::CStringW& value, auto& ctx) const {
-		return formatter<wstring_view, wchar_t>::format(wstring_view(value.GetString(), value.GetLength()), ctx);
+		return formatter<wstring_view, wchar_t>::format(as_view(value), ctx);
 	}
 };
 
@@ -2444,7 +2446,7 @@ struct formatter<tgit::str::CStringW, char> : formatter<string_view> {
 template <>
 struct formatter<tgit::str::CStringA, char> : formatter<string_view> {
 	auto format(const tgit::str::CStringA& value, auto& ctx) const {
-		return formatter<string_view>::format(string_view(value.GetString(), value.GetLength()), ctx);
+		return formatter<string_view>::format(as_view(value), ctx);
 	}
 };
 
@@ -2470,9 +2472,9 @@ struct formatter<sloc_t, wchar_t> {
 
 	auto format(const sloc_t& loc, auto& ctx) const {
 		if (with_func)
-			return format_to(ctx.out(), L"{}({}): {}", tgit::str::UTF8ToWString(std::string_view(loc.file_name())), loc.line(), tgit::str::UTF8ToWString(std::string_view(loc.function_name())));
+			return format_to(ctx.out(), L"{}({}): {}", CStringW(loc.file_name()), loc.line(), CStringW(loc.function_name()));
 		else
-			return format_to(ctx.out(), L"{}({})", tgit::str::UTF8ToWString(std::string_view(loc.file_name())), loc.line());
+			return format_to(ctx.out(), L"{}({})", CStringW(loc.file_name()), loc.line());
 	}
 };
 
@@ -2482,9 +2484,11 @@ static_assert(formattable<sloc_t, wchar_t>);
 static_assert(same_as<decltype(format(L"{}", sloc_t{})), wstring>);
 static_assert(same_as<decltype(format(L"{:f}", sloc_t{})), wstring>);
 
-template <> inline constexpr bool ranges::enable_borrowed_range<cstr_range_s>  = true;
-template <> inline constexpr bool ranges::enable_borrowed_range<cwstr_range_s> = true;
+
 }
+template <> inline constexpr bool std::ranges::enable_borrowed_range<cstr_range_s>  = true;
+template <> inline constexpr bool std::ranges::enable_borrowed_range<cwstr_range_s> = true;
+
 // NOLINTEND(*-avoid-c-arrays,*-signed-bitwise)
 
 

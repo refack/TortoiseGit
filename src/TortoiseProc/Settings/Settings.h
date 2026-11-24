@@ -20,7 +20,7 @@
 #pragma once
 
 #include "TreePropSheet/TreePropSheet.h"
-#include "SettingsPropPage.h"
+import SettingsPropPage;
 #include "SettingGitRemote.h"
 
 import StandAloneDlg;

@@ -18,7 +18,7 @@
 //
 
 #pragma once
-#include "SettingsPropPage.h"
+import SettingsPropPage;
 #include "GitSettings.h"
 
 // CSettingGitConfig dialog

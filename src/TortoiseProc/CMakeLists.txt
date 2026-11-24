@@ -173,8 +173,6 @@ target_sources(TortoiseProc
         Settings/SettingsProgsDiff.h
         Settings/SettingsProgsMerge.cpp
         Settings/SettingsProgsMerge.h
-        Settings/SettingsPropPage.cpp
-        Settings/SettingsPropPage.h
         Settings/SettingsTBlame.cpp
         Settings/SettingsTBlame.h
         Settings/SettingsTUDiff.cpp

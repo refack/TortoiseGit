@@ -19,8 +19,8 @@
 //
 
 #pragma once
-#include "SettingsPropPage.h"
-#include "MiscUI/FileDropEdit.h"
+import SettingsPropPage;
+import FileDropEdit;
 
 /**
  * \ingroup TortoiseProc

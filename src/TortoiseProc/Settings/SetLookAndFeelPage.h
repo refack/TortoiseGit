@@ -19,7 +19,7 @@
 //
 #pragma once
 
-#include "SettingsPropPage.h"
+import SettingsPropPage;
 import Registry;
 import Constants;
 using namespace tgit::Constants;	// TGitContextMenuEntries, was libgit2/Resources/Globals.h

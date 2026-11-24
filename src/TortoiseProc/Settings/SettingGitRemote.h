@@ -18,7 +18,7 @@
 //
 
 #pragma once
-#include "SettingsPropPage.h"
+import SettingsPropPage;
 
 // CSettingGitRemote dialog
 class CSettingGitRemote : public ISettingsPropPage

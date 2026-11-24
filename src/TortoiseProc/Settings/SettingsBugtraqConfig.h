@@ -18,7 +18,7 @@
 //
 #pragma once
 
-#include "SettingsPropPage.h"
+import SettingsPropPage;
 #include "MiscUI/RegexEdit.h"
 #include "GitSettings.h"
 // CSettingsBugtraqConfig dialog

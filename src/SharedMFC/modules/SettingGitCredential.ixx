@@ -1,17 +1,14 @@
 module;
 #include "stdafx.h"
-#include "../../TortoiseProc/Settings/SettingsPropPage.h"
-
-#include "../Resources/resource.h"
-
-
 export module SettingGitCredential;
+
 import tgit;
 import TortoiseProc;
 import TGitPath;	// GitAdminDir lives in the TGitPath module
 import TGitMessageBox;
 import AppUtils.Launch;
 import Registry;
+import SettingsPropPage;
 
 
 namespace SimpleCredentialType
