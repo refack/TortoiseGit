@@ -1,7 +1,9 @@
-# collate-sarif.ps1 - merge the per-object SARIF logs MSVC writes into one file.
+# collate-sarif.ps1 - merge the per-object SARIF logs into one file.
 #
-# The root CMakeLists appends -experimental:log<OBJECT>.sarif to every MSVC
-# compile, so each translation unit leaves a SARIF log next to its object file.
+# Every compile leaves a SARIF log next to its object file: MSVC writes it
+# itself (-experimental:log), and for clang-cl cl-shim.ps1 writes it from
+# clang's stderr, already reshaped to MSVC's layout - so everything below, and
+# all of collate-sarif.jq, reads one dialect.
 # CLion's SARIF Viewer imports files, not directories, and does not watch
 # anything, so this script folds every log under the build directory into a
 # single diagnostics.sarif that the viewer can be pointed at once and

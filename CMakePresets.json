@@ -54,7 +54,10 @@
         "CXX": "clang-cl"
       },
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
+        "CMAKE_MAKE_PROGRAM": "${sourceDir}/contrib/ninja-sarif.cmd",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_COMPILER_LAUNCHER": "pwsh;-NoProfile;-NonInteractive;-ExecutionPolicy;Bypass;-File;${sourceDir}/contrib/cl-shim.ps1",
+        "CMAKE_CXX_COMPILER_LAUNCHER": "pwsh;-NoProfile;-NonInteractive;-ExecutionPolicy;Bypass;-File;${sourceDir}/contrib/cl-shim.ps1"
       }
     }
   ]
