@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2012, 2014-2019, 2023, 2025-2026 - TortoiseGit
 // Copyright (C) 2003-2006, 2009, 2015 - TortoiseSVN
@@ -287,7 +287,7 @@ bool CCacheDlg::GetStatusFromRemoteCache(const CTGitPath& Path, bool bRecursive)
 	{
 		request.flags |= TGITCACHE_FLAGS_RECUSIVE_STATUS;
 	}
-	wcsncpy_s(request.path, Path.GetWinPath(), MAX_PATH);
+	wcsncpy_s(request.path.data(), request.path.size(), Path.GetWinPath(), MAX_PATH);
 	SecureZeroMemory(&m_Overlapped, sizeof(OVERLAPPED));
 	m_Overlapped.hEvent = m_hEvent;
 	// Do the transaction in overlapped mode.
@@ -360,7 +360,7 @@ void CCacheDlg::RemoveFromCache(const CString& path)
 			DWORD cbWritten;
 			TGITCacheCommand cmd;
 			cmd.command = TGITCACHECOMMAND_CRAWL;
-			wcsncpy_s(cmd.path, path, MAX_PATH);
+			wcsncpy_s(cmd.path.data(), cmd.path.size(), path, MAX_PATH);
 			BOOL fSuccess = WriteFile(
 				hPipe,			// handle to pipe
 				&cmd,			// buffer to write from

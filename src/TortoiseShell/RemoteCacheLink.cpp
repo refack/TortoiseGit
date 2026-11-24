@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2009-2017, 2019, 2023, 2026 - TortoiseGit
 // Copyright (C) 2003-2014, 2017 - TortoiseSVN
@@ -183,7 +183,7 @@ bool CRemoteCacheLink::GetStatusFromRemoteCache(const CTGitPath& Path, TGITCache
 		request.flags |= TGITCACHE_FLAGS_RECUSIVE_STATUS;
 	if (Path.IsDirectoryKnown())
 		request.flags |= TGITCACHE_FLAGS_FOLDERISKNOWN | (Path.IsDirectory() ? TGITCACHE_FLAGS_ISFOLDER : 0);
-	wcsncpy_s(request.path, Path.GetWinPath(), _countof(request.path) - 1);
+	wcsncpy_s(request.path.data(), request.path.size(), Path.GetWinPath(), request.path.size() - 1);
 	SecureZeroMemory(&m_Overlapped, sizeof(OVERLAPPED));
 	m_Overlapped.hEvent = m_hEvent;
 	// Do the transaction in overlapped mode.
@@ -245,7 +245,7 @@ bool CRemoteCacheLink::ReleaseLockForPath(const CTGitPath& path)
 		DWORD cbWritten;
 		TGITCacheCommand cmd = { 0 };
 		cmd.command = TGITCACHECOMMAND_RELEASE;
-		wcsncpy_s(cmd.path, path.GetDirectory().GetWinPath(), _countof(cmd.path) - 1);
+		wcsncpy_s(cmd.path.data(), cmd.path.size(), path.GetDirectory().GetWinPath(), cmd.path.size() - 1);
 		BOOL fSuccess = WriteFile(
 			m_hCommandPipe, // handle to pipe
 			&cmd,           // buffer to write from
