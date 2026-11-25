@@ -49,13 +49,13 @@ public:
 	// ClassWizard generated virtual function overrides
 	//{{AFX_VIRTUAL(CResizableComboLBox)
 	protected:
-	virtual void PreSubclassWindow();
-	virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);
+	void PreSubclassWindow() override;
+	LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam) override;
 	//}}AFX_VIRTUAL
 
 // Implementation
 public:
-	virtual ~CResizableComboLBox();
+	~CResizableComboLBox() override;
 
 private:
 	CPoint m_ptBeforeSizing;	// screen coords
@@ -77,7 +77,8 @@ protected:
 
 	BOOL IsRTL();
 
-	virtual CWnd* GetResizableWnd() const override
+
+	CWnd* GetResizableWnd() const override
 	{
 		// make the layout know its parent window
 		return CWnd::FromHandle(m_hWnd);

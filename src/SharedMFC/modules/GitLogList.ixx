@@ -16,34 +16,6 @@ export import GitRevLoglist;	// GitRevLoglist: part of ILogListActions
 import SysProgressDlg;
 import TGitMessageBox;
 
-/**
- * What the log list asks its owner for when a context-menu command opens a dialog
- * above the controls: the rebase dialog (cherry-pick, rebase onto a commit), the
- * commit dialog (combine commits) and the which-refs-contain-this-commit dialog. The
- * list keeps the menu, the selection, the git work around the dialogs and the
- * async-diff thread; it hands up only the call that opens the window - so this module
- * includes no dialog. That also removed a cycle: RebaseDlg contains a CGitLogList,
- * and this module's GMF included RebaseDlg.h.
- *
- * An owner passes one with CGitLogList::SetActions(); LogListActions::Default (module
- * LogListActions, above the dialogs) is the stock implementation. Without one these
- * items are not offered (CGitLogList::OffersCommand).
- */
-export class ILogListActions {
-public:
-	virtual ~ILogListActions() = default;
-
-	/// Cherry-picks revs onto upstream, in the rebase dialog. \return whether it completed (IDOK).
-	virtual bool CherryPick(const CString& upstream, std::span<const GitRevLoglist> revs) = 0;
-	/// Rebases the current branch onto upstream, in the rebase dialog. \return whether it completed (IDOK).
-	virtual bool RebaseOnto(const CString& upstream) = 0;
-	/// Shows the refs that contain rev, in a modeless dialog owned by parent.
-	virtual void ShowRefsContaining(CWnd* parent, const CString& rev) = 0;
-	/// The commit dialog for combine-commits: an amend of the whole project with message
-	/// prefilled and the author time set, no post actions. \return whether committed (IDOK).
-	virtual bool CommitCombined(const CString& message, const CTime& time, bool amendDiffToLastCommit) = 0;
-};
-
 
 export class CGitLogList : public CGitLogListBase {
 	DECLARE_DYNAMIC(CGitLogList)

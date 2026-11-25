@@ -20,7 +20,7 @@
  *  @brief Implementation of the CResizableMinMax class.
  */
 
-#include "stdafx.h"
+#include "StdAfx.h"
 #include "ResizableMinMax.h"
 
 #ifdef _DEBUG

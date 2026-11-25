@@ -17,14 +17,8 @@
 //
 /////////////////////////////////////////////////////////////////////////////
 
-#include "stdafx.h"
+#include "StdAfx.h"
 #include "ResizableSheetEx.h"
-
-#ifdef _DEBUG
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CResizableSheetEx
@@ -74,8 +68,8 @@ BEGIN_MESSAGE_MAP(CResizableSheetEx, CPropertySheetEx)
 	ON_WM_ERASEBKGND()
 	ON_WM_NCCREATE()
 	//}}AFX_MSG_MAP
-	ON_NOTIFY_REFLECT_EX(PSN_SETACTIVE, OnPageChanging)
-	ON_REGISTERED_MESSAGE(WMU_RESIZESUPPORT, OnResizeSupport)
+	ON_NOTIFY_REFLECT_EX(PSN_SETACTIVE, &CResizableSheetEx::OnPageChanging)
+	ON_REGISTERED_MESSAGE(WMU_RESIZESUPPORT, &CResizableSheetEx::OnResizeSupport)
 END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////

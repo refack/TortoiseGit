@@ -31,8 +31,8 @@ void CLogOrdering::DoDataExchange(CDataExchange* pDX)
 	DDX_Control(pDX, IDC_COMBOBOXEX_ORDERING, m_cLogOrdering);
 }
 
-BEGIN_MESSAGE_MAP(CLogOrdering, CStandAloneDialog)
-END_MESSAGE_MAP()
+// BEGIN_MESSAGE_MAP(CLogOrdering, CStandAloneDialog)
+// END_MESSAGE_MAP()
 
 BOOL CLogOrdering::OnInitDialog()
 {

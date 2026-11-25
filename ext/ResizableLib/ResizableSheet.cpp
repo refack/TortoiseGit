@@ -17,7 +17,7 @@
 //
 /////////////////////////////////////////////////////////////////////////////
 
-#include "stdafx.h"
+#include "StdAfx.h"
 #include "ResizableSheet.h"
 
 #ifdef _DEBUG
@@ -62,7 +62,7 @@ BEGIN_MESSAGE_MAP(CResizableSheet, CPropertySheet)
 	ON_WM_ERASEBKGND()
 	ON_WM_NCCREATE()
 	//}}AFX_MSG_MAP
-	ON_NOTIFY_REFLECT_EX(PSN_SETACTIVE, OnPageChanging)
+	ON_NOTIFY_REFLECT_EX(PSN_SETACTIVE, &CResizableSheet::OnPageChanging)
 END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -246,16 +246,7 @@ void CResizableSheet::OnSize(UINT nType, int cx, int cy)
 	ArrangeLayout();
 }
 
-BOOL CResizableSheet::OnPageChanging(NMHDR* /*pNotifyStruct*/, LRESULT* /*pResult*/)
-{
-	// update new wizard page
-	// active page changes after this notification
-	PostMessage(WM_SIZE);
-
-	return FALSE;	// continue routing
-}
-
-BOOL CResizableSheet::OnEraseBkgnd(CDC* pDC) 
+BOOL CResizableSheet::OnEraseBkgnd(CDC* pDC)
 {
 	ClipChildren(pDC, FALSE);
 

@@ -20,7 +20,7 @@
  *  @brief Implementation of the CResizableWndState class.
  */
 
-#include "stdafx.h"
+#include "StdAfx.h"
 #include "ResizableWndState.h"
 
 //////////////////////////////////////////////////////////////////////

@@ -68,15 +68,15 @@ public:
 	// ClassWizard generated virtual function overrides
 	//{{AFX_VIRTUAL(CResizableSheet)
 	public:
-	virtual BOOL OnInitDialog();
+	BOOL OnInitDialog() override;
 	protected:
-	virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);
+	LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam) override;
 	//}}AFX_VIRTUAL
 	protected:
 
 // Implementation
 public:
-	virtual ~CResizableSheet();
+	~CResizableSheet() override;
 
 // used internally
 private:
@@ -95,7 +95,7 @@ protected:
 	int GetMinWidth();	// minimum width to display all buttons
 
 
-	virtual CWnd* GetResizableWnd() const override
+	CWnd* GetResizableWnd() const override
 	{
 		// make the layout know its parent window
 		return CWnd::FromHandle(m_hWnd);
@@ -103,8 +103,8 @@ protected:
 
 // Generated message map functions
 protected:
-	virtual BOOL CalcSizeExtra(HWND hWndChild, CSize sizeChild, CSize& sizeExtra) override;
-	virtual BOOL ArrangeLayoutCallback(LAYOUTINFO& layout) const override;
+	BOOL CalcSizeExtra(HWND hWndChild, CSize sizeChild, CSize& sizeExtra) override;
+	BOOL ArrangeLayoutCallback(LAYOUTINFO& layout) const override;
 	//{{AFX_MSG(CResizableSheet)
 	afx_msg void OnGetMinMaxInfo(MINMAXINFO FAR* lpMMI);
 	afx_msg void OnSize(UINT nType, int cx, int cy);
@@ -112,7 +112,13 @@ protected:
 	afx_msg BOOL OnEraseBkgnd(CDC* pDC);
 	afx_msg BOOL OnNcCreate(LPCREATESTRUCT lpCreateStruct);
 	//}}AFX_MSG
-	afx_msg BOOL OnPageChanging(NMHDR* pNotifyStruct, LRESULT* pResult);
+	afx_msg BOOL OnPageChanging(NMHDR* pNotifyStruct, LRESULT* pResult) {
+		// update new wizard page
+		// active page changes after this notification
+		PostMessage(WM_SIZE);
+
+		return FALSE;	// continue routing
+	}
 	DECLARE_MESSAGE_MAP()
 };
 

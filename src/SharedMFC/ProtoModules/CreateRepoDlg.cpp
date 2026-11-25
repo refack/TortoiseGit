@@ -22,6 +22,7 @@
 #include "stdafx.h"
 #include "CreateRepoDlg.h"
 import tgit;
+import wil.MFC;
 import TortoiseProc;
 import AppUtils.Window;
 import StandAloneDlg;
@@ -70,7 +71,7 @@ BOOL CCreateRepoDlg::OnInitDialog()
 
 BEGIN_MESSAGE_MAP(CCreateRepoDlg, CStandAloneDialog)
 	ON_BN_CLICKED(IDC_CHECK_BARE, &CCreateRepoDlg::OnBnClickedCheckBare)
-	ON_BN_CLICKED(IDHELP, OnHelp)
+	ON_BN_CLICKED(IDHELP, &CCreateRepoDlg::OnHelp)
 END_MESSAGE_MAP()
 
 // CCloneDlg message handlers

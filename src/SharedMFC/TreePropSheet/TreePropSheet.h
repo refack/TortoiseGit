@@ -83,7 +83,7 @@ public:
 	CTreePropSheet();
 	CTreePropSheet(UINT nIDCaption, CWnd* pParentWnd = nullptr, UINT iSelectPage = 0);
 	CTreePropSheet(LPCWSTR pszCaption, CWnd* pParentWnd = nullptr, UINT iSelectPage = 0);
-	virtual ~CTreePropSheet();
+	~CTreePropSheet() override;
 
 // Operations
 public:
@@ -414,7 +414,7 @@ protected:
 protected:
 	//{{AFX_VIRTUAL(CTreePropSheet)
 	public:
-	virtual BOOL OnInitDialog();
+	BOOL OnInitDialog() override;
 	void BuildPropPageArray() override
 	{
 		CPropertySheet::BuildPropPageArray();

@@ -29,7 +29,7 @@ import AppUtils.Window;
 import AppUtils.Workflow;
 import LogDlg;			// CLogDlg, the revision picker
 import BrowseRefsDlg;
-#include "RefLogDlg.h"
+import RefLogDlg;
 import TGitMessageBox;
 
 // CPushDlg dialog

@@ -51,11 +51,11 @@ protected:
 	BOOL SavePage(LPCTSTR pszName);
 
 	//! @brief Override to provide the parent window
-	virtual CWnd* GetResizableWnd() const override = 0;
+	CWnd* GetResizableWnd() const override = 0;
 
 public:
 	CResizableSheetState();
-	virtual ~CResizableSheetState();
+	~CResizableSheetState() override;
 };
 
 // @}

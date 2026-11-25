@@ -71,8 +71,8 @@ void CHistoryDlg::DoDataExchange(CDataExchange* pDX) {
 
 
 BEGIN_MESSAGE_MAP(CHistoryDlg, CResizableStandAloneDialog)
-	ON_BN_CLICKED(IDOK, OnBnClickedOk)
-	ON_LBN_DBLCLK(IDC_HISTORYLIST, OnLbnDblclkHistorylist)
+	ON_BN_CLICKED(IDOK, &CHistoryDlg::OnBnClickedOk)
+	ON_LBN_DBLCLK(IDC_HISTORYLIST, &CHistoryDlg::OnLbnDblclkHistorylist)
 	ON_WM_KEYDOWN()
 END_MESSAGE_MAP()
 

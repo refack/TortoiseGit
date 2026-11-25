@@ -47,13 +47,13 @@ public:
 	// ClassWizard generated virtual function overrides
 	//{{AFX_VIRTUAL(CResizableComboBox)
 	protected:
-	virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);
-	virtual void PreSubclassWindow();
+	LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam) override;
+	void PreSubclassWindow() override;
 	//}}AFX_VIRTUAL
 
 // Implementation
 public:
-	virtual ~CResizableComboBox();
+	~CResizableComboBox() override;
 
 protected:
 	RECT m_rectDropDown{};

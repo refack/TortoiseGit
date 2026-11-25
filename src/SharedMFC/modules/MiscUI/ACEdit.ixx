@@ -1,21 +1,106 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
-
-// Copyright (c) 2003 by Andreas Kapust <info@akinstaller.de>; <http://www.codeproject.com/Articles/2607/AutoComplete-without-IAutoComplete>
-// Copyright (C) 2009, 2012-2013, 2015-2016, 2018-2019, 2023, 2025 - TortoiseGit
-
-// Licensed under: The Code Project Open License (CPOL); <http://www.codeproject.com/info/cpol10.aspx>
-
-// ACEdit.cpp: Implementierungsdatei
-//
+﻿module;
 #include "stdafx.h"
-#include "ACEdit.h"
-import str_utils;
+export module ACEdit;
 
-#ifdef _DEBUG
-#define new DEBUG_NEW
-#undef THIS_FILE
-static char THIS_FILE[] = __FILE__;
-#endif
+
+import tgit;
+import ACListWnd;
+
+#define _MODE_ONLY_FILES		(1L << 16)
+#define _MODE_ONLY_DIRS			(1L << 17)
+
+#define _MODE_STANDARD_			(1L << 0)
+#define _MODE_SEPARATION_		(1L << 1)
+#define _MODE_FILESYSTEM_		(1L << 2)
+#define _MODE_FS_START_DIR_		(1L << 3)
+#define _MODE_CURSOR_O_LIST_	(1L << 4)
+#define _MODE_FIND_ALL_			(1L << 5)
+
+#define _MODE_FS_ONLY_FILE_	(_MODE_FILESYSTEM_|_MODE_ONLY_FILES)
+#define _MODE_FS_ONLY_DIR_	(_MODE_FILESYSTEM_|_MODE_ONLY_DIRS)
+#define _MODE_SD_ONLY_FILE_	(_MODE_FS_START_DIR_|_MODE_ONLY_FILES)
+#define _MODE_SD_ONLY_DIR_	(_MODE_FS_START_DIR_|_MODE_ONLY_DIRS)  //Fix 1.2
+
+/////////////////////////////////////////////////////////////////////////////
+// Fenster CACEdit
+
+
+export class CACEdit : public CWnd //CEdit
+{
+	// Konstruktion
+public:
+	CACEdit();
+	void SetMode(int iMode=_MODE_STANDARD_);
+	void SetSeparator(LPCWSTR lpszString, wchar_t lpszPrefixChar = L'\0')
+	{
+		m_SeparationStr = lpszString;
+		m_Liste.m_PrefixChar = m_PrefixChar = lpszPrefixChar;
+		SetMode(_MODE_SEPARATION_);
+	}
+
+	// CComboBox
+	int AddString(LPCWSTR lpszString);
+	int GetLBText(int nIndex, LPWSTR lpszText);
+	void GetLBText( int nIndex, CString& rString );
+	int SetDroppedWidth(UINT nWidth);
+	int FindString(int nStartAfter, LPCWSTR lpszString);
+	int SelectString(int nStartAfter, LPCWSTR lpszString);
+	void ShowDropDown(BOOL bShowIt = TRUE );
+	void ResetContent();
+	int GetCurSel();
+
+	// Attribute
+	void Init();
+	void AddSearchString(LPCWSTR lpszString);
+	void AddSearchStrings(LPCWSTR Strings[]);
+	void RemoveSearchAll();
+	void SetStartDirectory(LPCWSTR lpszString);
+	// Operationen
+
+	// Überschreibungen
+	// Vom Klassen-Assistenten generierte virtuelle Funktionsüberschreibungen
+	void SetWindowText(LPCWSTR text);
+
+	//{{AFX_VIRTUAL(CACEdit)
+
+	BOOL PreTranslateMessage(MSG* pMsg) override;
+	ULONG GetGestureStatus(CPoint /*ptTouch*/) override { return 0; }
+	//}}AFX_VIRTUAL
+
+	// Implementierung
+
+	virtual ~CACEdit();
+	CACListWnd m_Liste;
+	// Generierte Nachrichtenzuordnungsfunktionen
+
+protected:
+	CString m_EditText, m_SeparationStr,m_LastDirectory;
+	wchar_t m_PrefixChar = L'\0';
+	int m_iMode = _MODE_STANDARD_;
+	//{{AFX_MSG(CACEdit)
+	afx_msg void OnKillfocus();
+	afx_msg void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
+	afx_msg void OnChange();
+	afx_msg void OnCloseList();
+	//}}AFX_MSG
+
+	afx_msg LRESULT OnUpdateFromList(WPARAM lParam, LPARAM wParam);
+	DECLARE_MESSAGE_MAP()
+
+
+	void ReadDirectory(CString m_Dir);
+	int FindSepLeftPos(int pos, bool FindSepLeftPos = false);
+	int FindSepLeftPos2(int pos);
+	int FindSepRightPos(int pos);
+	bool HandleKey(UINT nChar, bool m_bFromChild);
+
+	bool m_CursorMode = false;
+	int m_iType = -1;
+	CEdit* m_pEdit = nullptr;
+
+	wchar_t m_szDrive[_MAX_DRIVE], m_szDir[_MAX_DIR], m_szFname[_MAX_FNAME], m_szExt[_MAX_EXT];
+};
+
 
 #define _EDIT_ 1
 #define _COMBOBOX_ 2
@@ -42,14 +127,14 @@ CACEdit::~CACEdit()
 
 BEGIN_MESSAGE_MAP(CACEdit, CWnd)
 	//{{AFX_MSG_MAP(CACEdit)
-	ON_CONTROL_REFLECT(EN_KILLFOCUS, OnKillfocus)
-	ON_CONTROL_REFLECT(CBN_KILLFOCUS, OnKillfocus)
+	ON_CONTROL_REFLECT(EN_KILLFOCUS, &CACEdit::OnKillfocus)
+	ON_CONTROL_REFLECT(CBN_KILLFOCUS, &CACEdit::OnKillfocus)
 	ON_WM_KEYDOWN()
-	ON_CONTROL_REFLECT(EN_CHANGE, OnChange)
-	ON_CONTROL_REFLECT(CBN_EDITCHANGE, OnChange)
-	ON_CONTROL_REFLECT(CBN_DROPDOWN, OnCloseList)
+	ON_CONTROL_REFLECT(EN_CHANGE, &CACEdit::OnChange)
+	ON_CONTROL_REFLECT(CBN_EDITCHANGE, &CACEdit::OnChange)
+	ON_CONTROL_REFLECT(CBN_DROPDOWN, &CACEdit::OnCloseList)
 	//}}AFX_MSG_MAP
-	ON_MESSAGE(ENAC_UPDATE,OnUpdateFromList)
+	ON_MESSAGE(ENAC_UPDATE, &CACEdit::OnUpdateFromList)
 END_MESSAGE_MAP()
 
 /*********************************************************************/
@@ -82,8 +167,7 @@ void CACEdit::SetMode(int iMode)
 
 void CACEdit::Init()
 {
-	CString szClassName = AfxRegisterWndClass(CS_CLASSDC|CS_SAVEBITS|CS_HREDRAW|CS_VREDRAW,
-		0, reinterpret_cast<HBRUSH>(COLOR_WINDOW), 0);
+	CString szClassName = AfxRegisterWndClass(CS_CLASSDC|CS_SAVEBITS|CS_HREDRAW|CS_VREDRAW, 0, reinterpret_cast<HBRUSH>(COLOR_WINDOW), 0);
 	CRect rcWnd;
 	GetWindowRect(rcWnd);
 

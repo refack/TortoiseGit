@@ -862,7 +862,7 @@ private:
 	bool m_bThreeStateCheckboxes = false;
 
 public:
-	void UpdateSelectedFileStagingStatus(CTGitPath::StagingStatus newStatus);
+	void UpdateSelectedFileStagingStatus(TGitPath::StagingStatus newStatus);
 };
 
 export {
@@ -981,16 +981,14 @@ class CIShellFolderHook : public IShellFolder {
 public:
 	CIShellFolderHook(LPSHELLFOLDER sf, const CTGitPathList& pathlist) {
 		sf->AddRef();
-		m_iSF = sf;
+		m_iSF.reset(sf);
 		// it seems the paths in the HDROP need to be sorted, otherwise
 		// it might not work properly or even crash.
 		// to get the items sorted, we just add them to a set
 		for (int i = 0; i < pathlist.GetCount(); ++i)
 			sortedpaths.insert(g_Git.CombinePath(pathlist[i].GetWinPathString().c_str()));
 	}
-
-
-	~CIShellFolderHook() { m_iSF->Release(); }
+	virtual ~CIShellFolderHook() = default;
 
 	// IUnknown methods --------
 	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, __RPC__deref_out void** ppvObject) override { return m_iSF->QueryInterface(riid, ppvObject); }
@@ -1055,8 +1053,11 @@ public:
 	                                    __deref_opt_out PITEMID_CHILD* ppidlOut) override { return m_iSF->SetNameOf(hwnd, pidl, pszName, uFlags, ppidlOut); }
 
 protected:
-	LPSHELLFOLDER m_iSF;
-	std::set<std::wstring, icompare> sortedpaths;
+	struct IShellFolder_deleter {
+		static void operator() (IShellFolder* p) { p->Release(); }
+	};
+	std::unique_ptr<IShellFolder, IShellFolder_deleter> m_iSF{};
+	std::set<std::wstring, icompare> sortedpaths{};
 };
 
 
@@ -1150,20 +1151,20 @@ constexpr auto SHELL_MAX_CMD = 20000
 
 
 BEGIN_MESSAGE_MAP(CGitStatusListCtrl, CResizableColumnsListCtrl<CListCtrl>)
-	ON_NOTIFY(HDN_ITEMCLICKA, 0, OnHdnItemclick)
-	ON_NOTIFY(HDN_ITEMCLICKW, 0, OnHdnItemclick)
-	ON_NOTIFY_REFLECT_EX(LVN_ITEMCHANGED, OnLvnItemchanged)
+	ON_NOTIFY(HDN_ITEMCLICKA, 0, &CGitStatusListCtrl::OnHdnItemclick)
+	ON_NOTIFY(HDN_ITEMCLICKW, 0, &CGitStatusListCtrl::OnHdnItemclick)
+	ON_NOTIFY_REFLECT_EX(LVN_ITEMCHANGED, &CGitStatusListCtrl::OnLvnItemchanged)
 	ON_WM_CONTEXTMENU()
-	ON_NOTIFY_REFLECT(NM_DBLCLK, OnNMDblclk)
-	ON_NOTIFY_REFLECT(LVN_GETINFOTIP, OnLvnGetInfoTip)
-	ON_NOTIFY_REFLECT_EX(NM_CUSTOMDRAW, OnNMCustomdraw)
-	ON_NOTIFY_REFLECT(LVN_GETDISPINFO, OnLvnGetdispinfo)
+	ON_NOTIFY_REFLECT(NM_DBLCLK, &CGitStatusListCtrl::OnNMDblclk)
+	ON_NOTIFY_REFLECT(LVN_GETINFOTIP, &CGitStatusListCtrl::OnLvnGetInfoTip)
+	ON_NOTIFY_REFLECT_EX(NM_CUSTOMDRAW, &CGitStatusListCtrl::OnNMCustomdraw)
+	ON_NOTIFY_REFLECT(LVN_GETDISPINFO, &CGitStatusListCtrl::OnLvnGetdispinfo)
 	ON_WM_SETCURSOR()
 	ON_WM_GETDLGCODE()
-	ON_NOTIFY_REFLECT(NM_RETURN, OnNMReturn)
+	ON_NOTIFY_REFLECT(NM_RETURN, &CGitStatusListCtrl::OnNMReturn)
 	ON_WM_KEYDOWN()
 	ON_WM_PAINT()
-	ON_NOTIFY_REFLECT(LVN_BEGINDRAG, OnBeginDrag)
+	ON_NOTIFY_REFLECT(LVN_BEGINDRAG, &CGitStatusListCtrl::OnBeginDrag)
 END_MESSAGE_MAP()
 
 
@@ -1782,7 +1783,7 @@ void CGitStatusListCtrl::GitUnstageEntry(CTGitPath* entry) {
 }
 
 
-void CGitStatusListCtrl::UpdateSelectedFileStagingStatus(CTGitPath::StagingStatus newStatus) {
+void CGitStatusListCtrl::UpdateSelectedFileStagingStatus(TGitPath::StagingStatus newStatus) {
 	CAutoWriteLock locker(m_guard);
 	POSITION pos = GetFirstSelectedItemPosition();
 	if (pos) {
@@ -2393,7 +2394,7 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 	if (selectedCount > 0) {
 		CPoint pt = point;
 		ScreenToClient(&pt);
-		LVHITTESTINFO hittest = { 0 };
+		LVHITTESTINFO hittest = {};
 		hittest.flags = LVHT_ONITEM;
 		hittest.pt = pt;
 		if (this->SubItemHitTest(&hittest) >= 0)
@@ -3729,9 +3730,9 @@ void CGitStatusListCtrl::StartDiff(int fileindex) {
 		if (m_amend)
 			fromwhere = (m_CurrentVersion.ToString() + L"~2").c_str();
 		const bool revfail = !!g_Git.GetHash(hash, fromwhere);
-		if (revfail || (file1.m_Action & file1.LOGACTIONS_ADDED))
+		if (revfail || (file1.m_Action & TGitPath::Actions::LOGACTIONS_ADDED))
 			CGitDiff::DiffNull(GetParentHWND(), &file1, CString((m_CurrentVersion.ToString()).c_str()), true, 0, !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
-		else if (file1.m_Action & file1.LOGACTIONS_DELETED) {
+		else if (file1.m_Action & TGitPath::Actions::LOGACTIONS_DELETED) {
 			if (file1.m_ParentNo > 0)
 				fromwhere.Format(L"%s^%d", (m_CurrentVersion.ToString()).c_str(), file1.m_ParentNo + 1);
 
@@ -3772,14 +3773,14 @@ void CGitStatusListCtrl::StartDiff(int fileindex) {
 					}
 				}
 
-				if (g_Git.GetOneFile(CString((m_CurrentVersion.ToString()).c_str()), file1, merge.GetWinPathString().c_str()))
+				if (g_Git.GetOneFile(CString((m_CurrentVersion.ToString()).c_str()), file1.GetStdPath(), merge.GetWinPathString().c_str()))
 					CMessageBox::Show(GetParentHWND(), IDS_STATUSLIST_FAILEDGETMERGEFILE, IDS_APPNAME, MB_OK | MB_ICONERROR);
 
 				if (parent1 >= 0) {
 					CString str;
 					str.Format(L"%s^%d", (m_CurrentVersion.ToString()).c_str(), parent1 + 1);
 
-					if (g_Git.GetOneFile(str, file1, mine.GetWinPathString().c_str()))
+					if (g_Git.GetOneFile(str, file1.GetStdPath(), mine.GetWinPathString().c_str()))
 						CMessageBox::Show(GetParentHWND(), IDS_STATUSLIST_FAILEDGETMERGEFILE, IDS_APPNAME, MB_OK | MB_ICONERROR);
 				}
 
@@ -3787,7 +3788,7 @@ void CGitStatusListCtrl::StartDiff(int fileindex) {
 					CString str;
 					str.Format(L"%s^%d", (m_CurrentVersion.ToString()).c_str(), parent2 + 1);
 
-					if (g_Git.GetOneFile(str, file1, theirs.GetWinPathString().c_str()))
+					if (g_Git.GetOneFile(str, file1.GetStdPath(), theirs.GetWinPathString().c_str()))
 						CMessageBox::Show(GetParentHWND(), IDS_STATUSLIST_FAILEDGETMERGEFILE, IDS_APPNAME, MB_OK | MB_ICONERROR);
 				}
 
@@ -3799,7 +3800,7 @@ void CGitStatusListCtrl::StartDiff(int fileindex) {
 					                  nullptr,
 					                  CP_UTF8)) {
 						if (g_Git.GetOneFile(output.Left(2 * static_cast<int>(tgit::invarients::GitFormatHolder::GitHashSize())),
-						                     file1,
+						                     file1.GetStdPath(),
 						                     base.GetWinPathString().c_str()))
 							CMessageBox::Show(GetParentHWND(), IDS_STATUSLIST_FAILEDGETBASEFILE, IDS_APPNAME, MB_OK | MB_ICONERROR);
 					}
@@ -5012,7 +5013,7 @@ void CGitStatusListCtrl::FilesExport() {
 				return;
 			}
 		} else {
-			if (g_Git.GetOneFile(CString((m_CurrentVersion.ToString()).c_str()), *fd, filename)) {
+			if (g_Git.GetOneFile(CString((m_CurrentVersion.ToString()).c_str()), fd->GetStdPath(), filename)) {
 				CString out;
 				out.FormatMessage(IDS_STATUSLIST_CHECKOUTFILEFAILED, fd->GetGitPathString().c_str(), (m_CurrentVersion.ToString()).c_str(), filename);
 				if (CMessageBox::Show(GetParentHWND(),
@@ -5045,7 +5046,7 @@ void CGitStatusListCtrl::FileSaveAs(const CTGitPath* path) {
 			return;
 		}
 	} else {
-		if (g_Git.GetOneFile(CString((m_CurrentVersion.ToString()).c_str()), *path, filename)) {
+		if (g_Git.GetOneFile(CString((m_CurrentVersion.ToString()).c_str()), path->GetStdPath(), filename)) {
 			CString out;
 			out.FormatMessage(IDS_STATUSLIST_CHECKOUTFILEFAILED, path->GetGitPathString().c_str(), (m_CurrentVersion.ToString()).c_str(), filename);
 			CMessageBox::Show(GetParentHWND(), g_Git.GetGitLastErr(out, TGitH::GIT_CMD_GETONEFILE), L"TortoiseGit", MB_OK);
@@ -5148,7 +5149,7 @@ void CGitStatusListCtrl::OpenFile(const CTGitPath* filepath, int mode) {
 	else {
 		file = TempFiles::GetTempFilePath(false, *filepath, m_CurrentVersion).GetWinPathString().c_str();
 		CString cmd, out;
-		if (g_Git.GetOneFile(CString((m_CurrentVersion.ToString()).c_str()), *filepath, file)) {
+		if (g_Git.GetOneFile(CString((m_CurrentVersion.ToString()).c_str()), filepath->GetStdPath(), file)) {
 			out.FormatMessage(IDS_STATUSLIST_CHECKOUTFILEFAILED, filepath->GetGitPathString().c_str(), (m_CurrentVersion.ToString()).c_str(), file);
 			CMessageBox::Show(GetParentHWND(), g_Git.GetGitLastErr(out, TGitH::GIT_CMD_GETONEFILE), L"TortoiseGit", MB_OK);
 			return;
@@ -5261,7 +5262,7 @@ BOOL CGitStatusListCtrl::OnWndMsg(UINT message, WPARAM wParam, LPARAM lParam, LR
 
 	case WM_INITMENU:
 	case WM_INITMENUPOPUP: {
-		HMENU hMenu = reinterpret_cast<HMENU>(wParam);
+		auto hMenu = reinterpret_cast<HMENU>(wParam);
 		if ((hMenu == m_hShellMenu) && (GetMenuItemCount(hMenu) == 0)) {
 			// the shell submenu is populated only on request, i.e. right
 			// before the submenu is shown
@@ -5275,7 +5276,7 @@ BOOL CGitStatusListCtrl::OnWndMsg(UINT message, WPARAM wParam, LPARAM lParam, LR
 				// get IShellFolder interface of Desktop (root of shell namespace)
 				if (g_psfDesktopFolder)
 					g_psfDesktopFolder->Release();
-				SHGetDesktopFolder(&g_psfDesktopFolder); // needed to obtain full qualified pidl
+				std::ignore = SHGetDesktopFolder(&g_psfDesktopFolder); // needed to obtain full qualified pidl
 
 				// ParseDisplayName creates a PIDL from a file system path relative to the IShellFolder interface
 				// but since we use the Desktop as our interface and the Desktop is the namespace root
@@ -5301,15 +5302,15 @@ BOOL CGitStatusListCtrl::OnWndMsg(UINT message, WPARAM wParam, LPARAM lParam, LR
 				PIDLIST_RELATIVE pidl = nullptr;
 
 				size_t bufsize = 1024;
-				auto filepath = std::make_unique<WCHAR[]>(bufsize);
+				auto filepath = std::vector<WCHAR>(bufsize);
 				for (int i = 0; i < targetList.GetCount(); ++i) {
 					CString fullPath = g_Git.CombinePath(targetList[i].GetWinPathString().c_str()).c_str();
-					if (bufsize < static_cast<size_t>(fullPath.GetLength())) {
-						bufsize = static_cast<size_t>(fullPath.GetLength()) + 3;
-						filepath = std::make_unique<WCHAR[]>(bufsize);
+					if (bufsize < size_t_cast(fullPath.GetLength())) {
+						bufsize = size_t_cast(fullPath.GetLength()) + 3;
+						filepath.resize(bufsize, L'\0');
 					}
-					wcscpy_s(filepath.get(), bufsize, fullPath);
-					if (SUCCEEDED(g_psfDesktopFolder->ParseDisplayName(nullptr, 0, filepath.get(), nullptr, &pidl, nullptr)))
+					wcscpy_s(filepath.data(), bufsize, fullPath);
+					if (SUCCEEDED(g_psfDesktopFolder->ParseDisplayName(nullptr, nullptr, filepath.data(), nullptr, &pidl, nullptr)))
 						g_pidlArray[succeededItems++] = pidl; // copy pidl to pidlArray
 				}
 				if (succeededItems == 0) {
@@ -5626,7 +5627,7 @@ bool CSorter::operator() (const CTGitPath* entry1 , const CTGitPath* entry2) con
 	case eCol_Status: // Status
 		{
 			if (result == 0)
-				result = tgit::wstr::CompareNoCase(entry1->GetActionName(entry1->m_Action), entry2->GetActionName(entry2->m_Action));
+				result = tgit::wstr::CompareNoCase(entry1->GetActionName(), entry2->GetActionName());
 			break;
 		}
 	case eCol_Extension: //Ext file

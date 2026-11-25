@@ -18,33 +18,33 @@ struct num_compare {
 
 
 
-export constexpr auto BUGTRAQPROPNAME_LABEL = L"bugtraq.label"sv;
-export constexpr auto BUGTRAQPROPNAME_MESSAGE = L"bugtraq.message"sv;
-export constexpr auto BUGTRAQPROPNAME_NUMBER = L"bugtraq.number"sv;
-export constexpr auto BUGTRAQPROPNAME_LOGREGEX = L"bugtraq.logregex"sv;
-export constexpr auto BUGTRAQPROPNAME_URL = L"bugtraq.url"sv;
-export constexpr auto BUGTRAQPROPNAME_WARNIFNOISSUE = L"bugtraq.warnifnoissue"sv;
-export constexpr auto BUGTRAQPROPNAME_APPEND = L"bugtraq.append"sv;
-export constexpr auto BUGTRAQPROPNAME_PROVIDERUUID = L"bugtraq.provideruuid"sv;
-export constexpr auto BUGTRAQPROPNAME_PROVIDERUUID64 = L"bugtraq.provideruuid64"sv;
-export constexpr auto BUGTRAQPROPNAME_PROVIDERPARAMS = L"bugtraq.providerparams"sv;
+export constexpr auto BUGTRAQPROPNAME_LABEL = L"bugtraq.label"_zv;
+export constexpr auto BUGTRAQPROPNAME_MESSAGE = L"bugtraq.message"_zv;
+export constexpr auto BUGTRAQPROPNAME_NUMBER = L"bugtraq.number"_zv;
+export constexpr auto BUGTRAQPROPNAME_LOGREGEX = L"bugtraq.logregex"_zv;
+export constexpr auto BUGTRAQPROPNAME_URL = L"bugtraq.url"_zv;
+export constexpr auto BUGTRAQPROPNAME_WARNIFNOISSUE = L"bugtraq.warnifnoissue"_zv;
+export constexpr auto BUGTRAQPROPNAME_APPEND = L"bugtraq.append"_zv;
+export constexpr auto BUGTRAQPROPNAME_PROVIDERUUID = L"bugtraq.provideruuid"_zv;
+export constexpr auto BUGTRAQPROPNAME_PROVIDERUUID64 = L"bugtraq.provideruuid64"_zv;
+export constexpr auto BUGTRAQPROPNAME_PROVIDERPARAMS = L"bugtraq.providerparams"_zv;
 
-export constexpr auto PROJECTPROPNAME_LOGWIDTHLINE = L"tgit.logwidthmarker"sv;
-export constexpr auto PROJECTPROPNAME_LOGMINSIZE = L"tgit.logminsize"sv;
-export constexpr auto PROJECTPROPNAME_LOGFILELISTLANG = L"tsvn.logfilelistenglish"sv;
-export constexpr auto PROJECTPROPNAME_PROJECTLANGUAGE = L"tgit.projectlanguage"sv;
-export constexpr auto PROJECTPROPNAME_WARNNOSIGNEDOFFBY = L"tgit.warnnosignedoffby"sv;
-export constexpr auto PROJECTPROPNAME_ICON = L"tgit.icon"sv;
+export constexpr auto PROJECTPROPNAME_LOGWIDTHLINE = L"tgit.logwidthmarker"_zv;
+export constexpr auto PROJECTPROPNAME_LOGMINSIZE = L"tgit.logminsize"_zv;
+export constexpr auto PROJECTPROPNAME_LOGFILELISTLANG = L"tsvn.logfilelistenglish"_zv;
+export constexpr auto PROJECTPROPNAME_PROJECTLANGUAGE = L"tgit.projectlanguage"_zv;
+export constexpr auto PROJECTPROPNAME_WARNNOSIGNEDOFFBY = L"tgit.warnnosignedoffby"_zv;
+export constexpr auto PROJECTPROPNAME_ICON = L"tgit.icon"_zv;
 
-export constexpr auto PROJECTPROPNAME_WEBVIEWER_REV = L"webviewer.revision"sv;
-export constexpr auto PROJECTPROPNAME_WEBVIEWER_PATHREV = L"webviewer.pathrevision"sv;
+export constexpr auto PROJECTPROPNAME_WEBVIEWER_REV = L"webviewer.revision"_zv;
+export constexpr auto PROJECTPROPNAME_WEBVIEWER_PATHREV = L"webviewer.pathrevision"_zv;
 
-export constexpr auto PROJECTPROPNAME_STARTCOMMITHOOK = L"hook.startcommit."sv;
-export constexpr auto PROJECTPROPNAME_PRECOMMITHOOK = L"hook.precommit."sv;
-export constexpr auto PROJECTPROPNAME_POSTCOMMITHOOK = L"hook.postcommit."sv;
-export constexpr auto PROJECTPROPNAME_PREPUSHHOOK = L"hook.prepush."sv;
-export constexpr auto PROJECTPROPNAME_POSTPUSHHOOK = L"hook.postpush."sv;
-export constexpr auto PROJECTPROPNAME_PREREBASEHOOK = L"hook.prerebase."sv;
+export constexpr auto PROJECTPROPNAME_STARTCOMMITHOOK = L"hook.startcommit."_zv;
+export constexpr auto PROJECTPROPNAME_PRECOMMITHOOK = L"hook.precommit."_zv;
+export constexpr auto PROJECTPROPNAME_POSTCOMMITHOOK = L"hook.postcommit."_zv;
+export constexpr auto PROJECTPROPNAME_PREPUSHHOOK = L"hook.prepush."_zv;
+export constexpr auto PROJECTPROPNAME_POSTPUSHHOOK = L"hook.postpush."_zv;
+export constexpr auto PROJECTPROPNAME_PREREBASEHOOK = L"hook.prerebase."_zv;
 
 /**
  * \ingroup TortoiseProc
@@ -541,7 +541,7 @@ bool ProjectProperties::FindBugID(const CString& msg, const CWnd* pWnd) {
 	const grist::char_range_vector positions = this->FindBugIDPositions(msg);
 	wil::MFC::SetCharFormat(pWnd, CFM_LINK, CFE_LINK, positions);
 
-	return positions.empty() ? false : true;
+	return !positions.empty();
 }
 
 

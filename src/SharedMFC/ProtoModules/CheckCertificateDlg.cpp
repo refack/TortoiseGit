@@ -44,7 +44,7 @@ void CCheckCertificateDlg::DoDataExchange(CDataExchange* pDX) {
 
 
 BEGIN_MESSAGE_MAP(CCheckCertificateDlg, CStandAloneDialog)
-	ON_BN_CLICKED(IDOK, OnBnClickedOk)
+	ON_BN_CLICKED(IDOK, &CCheckCertificateDlg::OnBnClickedOk)
 	ON_BN_CLICKED(IDC_OPENCERT, &CCheckCertificateDlg::OnBnClickedOpencert)
 END_MESSAGE_MAP()
 

@@ -18,7 +18,7 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 #pragma once
-#include "../../SharedMFC/ACEdir/ACEdit.h"
+import ACEdit;
 import StandAloneDlg;	// the base class: a header must not rely on its includer having imported it
 
 /**

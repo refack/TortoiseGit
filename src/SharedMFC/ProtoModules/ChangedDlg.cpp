@@ -29,7 +29,7 @@ import AppUtils.Launch;
 import AppUtils.Window;
 import AppUtils.Workflow;
 import IconMenu;
-#include "RefLogDlg.h"
+import RefLogDlg;
 
 
 

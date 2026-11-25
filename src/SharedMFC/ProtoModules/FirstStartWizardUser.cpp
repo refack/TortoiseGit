@@ -45,7 +45,7 @@ void CFirstStartWizardUser::DoDataExchange(CDataExchange* pDX)
 }
 
 BEGIN_MESSAGE_MAP(CFirstStartWizardUser, CFirstStartWizardBasePage)
-	ON_BN_CLICKED(IDC_DONTSAVE, OnClickedNoSave)
+	ON_BN_CLICKED(IDC_DONTSAVE, &CFirstStartWizardUser::OnClickedNoSave)
 END_MESSAGE_MAP()
 
 void CFirstStartWizardUser::OnClickedNoSave()

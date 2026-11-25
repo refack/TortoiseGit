@@ -58,7 +58,8 @@ BOOL CPropPageFrameDefault::Create(DWORD dwWindowStyle, const RECT& rect, CWnd* 
     return CWnd::Create(
         AfxRegisterWndClass(CS_HREDRAW | CS_VREDRAW, AfxGetApp()->LoadStandardCursor(IDC_ARROW), GetSysColorBrush(COLOR_3DFACE)),
         L"Page Frame",
-        dwWindowStyle, rect, pwndParent, nID);
+        dwWindowStyle, rect, pwndParent, nID
+    );
 }
 
 

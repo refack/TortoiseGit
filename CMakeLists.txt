@@ -76,6 +76,9 @@ if(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
     # CLion compiler probe workaround.
 #    string(APPEND CMAKE_CXX_COMPILE_OBJECT " -experimental:log${CMAKE_BINARY_DIR}/CMakeFiles/$<TARGET_PROPERTY:NAME>.dir/")
 else ()
+    # don't track dependencies from .rc files in this toolset
+    set(CMAKE_NINJA_CMCLDEPS_RC OFF CACHE BOOL "" FORCE)
+
     target_compile_options(tgit_std
         PRIVATE
             -Wno-include-angled-in-module-purview

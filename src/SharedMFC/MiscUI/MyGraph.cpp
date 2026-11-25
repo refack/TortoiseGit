@@ -270,8 +270,8 @@ BEGIN_MESSAGE_MAP(MyGraph, CStatic)
 	ON_WM_PAINT()
 	ON_WM_SIZE()
 	//}}AFX_MSG_MAP
-	ON_NOTIFY_EX_RANGE(TTN_NEEDTEXTW, 0, 0xFFFF, OnNeedText)
-	ON_NOTIFY_EX_RANGE(TTN_NEEDTEXTA, 0, 0xFFFF, OnNeedText)
+	ON_NOTIFY_EX_RANGE(TTN_NEEDTEXTW, 0, 0xFFFF, &MyGraph::OnNeedText)
+	ON_NOTIFY_EX_RANGE(TTN_NEEDTEXTA, 0, 0xFFFF, &MyGraph::OnNeedText)
 END_MESSAGE_MAP()
 
 // Called by the framework to allow other necessary sub classing to occur

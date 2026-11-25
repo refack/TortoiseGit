@@ -17,7 +17,7 @@
 //
 /////////////////////////////////////////////////////////////////////////////
 
-#include "stdafx.h"
+#include "StdAfx.h"
 #include "ResizableSplitterWnd.h"
 
 #ifdef _DEBUG

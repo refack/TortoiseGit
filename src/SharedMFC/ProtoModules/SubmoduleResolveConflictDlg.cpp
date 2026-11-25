@@ -19,7 +19,7 @@
 
 #include "stdafx.h"
 import tgit;
-
+import wil.MFC;
 import TortoiseProc;
 import AppUtils.Launch;
 import AppUtils.Window;

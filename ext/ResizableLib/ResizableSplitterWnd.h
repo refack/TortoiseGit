@@ -51,7 +51,7 @@ public:
 
 // Implementation
 public:
-	virtual ~CResizableSplitterWnd();
+	~CResizableSplitterWnd() override;
 
 	// Generated message map functions
 	//{{AFX_MSG(CResizableSplitterWnd)

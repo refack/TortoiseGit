@@ -21,10 +21,10 @@
 
 #include "stdafx.h"
 import tgit;
-
+import wil.MFC;
 import TortoiseProc;
-#include "CleanTypeDlg.h"
 import AppUtils.Window;
+#include "CleanTypeDlg.h"
 
 // CCleanTypeDlg dialog
 

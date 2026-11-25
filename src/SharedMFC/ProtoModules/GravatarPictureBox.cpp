@@ -66,7 +66,7 @@ static TCStringW CalcHash(HCRYPTPROV hProv, const TCStringW& text)
 }
 
 BEGIN_MESSAGE_MAP(CGravatar, CStatic)
-	ON_REGISTERED_MESSAGE(WM_GRAVATAR_REFRESH, OnGravatarRefresh)
+	ON_REGISTERED_MESSAGE(WM_GRAVATAR_REFRESH, &CGravatar::OnGravatarRefresh)
 	ON_WM_PAINT()
 END_MESSAGE_MAP()
 

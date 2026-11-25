@@ -1,18 +1,15 @@
 module;
 #include "stdafx.h"
-#include "ACEdir/ACEdit.h"
 #include "Utils/SysImageList.h"
 #include "ProtoModules/GitDiff.h"
 #include "ProtoModules/LoglistUtils.h"
 #include "ProtoModules/HyperLink.h"		// m_ctrlShowPatch
 #include "ProtoModules/PatchViewDlg.h"	// IHasPatchView, m_patchViewdlg
-#include "ProtoModules/RefLogDlg.h"
 export module FileDiffDlg;
 
 
 import tgit;
 import wil.MFC;
-
 import TortoiseProc;
 import IconMenu;
 import BrowseFolder;
@@ -29,6 +26,8 @@ import LogDlgFileFilter;	// m_filter
 import GitLogListBase;		// CGitLogListBase::DrawListItemWithMatches
 import GitStatusListCtrl;	// CSorter::A2L, for the numstat columns
 import FilterEdit;				// m_cFilter
+import ACEdit;
+import ACListWnd;
 
 // The revision buttons' pickers (BrowseRefsDlg, LogDlg) are imported by the implementation
 // unit FileDiffDlg.cpp: BrowseRefsDlg constructs a CFileDiffDlg.
@@ -910,7 +909,7 @@ void CFileDiffDlg::OnContextMenu(CWnd* pWnd, CPoint point)
 						}
 						else
 						{
-							if (g_Git.GetOneFile(CString((m_rev2.m_CommitHash.ToString()).c_str()), *fd, filename))
+							if (g_Git.GetOneFile(CString((m_rev2.m_CommitHash.ToString()).c_str()), fd->GetWinPath(), filename))
 							{
 								CString out;
 								out.FormatMessage(IDS_STATUSLIST_CHECKOUTFILEFAILED, fd->GetGitPathString().c_str(), (m_rev2.m_CommitHash.ToString()).c_str(), filename);

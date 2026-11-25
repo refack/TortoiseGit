@@ -21,6 +21,7 @@
 #include "SelectRemoteRefDlg.h"
 
 import tgit;
+import wil.MFC;
 import AppUtils.Window;
 import TortoiseProc;
 import SysProgressDlg;

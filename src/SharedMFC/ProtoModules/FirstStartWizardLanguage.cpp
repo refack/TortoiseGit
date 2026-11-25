@@ -42,8 +42,8 @@ void CFirstStartWizardLanguage::DoDataExchange(CDataExchange* pDX)
 }
 
 BEGIN_MESSAGE_MAP(CFirstStartWizardLanguage, CFirstStartWizardBasePage)
-	ON_MESSAGE(WM_SETPAGEFOCUS, OnDialogDisplayed)
-	ON_NOTIFY(NM_CLICK, IDC_FIRSTSTART_HINT, OnClickedLink)
+	ON_MESSAGE(WM_SETPAGEFOCUS, &CFirstStartWizardLanguage::OnDialogDisplayed)
+	ON_NOTIFY(NM_CLICK, IDC_FIRSTSTART_HINT, &CFirstStartWizardLanguage::OnClickedLink)
 	ON_BN_CLICKED(IDC_REFRESH, &CFirstStartWizardLanguage::OnBnClickedRefresh)
 END_MESSAGE_MAP()
 

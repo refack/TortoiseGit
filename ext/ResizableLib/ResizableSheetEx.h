@@ -76,15 +76,15 @@ public:
 	// ClassWizard generated virtual function overrides
 	//{{AFX_VIRTUAL(CResizableSheetEx)
 	public:
-	virtual BOOL OnInitDialog();
-	INT_PTR DoModal();
+	BOOL OnInitDialog() override;
+	INT_PTR DoModal() override;
 	protected:
-	virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);
+	LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam) override;
 	//}}AFX_VIRTUAL
 
 // Implementation
 public:
-	virtual ~CResizableSheetEx();
+	~CResizableSheetEx() override;
 
 // used internally
 private:
@@ -134,7 +134,8 @@ protected:
 		m_psh.ppsp = ppsp0;
 	}
 
-	virtual CWnd* GetResizableWnd() const override
+
+	CWnd* GetResizableWnd() const override
 	{
 		// make the layout know its parent window
 		return CWnd::FromHandle(m_hWnd);
@@ -144,8 +145,8 @@ protected:
 // Generated message map functions
 protected:
 	void GetHeaderRect(LPRECT lpRect);
-	virtual BOOL CalcSizeExtra(HWND hWndChild, CSize sizeChild, CSize& sizeExtra) override;
-	virtual BOOL ArrangeLayoutCallback(LAYOUTINFO& layout) const override;
+	BOOL CalcSizeExtra(HWND hWndChild, CSize sizeChild, CSize& sizeExtra) override;
+	BOOL ArrangeLayoutCallback(LAYOUTINFO& layout) const override;
 	//{{AFX_MSG(CResizableSheetEx)
 	afx_msg void OnGetMinMaxInfo(MINMAXINFO FAR* lpMMI);
 	afx_msg void OnSize(UINT nType, int cx, int cy);

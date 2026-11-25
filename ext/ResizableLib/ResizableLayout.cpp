@@ -20,7 +20,7 @@
  *  @brief Implementation of the CResizableLayout class.
  */
 
-#include "stdafx.h"
+#include "StdAfx.h"
 #include "ResizableLayout.h"
 #include "ResizableVersion.h"
 

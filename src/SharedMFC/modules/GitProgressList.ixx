@@ -3,7 +3,6 @@ module;
 
 #include "ProtoModules/LoglistUtils.h"
 #include "ProtoModules/LogFile.h"
-#include "git2/sys/errors.h"
 
 
 export module GitProgressList;
@@ -275,12 +274,12 @@ CGitProgressList::~CGitProgressList()
 
 
 BEGIN_MESSAGE_MAP(CGitProgressList, CListCtrl)
-	ON_NOTIFY_REFLECT(NM_CUSTOMDRAW, OnNMCustomdrawSvnprogress)
-	ON_NOTIFY_REFLECT(NM_DBLCLK, OnNMDblclkSvnprogress)
-	ON_NOTIFY_REFLECT(HDN_ITEMCLICK, OnHdnItemclickSvnprogress)
-	ON_NOTIFY_REFLECT(LVN_BEGINDRAG, OnLvnBegindragSvnprogress)
-	ON_NOTIFY_REFLECT(LVN_GETDISPINFO, OnLvnGetdispinfoSvnprogress)
-	ON_MESSAGE(WM_SHOWCONFLICTRESOLVER, OnShowConflictResolver)
+	ON_NOTIFY_REFLECT(NM_CUSTOMDRAW, &CGitProgressList::OnNMCustomdrawSvnprogress)
+	ON_NOTIFY_REFLECT(NM_DBLCLK, &CGitProgressList::OnNMDblclkSvnprogress)
+	ON_NOTIFY_REFLECT(HDN_ITEMCLICK, &CGitProgressList::OnHdnItemclickSvnprogress)
+	ON_NOTIFY_REFLECT(LVN_BEGINDRAG, &CGitProgressList::OnLvnBegindragSvnprogress)
+	ON_NOTIFY_REFLECT(LVN_GETDISPINFO, &CGitProgressList::OnLvnGetdispinfoSvnprogress)
+	ON_MESSAGE(WM_SHOWCONFLICTRESOLVER, &CGitProgressList::OnShowConflictResolver)
 	ON_WM_SIZE()
 	ON_WM_TIMER()
 	ON_WM_CONTEXTMENU()

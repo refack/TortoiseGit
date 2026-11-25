@@ -19,9 +19,9 @@
 //
 #include "stdafx.h"
 #include "AddDlg.h"
-#include <Resources/LoglistCommonResource.h>
 
 import tgit;
+import wil.MFC;
 import TortoiseProc;
 import StatusListActions;	// the stock IStatusListActions for the status list
 import TGitMessageBox;
@@ -41,9 +41,9 @@ void CAddDlg::DoDataExchange(CDataExchange* pDX)
 }
 
 BEGIN_MESSAGE_MAP(CAddDlg, CResizableStandAloneDialog)
-	ON_BN_CLICKED(IDC_SELECTALL, OnBnClickedSelectall)
-	ON_REGISTERED_MESSAGE(CGitStatusListCtrl::GITSLNM_NEEDSREFRESH, OnSVNStatusListCtrlNeedsRefresh)
-	ON_REGISTERED_MESSAGE(CGitStatusListCtrl::GITSLNM_ADDFILE, OnFileDropped)
+	ON_BN_CLICKED(IDC_SELECTALL, &CAddDlg::OnBnClickedSelectall)
+	ON_REGISTERED_MESSAGE(CGitStatusListCtrl::GITSLNM_NEEDSREFRESH, &CAddDlg::OnSVNStatusListCtrlNeedsRefresh)
+	ON_REGISTERED_MESSAGE(CGitStatusListCtrl::GITSLNM_ADDFILE, &CAddDlg::OnFileDropped)
 	ON_WM_TIMER()
 	ON_BN_CLICKED(IDC_INCLUDE_IGNORED, &CAddDlg::OnBnClickedIncludeIgnored)
 END_MESSAGE_MAP()

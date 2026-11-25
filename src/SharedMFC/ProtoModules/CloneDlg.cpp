@@ -22,9 +22,9 @@
 #include "stdafx.h"
 #include "CloneDlg.h"
 
-#include <algorithm>
 
 import tgit;
+import wil.MFC;
 import TortoiseProc;
 import TGitMessageBox;
 import AppUtils.Launch;

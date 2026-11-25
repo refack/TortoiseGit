@@ -185,7 +185,7 @@ CFilterEdit::~CFilterEdit() {
 
 BEGIN_MESSAGE_MAP(CFilterEdit, CEdit)
     ON_WM_SETFOCUS()
-    ON_MESSAGE(WM_SETFONT, OnSetFont)
+    ON_MESSAGE(WM_SETFONT, &CFilterEdit::OnSetFont)
     ON_WM_SIZE()
     ON_WM_ERASEBKGND()
     ON_WM_KEYDOWN()

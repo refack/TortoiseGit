@@ -22,11 +22,11 @@
 
 #include "stdafx.h"
 import tgit;
-
-#include <Resources/resource.h>
-#include "SubmoduleAddDlg.h"
+import wil.MFC;
 import BrowseFolder;
 import AppUtils.Window;
+
+#include "SubmoduleAddDlg.h"
 
 // CSubmoduleAddDlg dialog
 

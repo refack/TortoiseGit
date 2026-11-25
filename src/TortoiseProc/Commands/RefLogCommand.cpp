@@ -20,7 +20,7 @@
 #include "std.h"
 
 #include "RefLogCommand.h"
-#include "ProtoModules/RefLogDlg.h"
+import RefLogDlg;
 import TortoiseProc;
 
 bool RefLogCommand::Execute()

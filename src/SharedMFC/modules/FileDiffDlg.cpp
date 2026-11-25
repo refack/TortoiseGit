@@ -5,12 +5,12 @@
 // implementation unit can, because nothing imports it.
 module;
 #include "stdafx.h"
-#include "ACEdir/ACEdit.h"			// CACEdit
-#include "ProtoModules/RefLogDlg.h"	// CRefLogDlg
-
 module FileDiffDlg;
+
 import BrowseRefsDlg;	// CBrowseRefsDlg::PickRef
 import LogDlg;			// CLogDlg, the revision picker
+import ACEdit;
+import RefLogDlg;
 
 
 void CFileDiffDlg::ClickRevButton(CMenuButton *button, GitRev *rev, CACEdit *edit)

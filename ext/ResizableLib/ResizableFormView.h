@@ -42,7 +42,7 @@ class CResizableFormView : public CFormView, public CResizableLayout,
 protected:      // must derive your own class
 	CResizableFormView(UINT nIDTemplate);
 	CResizableFormView(LPCTSTR lpszTemplateName);
-	virtual ~CResizableFormView();
+	~CResizableFormView() override;
 
 private:
 	void PrivateConstruct();
@@ -58,10 +58,10 @@ private:
 
 // called from base class
 protected:
+	void GetTotalClientRect(LPRECT lpRect) const override;
 
-	virtual void GetTotalClientRect(LPRECT lpRect) const override;
 
-	virtual CWnd* GetResizableWnd() const override
+	CWnd* GetResizableWnd() const override
 	{
 		// make the layout know its parent window
 		return CWnd::FromHandle(m_hWnd);
@@ -79,15 +79,15 @@ public:
 	// ClassWizard generated virtual function overrides
 	//{{AFX_VIRTUAL(CResizableFormView)
 	protected:
-	virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam);
+	LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam) override;
 	//}}AFX_VIRTUAL
 
 // Implementation
 protected:
 
 #ifdef _DEBUG
-	virtual void AssertValid() const;
-	virtual void Dump(CDumpContext& dc) const;
+	void AssertValid() const override;
+	void Dump(CDumpContext& dc) const override;
 #endif
 
 	// Generated message map functions

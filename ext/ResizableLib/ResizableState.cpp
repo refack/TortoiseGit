@@ -20,7 +20,7 @@
  *  @brief Implementation of the CResizableState class.
  */
 
-#include "stdafx.h"
+#include "StdAfx.h"
 #include "ResizableState.h"
 
 #ifdef _DEBUG

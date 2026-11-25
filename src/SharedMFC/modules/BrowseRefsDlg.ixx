@@ -7,8 +7,9 @@ module;
 #include "ProtoModules/DeleteRemoteTagDlg.h"
 #include "ProtoModules/InputDlg.h"
 #include "ProtoModules/LoglistUtils.h"
-#include "ProtoModules/RefLogDlg.h"
 #include "ProtoModules/SinglePropSheetDlg.h"
+
+#include "Utils/HistoryCombo.h"
 
 
 // NOLINTBEGIN(*-use-nodiscard,*-use-enum-class,*-pro-bounds-pointer-arithmetic)
@@ -27,6 +28,8 @@ import ColumnManager;
 import BrowseRefsDlgFilter;	// CShadowTree, CBrowseRefsDlgFilter
 import FileDiffDlg;			// CFileDiffDlg: compare two refs
 import FilterEdit;			// m_ctrlFilter
+import ResizableColumnsListCtrl;
+
 
 using namespace tgit;
 

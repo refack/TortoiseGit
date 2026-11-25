@@ -20,7 +20,7 @@
  *  @brief Implementation of the CResizableSheetState class.
  */
 
-#include "stdafx.h"
+#include "StdAfx.h"
 #include "ResizableSheetState.h"
 
 //////////////////////////////////////////////////////////////////////

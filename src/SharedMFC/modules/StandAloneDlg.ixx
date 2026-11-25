@@ -286,9 +286,9 @@ export const UINT TaskBarButtonCreated = RegisterWindowMessage(L"TaskbarButtonCr
 BEGIN_TEMPLATE_MESSAGE_MAP(CStandAloneDialogTmpl, BaseType, BaseType)
 	ON_WM_PAINT()
 	ON_WM_QUERYDRAGICON()
-	ON_REGISTERED_MESSAGE(TaskBarButtonCreated, OnTaskbarButtonCreated)
+	ON_REGISTERED_MESSAGE(TaskBarButtonCreated, &CStandAloneDialogTmpl::OnTaskbarButtonCreated)
 	ON_WM_SYSCOLORCHANGE()
-	ON_MESSAGE(WM_DPICHANGED, OnDPIChanged)
+	ON_MESSAGE(WM_DPICHANGED, &CStandAloneDialogTmpl::OnDPIChanged)
 END_MESSAGE_MAP()
 
 
@@ -366,7 +366,7 @@ BEGIN_MESSAGE_MAP(CResizableStandAloneDialog, CStandAloneDialogTmpl)
 	ON_WM_NCMBUTTONUP()
 	ON_WM_NCRBUTTONUP()
 	ON_WM_NCHITTEST()
-	ON_BN_CLICKED(IDHELP, OnHelp)
+	ON_BN_CLICKED(IDHELP, &CResizableStandAloneDialog::OnHelp)
 END_MESSAGE_MAP()
 
 
@@ -538,8 +538,8 @@ CHorizontalResizableStandAloneDialog::CHorizontalResizableStandAloneDialog(UINT 
 {
 }
 
-BEGIN_MESSAGE_MAP(CHorizontalResizableStandAloneDialog, CResizableStandAloneDialog)
-END_MESSAGE_MAP()
+// BEGIN_MESSAGE_MAP(CHorizontalResizableStandAloneDialog, CResizableStandAloneDialog)
+// END_MESSAGE_MAP()
 
 BOOL CHorizontalResizableStandAloneDialog::OnInitDialog()
 {
@@ -679,8 +679,8 @@ CStandAloneDialog::CStandAloneDialog(UINT nIDTemplate, CWnd* pParentWnd /*= null
 	CStandAloneDialogTmpl(nIDTemplate, pParentWnd) {}
 
 
-BEGIN_MESSAGE_MAP(CStandAloneDialog, CStandAloneDialogTmpl)
-END_MESSAGE_MAP()
+// BEGIN_MESSAGE_MAP(CStandAloneDialog, CStandAloneDialogTmpl)
+// END_MESSAGE_MAP()
 
 IMPLEMENT_DYNAMIC(CStateStandAloneDialog, CStandAloneDialogTmpl)
 
@@ -695,7 +695,7 @@ END_MESSAGE_MAP()
 
 
 BEGIN_MESSAGE_MAP(CStateDialog, CDialog)
-	ON_BN_CLICKED(IDHELP, OnHelp)
+	ON_BN_CLICKED(IDHELP, &CStateDialog::OnHelp)
 END_MESSAGE_MAP()
 
 

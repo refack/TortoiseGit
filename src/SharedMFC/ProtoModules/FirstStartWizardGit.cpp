@@ -65,9 +65,9 @@ void CFirstStartWizardGit::DoDataExchange(CDataExchange* pDX)
 }
 
 BEGIN_MESSAGE_MAP(CFirstStartWizardGit, CFirstStartWizardBasePage)
-	ON_BN_CLICKED(IDC_MSYSGIT_BROWSE, OnBrowseDir)
-	ON_BN_CLICKED(IDC_MSYSGIT_CHECK, OnCheck)
-	ON_BN_CLICKED(IDC_WORKAROUNDS, OnClickedWorkarounds)
+	ON_BN_CLICKED(IDC_MSYSGIT_BROWSE, &CFirstStartWizardGit::OnBrowseDir)
+	ON_BN_CLICKED(IDC_MSYSGIT_CHECK, &CFirstStartWizardGit::OnCheck)
+	ON_BN_CLICKED(IDC_WORKAROUNDS, &CFirstStartWizardGit::OnClickedWorkarounds)
 	ON_WM_TIMER()
 END_MESSAGE_MAP()
 

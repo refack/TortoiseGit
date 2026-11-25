@@ -20,6 +20,7 @@
 #include "stdafx.h"
 #include "RenameDlg.h"
 import tgit;
+import wil.MFC;
 import TortoiseProc;
 import AppUtils.Window;
 import TGitMessageBox;

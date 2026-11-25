@@ -3,8 +3,8 @@ module;
 #include <afxtaskdialog.h>
 
 #include "../Resources/resource.h"
-#include "Utils/dlgtemplate.h"
-#include "Utils/cursor.h"
+#include "Utils/DlgTemplate.h"
+#include "Utils/Cursor.h"
 
 #define BTN_OFFSET 100 // use an offset in order to not interfere with IDYES and so on...
 
@@ -1219,24 +1219,28 @@ CSize DrawText(CDC* pDC, CRect rect, const CString& str, LOGFONT font, BOOL bCal
 			}
 
 			// Executes command
-			switch (nCmd)
-			{
-			case Command::NewLine:
-				// New line
-				sz.cx = std::max(sz.cx, ptCur.x - pt.x);
-				ptCur.y += nHeight;
-				ptCur.x = pt.x;
-				break;
-			case Command::Tabulation:
-				// Tabulation
-				int nTemp = (ptCur.x - pt.x) % (nWidth * 4);
-				if (nTemp)
-				{
-					//aligns with tab
-					ptCur.x += (nWidth * 4) - nTemp;
+			switch (nCmd) {
+				case Command::NewLine: {
+					// New line
+					sz.cx = std::max(sz.cx, ptCur.x - pt.x);
+					ptCur.y += nHeight;
+					ptCur.x = pt.x;
+					break;
 				}
-				ptCur.x += nWidth * 4;
-				break;
+				case Command::Tabulation: {
+					// Tabulation
+					int nTemp = (ptCur.x - pt.x) % (nWidth * 4);
+					if (nTemp)
+					{
+						//aligns with tab
+						ptCur.x += (nWidth * 4) - nTemp;
+					}
+					ptCur.x += nWidth * 4;
+					break;
+				}
+				case Command::None: {
+					break;
+				}
 			}
 		}
 	}
@@ -1352,9 +1356,9 @@ CSize CMessageBox::GetButtonSize()
 
 BEGIN_MESSAGE_MAP(CMessageBox, CDialog)
 	ON_WM_PAINT()
-	ON_BN_CLICKED(IDC_MESSAGEBOX_BUTTON1, OnButton1)
-	ON_BN_CLICKED(IDC_MESSAGEBOX_BUTTON2, OnButton2)
-	ON_BN_CLICKED(IDC_MESSAGEBOX_BUTTON3, OnButton3)
+	ON_BN_CLICKED(IDC_MESSAGEBOX_BUTTON1, &CMessageBox::OnButton1)
+	ON_BN_CLICKED(IDC_MESSAGEBOX_BUTTON2, &CMessageBox::OnButton2)
+	ON_BN_CLICKED(IDC_MESSAGEBOX_BUTTON3, &CMessageBox::OnButton3)
 END_MESSAGE_MAP()
 
 void CMessageBox::OnPaint()

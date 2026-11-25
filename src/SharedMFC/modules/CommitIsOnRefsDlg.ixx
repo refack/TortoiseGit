@@ -1,8 +1,6 @@
 module;
 #include "stdafx.h"
-#include "ProtoModules/RefLogDlg.h"
 #include "ProtoModules/LoglistUtils.h"
-#include "ACEdir/ACEdit.h"
 export module Dialogs.CommitIsOnRefsDlg;
 
 
@@ -19,6 +17,7 @@ import TGitMessageBox;
 import TortoiseProc;
 import StandAloneDlg;
 import FilterEdit;		// m_ctrlFilter
+import ACEdit;
 
 
 // CCommitIsOnRefsDlg dialog

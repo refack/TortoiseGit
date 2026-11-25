@@ -140,7 +140,7 @@ BEGIN_MESSAGE_MAP(CHistoryCombo, CComboBoxEx)
 	ON_WM_MOUSEMOVE()
 	ON_WM_TIMER()
 	ON_WM_CREATE()
-	ON_MESSAGE(WM_PASTE, OnPaste)
+	ON_MESSAGE(WM_PASTE, &CHistoryCombo::OnPaste)
 END_MESSAGE_MAP()
 
 int CHistoryCombo::AddString(const CString& str, INT_PTR pos /* = -1*/, const BOOL isSel /* = TRUE */)

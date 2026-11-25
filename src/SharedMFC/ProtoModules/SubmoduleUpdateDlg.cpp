@@ -19,8 +19,8 @@
 
 #include "stdafx.h"
 #include "SubmoduleUpdateDlg.h"
-
 import tgit;
+import wil.MFC;
 import TortoiseProc;
 import AppUtils.Window;
 

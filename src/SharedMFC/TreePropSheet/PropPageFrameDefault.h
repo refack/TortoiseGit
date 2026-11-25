@@ -44,7 +44,7 @@ class /*AFX_EXT_CLASS*/ CPropPageFrameDefault : public CWnd,
 // construction/destruction
 public:
 	CPropPageFrameDefault();
-	virtual ~CPropPageFrameDefault();
+~CPropPageFrameDefault() override;
 
 // operations
 public:

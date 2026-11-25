@@ -20,7 +20,7 @@
  *  @brief Implementation of the CResizableGrip class.
  */
 
-#include "stdafx.h"
+#include "StdAfx.h"
 #include "ResizableGrip.h"
 
 #include <cassert>

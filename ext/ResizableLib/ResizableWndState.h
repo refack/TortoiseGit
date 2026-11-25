@@ -55,7 +55,7 @@ protected:
 
 public:
 	CResizableWndState();
-	virtual ~CResizableWndState();
+	~CResizableWndState() override;
 };
 
 // @}

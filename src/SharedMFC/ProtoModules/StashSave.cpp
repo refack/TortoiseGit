@@ -19,7 +19,7 @@
 
 #include "stdafx.h"
 import tgit;
-
+import wil.MFC;
 import TortoiseProc;
 #include "StashSave.h"
 import AppUtils.Window;

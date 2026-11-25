@@ -19,10 +19,9 @@
 
 #include "stdafx.h"
 #include "DeleteRemoteTagDlg.h"
-import SysProgressDlg;
-#include "../../TortoiseShell/resource.h"
-
 import tgit;
+import SysProgressDlg;
+import wil.MFC;
 import AppUtils.Window;
 import TortoiseProc;
 import TGitMessageBox;
@@ -38,9 +37,9 @@ void CDeleteRemoteTagDlg::DoDataExchange(CDataExchange* pDX)
 }
 
 BEGIN_MESSAGE_MAP(CDeleteRemoteTagDlg, CResizableStandAloneDialog)
-	ON_BN_CLICKED(IDC_SELECTALL, OnBnClickedSelectall)
-	ON_BN_CLICKED(IDOK, OnBnClickedOk)
-	ON_NOTIFY(LVN_ITEMCHANGED, IDC_LIST_TAGS, OnSelchangeTags)
+	ON_BN_CLICKED(IDC_SELECTALL, &CDeleteRemoteTagDlg::OnBnClickedSelectall)
+	ON_BN_CLICKED(IDOK, &CDeleteRemoteTagDlg::OnBnClickedOk)
+	ON_NOTIFY(LVN_ITEMCHANGED, IDC_LIST_TAGS, &CDeleteRemoteTagDlg::OnSelchangeTags)
 END_MESSAGE_MAP()
 
 BOOL CDeleteRemoteTagDlg::OnInitDialog()

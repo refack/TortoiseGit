@@ -20,7 +20,7 @@
 
 #include "stdafx.h"
 import tgit;
-
+import wil.MFC;
 import TortoiseProc;
 #include "AboutDlg.h"
 #define NEED_SIGNING_KEY
@@ -50,7 +50,7 @@ void CAboutDlg::DoDataExchange(CDataExchange* pDX)
 BEGIN_MESSAGE_MAP(CAboutDlg, CStandAloneDialog)
 	ON_WM_TIMER()
 	ON_WM_MOUSEMOVE()
-	ON_BN_CLICKED(IDC_UPDATE, OnBnClickedUpdate)
+	ON_BN_CLICKED(IDC_UPDATE, &CAboutDlg::OnBnClickedUpdate)
 	ON_WM_CLOSE()
 END_MESSAGE_MAP()
 

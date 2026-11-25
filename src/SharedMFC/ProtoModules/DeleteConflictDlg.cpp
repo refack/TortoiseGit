@@ -24,6 +24,7 @@
 #include "../SharedMFC/Resources/resource.h"
 #include "DeleteConflictDlg.h"
 import tgit;
+import wil.MFC;
 import AppUtils.Launch;
 import AppUtils.Window;
 import TortoiseProc;
@@ -56,11 +57,11 @@ void CDeleteConflictDlg::DoDataExchange(CDataExchange* pDX)
 
 
 BEGIN_MESSAGE_MAP(CDeleteConflictDlg, CStandAloneDialog)
-	ON_BN_CLICKED(IDC_LOG, OnBnClickedLog)
-	ON_BN_CLICKED(IDC_LOG2, OnBnClickedLog2)
+	ON_BN_CLICKED(IDC_LOG, &CDeleteConflictDlg::OnBnClickedLog)
+	ON_BN_CLICKED(IDC_LOG2, &CDeleteConflictDlg::OnBnClickedLog2)
 	ON_BN_CLICKED(IDC_DELETE, &CDeleteConflictDlg::OnBnClickedDelete)
 	ON_BN_CLICKED(IDC_MODIFY, &CDeleteConflictDlg::OnBnClickedModify)
-	ON_BN_CLICKED(IDHELP, &OnHelp)
+	ON_BN_CLICKED(IDHELP, &CDeleteConflictDlg::OnHelp)
 	ON_BN_CLICKED(IDC_SHOWDIFF, &CDeleteConflictDlg::OnBnClickedShowdiff)
 	ON_BN_CLICKED(IDC_SHOWDIFF2, &CDeleteConflictDlg::OnBnClickedShowdiff)
 END_MESSAGE_MAP()

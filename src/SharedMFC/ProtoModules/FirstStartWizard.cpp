@@ -19,12 +19,13 @@
 
 #include "stdafx.h"
 import tgit;
-
+import wil.MFC;
 import TortoiseProc;
-#include "FirstStartWizard.h"
 import AppUtils.Window;
+#include "FirstStartWizard.h"
 
 IMPLEMENT_DYNAMIC(CFirstStartWizard, CStandAloneDialogTmpl<CPropertySheetEx>)
+
 
 CFirstStartWizard::CFirstStartWizard(UINT nIDCaption, CWnd* pParentWnd, UINT iSelectPage)
 :CStandAloneDialogTmpl<CPropertySheetEx>(nIDCaption, pParentWnd)

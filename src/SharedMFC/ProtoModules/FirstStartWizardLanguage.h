@@ -31,8 +31,8 @@ class CFirstStartWizardLanguage : public CFirstStartWizardBasePage
 
 	CFirstStartWizardLanguage()
 	: CFirstStartWizardBasePage(CFirstStartWizardLanguage::IDD)
-	, m_dwLanguage(LangDll::s_defaultLang)
 	, m_regLanguage(L"Software\\TortoiseGit\\LanguageID", LangDll::s_defaultLang)
+	, m_dwLanguage(LangDll::s_defaultLang)
 	{
 		m_dwInitialLanguage = m_regLanguage;
 		m_psp.dwFlags |= PSP_DEFAULT | PSP_USEHEADERTITLE;

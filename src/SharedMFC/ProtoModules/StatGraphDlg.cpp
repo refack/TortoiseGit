@@ -21,9 +21,9 @@
 #include "stdafx.h"
 #include <ResizableLayout.h>
 #include "StatGraphDlg.h"
-import SysProgressDlg;
-
 import tgit;
+import SysProgressDlg;
+import wil.MFC;
 import TortoiseProc;
 import AppUtils.Window;
 import ThemeAPI;

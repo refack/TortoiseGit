@@ -67,18 +67,18 @@ BEGIN_MESSAGE_MAP(CPatchViewDlg, CStandAloneDialog)
 	ON_WM_MOVING()
 	ON_WM_CLOSE()
 	ON_WM_DESTROY()
-	ON_COMMAND(IDM_SHOWFINDBAR, OnShowFindBar)
-	ON_COMMAND(IDM_FINDEXIT, OnEscape)
-	ON_COMMAND(IDM_FINDNEXT, OnFindNext)
-	ON_COMMAND(IDM_FINDPREV, OnFindPrev)
-	ON_COMMAND(ID_STAGING_STAGESELECTEDLINES, OnStageLines)
-	ON_COMMAND(ID_STAGING_STAGESELECTEDHUNKS, OnStageHunks)
-	ON_COMMAND(ID_UNSTAGING_UNSTAGESELECTEDLINES, OnUnstageLines)
-	ON_COMMAND(ID_UNSTAGING_UNSTAGESELECTEDHUNKS, OnUnstageHunks)
-	ON_REGISTERED_MESSAGE(CFindBar::WM_FINDEXIT, OnFindExitMessage)
-	ON_REGISTERED_MESSAGE(CFindBar::WM_FINDNEXT, OnFindNextMessage)
-	ON_REGISTERED_MESSAGE(CFindBar::WM_FINDPREV, OnFindPrevMessage)
-	ON_REGISTERED_MESSAGE(CFindBar::WM_FINDRESET, OnFindResetMessage)
+	ON_COMMAND(IDM_SHOWFINDBAR, &CPatchViewDlg::OnShowFindBar)
+	ON_COMMAND(IDM_FINDEXIT, &CPatchViewDlg::OnEscape)
+	ON_COMMAND(IDM_FINDNEXT, &CPatchViewDlg::OnFindNext)
+	ON_COMMAND(IDM_FINDPREV, &CPatchViewDlg::OnFindPrev)
+	ON_COMMAND(ID_STAGING_STAGESELECTEDLINES, &CPatchViewDlg::OnStageLines)
+	ON_COMMAND(ID_STAGING_STAGESELECTEDHUNKS, &CPatchViewDlg::OnStageHunks)
+	ON_COMMAND(ID_UNSTAGING_UNSTAGESELECTEDLINES, &CPatchViewDlg::OnUnstageLines)
+	ON_COMMAND(ID_UNSTAGING_UNSTAGESELECTEDHUNKS, &CPatchViewDlg::OnUnstageHunks)
+	ON_REGISTERED_MESSAGE(CFindBar::WM_FINDEXIT, &CPatchViewDlg::OnFindExitMessage)
+	ON_REGISTERED_MESSAGE(CFindBar::WM_FINDNEXT, &CPatchViewDlg::OnFindNextMessage)
+	ON_REGISTERED_MESSAGE(CFindBar::WM_FINDPREV, &CPatchViewDlg::OnFindPrevMessage)
+	ON_REGISTERED_MESSAGE(CFindBar::WM_FINDRESET, &CPatchViewDlg::OnFindResetMessage)
 END_MESSAGE_MAP()
 
 // CPatchViewDlg message handlers
@@ -466,7 +466,7 @@ void CPatchViewDlg::StageOrUnstageSelectedLinesOrHunks(const StagingType staging
 		return;
 	}
 
-	CTGitPath::StagingStatus newStatus; // this will be sent to the commit dialog so that it can update the file checkbox/status
+	TGitPath::StagingStatus newStatus; // this will be sent to the commit dialog so that it can update the file checkbox/status
 	if (strcmp(wholePatchBuf.get(), strPatch.c_str()) == 0)
 	{
 		if (stagingType == StagingType::StageLines || stagingType == StagingType::StageHunks)

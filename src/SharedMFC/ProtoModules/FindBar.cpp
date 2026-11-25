@@ -59,10 +59,10 @@ void CFindBar::DoDataExchange(CDataExchange* pDX)
 }
 
 BEGIN_MESSAGE_MAP(CFindBar, CStandAloneDialog)
-	ON_BN_CLICKED(IDC_FINDEXIT, &OnFindExit)
-	ON_BN_CLICKED(IDC_FINDNEXT, &OnFindNext)
-	ON_BN_CLICKED(IDC_FINDPREV, &OnFindPrev)
-	ON_EN_CHANGE(IDC_FINDTEXT, &OnFindTextChange)
+	ON_BN_CLICKED(IDC_FINDEXIT, &CFindBar::OnFindExit)
+	ON_BN_CLICKED(IDC_FINDNEXT, &CFindBar::OnFindNext)
+	ON_BN_CLICKED(IDC_FINDPREV, &CFindBar::OnFindPrev)
+	ON_EN_CHANGE(IDC_FINDTEXT,  &CFindBar::OnFindTextChange)
 END_MESSAGE_MAP()
 
 void CFindBar::OnOK()

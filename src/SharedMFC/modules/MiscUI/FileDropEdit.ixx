@@ -93,7 +93,7 @@ public:
 
                 const UINT cFiles = DragQueryFile(hDrop, 0xFFFFFFFF, nullptr, 0);
                 for (UINT i = 0; i < cFiles; ++i) {
-                    if (DragQueryFile(hDrop, i, std::ranges::data(szFileName), std::ranges::ssize(szFileName)))
+                    if (DragQueryFile(hDrop, i, szFileName.data(), win32_size(szFileName)))
                         ::SendMessage(m_hTargetWnd, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(szFileName.data()));
                 }
                 //DragFinish(hDrop); // base class calls ReleaseStgMedium

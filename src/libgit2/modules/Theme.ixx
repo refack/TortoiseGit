@@ -25,13 +25,12 @@ import str_utils;
 import DarkModeHelper;
 import DPIAware;
 
-using std::uint32_t;
-
-using unique_htheme = wil::unique_any<HTHEME, decltype(&::CloseThemeData), ::CloseThemeData>;
-
 
 
 export namespace ThemeAPI {
+
+
+using unique_htheme = wil::unique_any<HTHEME, decltype(&::CloseThemeData), ::CloseThemeData>;
 
 using ThemeChangeCallback = std::function<void()>;
 
@@ -660,8 +659,8 @@ LRESULT CTheme::ComboBoxSubclassProc(HWND hWnd, const UINT uMsg, const WPARAM wP
         COMBOBOXEXITEM cbi = {
             .mask = CBEIF_TEXT | CBEIF_IMAGE | CBEIF_SELECTEDIMAGE | CBEIF_OVERLAY | CBEIF_INDENT,
             .iItem = pDIS->itemID,
-            .pszText = std::ranges::data(itemText),
-            .cchTextMax = std::ranges::ssize(itemText),
+            .pszText = itemText.data(),
+            .cchTextMax = win32_size(itemText),
         };
 
         auto *const cwnd = GetParent(hWnd);
@@ -745,7 +744,7 @@ LRESULT CTheme::AutoSuggestSubclassProc(HWND hWnd, const UINT uMsg, const WPARAM
         RECT rc = pDIS->rcItem;
         auto itemText = std::array<wchar_t, 256>{};
         // get the text from sub-items
-        ListView_GetItemText(pDIS->hwndItem, pDIS->itemID, 0, std::ranges::data(itemText), std::ranges::ssize(itemText));
+        ListView_GetItemText(pDIS->hwndItem, pDIS->itemID, 0, itemText.data(), win32_size(itemText));
 
         if (pDIS->itemState & LVIS_FOCUSED)
             ::SetBkColor(hDC, darkDisabledTextColor);
@@ -1370,8 +1369,8 @@ std::optional<LRESULT> CTheme::HandleMenuBar(const HWND& hWnd, const UINT msg, W
         auto menuString = std::array<wchar_t, 256>{};
         MENUITEMINFO mii = {.cbSize = sizeof(mii), .fMask = MIIM_STRING};
         {
-            mii.dwTypeData = std::ranges::data(menuString);
-            mii.cch = std::ranges::ssize(menuString) - 1;
+            mii.dwTypeData = menuString.data();
+            mii.cch = win32_size(menuString) - 1;
 
             GetMenuItemInfo(pMdi->um.hMenu, pMdi->umi.iPosition, TRUE, &mii);
         }
@@ -1422,7 +1421,7 @@ std::optional<LRESULT> CTheme::HandleMenuBar(const HWND& hWnd, const UINT msg, W
             dttopts.dwFlags |= DTT_TEXTCOLOR;
             dttopts.crText = CTheme::Instance().GetThemeColor(GetSysColor(COLOR_WINDOWTEXT));
         }
-        DrawThemeTextEx(sMenuTheme.get(), pMdi->um.hdc, MENU_POPUPITEM, iTextStateID, std::ranges::data(menuString), std::ranges::ssize(menuString), dwFlags, &pMdi->dis.rcItem, &dttopts);
+        DrawThemeTextEx(sMenuTheme.get(), pMdi->um.hdc, MENU_POPUPITEM, iTextStateID, menuString.data(), win32_size(menuString), dwFlags, &pMdi->dis.rcItem, &dttopts);
 
         return TRUE;
     }
