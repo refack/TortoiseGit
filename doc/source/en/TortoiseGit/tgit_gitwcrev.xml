@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE chapter SYSTEM "../../dtd/dblite.dtd">
 <chapter id="tgit-gitwcrev">
 	<title>The GitWCRev Program</title>
@@ -44,7 +44,7 @@
 			GitWCRev.exe is called from the command line or a script, and
 			is controlled using the command line parameters.
 			<screen>
-GitWCRev WorkingTreePath [SrcVersionFile DstVersionFile] [-mMuUsdq]
+GitWCRev WorkingTreePath [SrcVersionFile DstVersionFile] [-mMuUdqsFe]
 			</screen>
 		</para>
 		<para>
@@ -171,9 +171,16 @@ doc/*
 						<row>
 							<entry condition="pot">-F</entry>
 							<entry>
-								If this switch is given, GitWCRev will ignore any
-								<filename>.gitwcrevignore</filename> files and
+								If this switch is given, GitWCRev will not read the
+								<filename>.gitwcrevignore</filename> file and
 								include all files.
+							</entry>
+						</row>
+						<row>
+							<entry condition="pot">-e</entry>
+							<entry>
+								If this switch is given, the console output is
+								encoded as Unicode (UTF-16).
 							</entry>
 						</row>
 						<row>
@@ -190,7 +197,7 @@ doc/*
 		</para>
 		<para>
 			If there is no error, GitWCRev returns zero. But in case
-			an error occurs, the error message is written to stderr
+			an error occurs, the error message is written to stdout
 			and shown in the console. And the returned error codes are:
 			<table id="tgit-gitwcrev-error-table">
 				<title>List of GitWCRev error codes</title>
@@ -264,8 +271,7 @@ doc/*
 						<row>
 							<entry condition="pot">10</entry>
 							<entry>
-								The specified path is neither a working tree, a bare repository nor
-								part of one.
+								The specified path is neither a working tree nor part of one.
 							</entry>
 						</row>
 						<row>
@@ -346,7 +352,7 @@ doc/*
 								Replaced with the commit date/time of the
 								highest commit revision. By default,
 								international format is used:
-								<literal>yyyy-mm-dd hh:mm:ss</literal>.
+								<literal>yyyy/mm/dd hh:mm:ss</literal>.
 								Alternatively, you can specify a custom format which
 								will be used with <literal>strftime()</literal>,
 								for example:
@@ -444,7 +450,7 @@ doc/*
 						<row>
 							<entry condition="pot">$WCMODSFULL$</entry>
 							<entry>
-								<literal>$WCMODSFULL?TText:FText$</literal> combines is <literal>$WCMODS$</literal> and <literal>$WCMODSINSUBMODULE$</literal> and can be seen as a recursive check.
+								<literal>$WCMODSFULL?TText:FText$</literal> combines <literal>$WCMODS$</literal> and <literal>$WCMODSINSUBMODULE$</literal> and can be seen as a recursive check.
 								replaced with <literal>TText</literal> if the passed path or any submodule under the passed path contains uncommitted changes,
 								or <literal>FText</literal> if not.
 							</entry>
@@ -452,7 +458,7 @@ doc/*
 						<row>
 							<entry condition="pot">$WCUNVERFULL$</entry>
 							<entry>
-								<literal>$WCUNVERFULL?TText:FText$</literal> combines is <literal>$WCUNVER$</literal> and <literal>$WCUNVERINSUBMODULE$</literal> and can be seen as a recursive check.
+								<literal>$WCUNVERFULL?TText:FText$</literal> combines <literal>$WCUNVER$</literal> and <literal>$WCUNVERINSUBMODULE$</literal> and can be seen as a recursive check.
 								replaced with <literal>TText</literal> if the passed path or any submodule under the passed path contains unversioned items,
 								or <literal>FText</literal> if not.
 							</entry>
@@ -612,6 +618,20 @@ char* UnversionedAlsoInSubmodules = "Unversioned items found (recursively)";
 							</entry>
 						</row>
 						<row>
+							<entry condition="pot">.Branch</entry>
+							<entry>
+								The name of the current branch, or the SHA-1 if HEAD is detached.
+								Equivalent to <literal>$WCBRANCH$</literal>.
+							</entry>
+						</row>
+						<row>
+							<entry condition="pot">.CommitCount</entry>
+							<entry>
+								The number of first-parent commits from HEAD back to the first commit.
+								Equivalent to <literal>$WCLOGCOUNT$</literal>.
+							</entry>
+						</row>
+						<row>
 							<entry condition="pot">.Date</entry>
 							<entry>
 								The commit date/time of the HEAD commit.
@@ -632,6 +652,10 @@ char* UnversionedAlsoInSubmodules = "Unversioned items found (recursively)";
 						<row>
 							<entry condition="pot">.HasUnversioned</entry>
 							<entry>True if there are unversioned items under the passed path</entry>.
+						</row>
+						<row>
+							<entry condition="pot">.IsWcTagged</entry>
+							<entry>True if the HEAD commit is tagged.</entry>
 						</row>
 						<row>
 							<entry condition="pot">.IsGitItem</entry>
@@ -666,7 +690,8 @@ char* UnversionedAlsoInSubmodules = "Unversioned items found (recursively)";
 						<row>
 							<entry condition="pot">.IsSubmoduleUp2Date</entry>
 							<entry>
-								True if all submodules are checked out at the in the parent repository specified version.
+								True if all submodules are checked out at the version specified in the index of the parent working tree.
+								Equivalent to <literal>$WCSUBMODULEUP2DATE$</literal>.
 							</entry>
 						</row>
 					</tbody>
@@ -679,137 +704,24 @@ char* UnversionedAlsoInSubmodules = "Unversioned items found (recursively)";
 // testCOM.js - javascript file
 // test script for the GitWCRev COM/Automation-object
 
-filesystem = new ActiveXObject("Scripting.FileSystemObject");
+var properties = [
+	"Revision", "Branch", "Date", "Author", "CommitCount", "HasModifications", "HasUnversioned", "IsWcTagged", "IsGitItem", "IsUnborn",
+	"HasSubmodule", "HasSubmoduleModifications", "HasSubmoduleUnversioned", "IsSubmoduleUp2Date"
+];
+var paths = [".", "..", "main.cpp", "..\\.."];
+var filesystem = new ActiveXObject("Scripting.FileSystemObject");
 
-GitWCRevObject1 = new ActiveXObject("GitWCRev.object");
-GitWCRevObject2 = new ActiveXObject("GitWCRev.object");
-GitWCRevObject3 = new ActiveXObject("GitWCRev.object");
-GitWCRevObject4 = new ActiveXObject("GitWCRev.object");
-GitWCRevObject5 = new ActiveXObject("GitWCRev.object");
+for (var ignoreSubmodules = 0; ignoreSubmodules &lt;= 1; ++ignoreSubmodules) {
+	for (var i = 0; i &lt; paths.length; ++i) {
+		var wcrev = new ActiveXObject("GitWCRev.object");
+		wcrev.GetWCInfo(filesystem.GetAbsolutePathName(paths[i]), ignoreSubmodules);
 
-GitWCRevObject2_1 = new ActiveXObject("GitWCRev.object");
-GitWCRevObject2_2 = new ActiveXObject("GitWCRev.object");
-GitWCRevObject2_3 = new ActiveXObject("GitWCRev.object");
-GitWCRevObject2_4 = new ActiveXObject("GitWCRev.object");
-GitWCRevObject2_5 = new ActiveXObject("GitWCRev.object");
-
-GitWCRevObject1.GetWCInfo(filesystem.GetAbsolutePathName("."), 0);
-GitWCRevObject2.GetWCInfo(filesystem.GetAbsolutePathName(".."), 0);
-GitWCRevObject3.GetWCInfo(filesystem.GetAbsolutePathName("GitWCRev.cpp"), 0);
-GitWCRevObject4.GetWCInfo(filesystem.GetAbsolutePathName("..\\.."), 0);
-
-GitWCRevObject2_1.GetWCInfo(filesystem.GetAbsolutePathName("."), 1);
-GitWCRevObject2_2.GetWCInfo(filesystem.GetAbsolutePathName(".."), 1);
-GitWCRevObject2_3.GetWCInfo(filesystem.GetAbsolutePathName("GitWCRev.cpp"), 1);
-GitWCRevObject2_4.GetWCInfo(filesystem.GetAbsolutePathName("..\\.."), 1);
-
-wcInfoString1 = "Revision = " + GitWCRevObject1.Revision +
-                "\nDate = " + GitWCRevObject1.Date +
-                "\nAuthor = " + GitWCRevObject1.Author +
-                "\nHasMods = " + GitWCRevObject1.HasModifications +
-                "\nHasUnversioned = " + GitWCRevObject1.HasUnversioned +
-                "\nIsTagged = " + GitWCRevObject1.IsWcTagged +
-                "\nIsGitItem = " + GitWCRevObject1.IsGitItem +
-                "\nIsUnborn = " + GitWCRevObject1.IsUnborn +
-                "\nHasSubmodule = " + GitWCRevObject1.HasSubmodule +
-                "\nHasSubmoduleModifications = " + GitWCRevObject1.HasSubmoduleModifications +
-                "\nHasSubmoduleUnversioned = " + GitWCRevObject1.HasSubmoduleUnversioned +
-                "\nIsSubmoduleUp2Date = " + GitWCRevObject1.IsSubmoduleUp2Date;
-wcInfoString2 = "Revision = " + GitWCRevObject2.Revision +
-                "\nDate = " + GitWCRevObject2.Date +
-                "\nAuthor = " + GitWCRevObject2.Author +
-                "\nHasMods = " + GitWCRevObject2.HasModifications +
-                "\nHasUnversioned = " + GitWCRevObject2.HasUnversioned +
-                "\nIsTagged = " + GitWCRevObject2.IsWcTagged +
-                "\nIsGitItem = " + GitWCRevObject2.IsGitItem +
-                "\nIsUnborn = " + GitWCRevObject2.IsUnborn +
-                "\nHasSubmodule = " + GitWCRevObject2.HasSubmodule +
-                "\nHasSubmoduleModifications = " + GitWCRevObject2.HasSubmoduleModifications +
-                "\nHasSubmoduleUnversioned = " + GitWCRevObject2.HasSubmoduleUnversioned +
-                "\nIsSubmoduleUp2Date = " + GitWCRevObject2.IsSubmoduleUp2Date;
-wcInfoString3 = "Revision = " + GitWCRevObject3.Revision +
-                "\nDate = " + GitWCRevObject3.Date +
-                "\nAuthor = " + GitWCRevObject3.Author +
-                "\nHasMods = " + GitWCRevObject3.HasModifications +
-                "\nHasUnversioned = " + GitWCRevObject3.HasUnversioned +
-                "\nIsTagged = " + GitWCRevObject3.IsWcTagged +
-                "\nIsGitItem = " + GitWCRevObject3.IsGitItem +
-                "\nIsUnborn = " + GitWCRevObject3.IsUnborn +
-                "\nHasSubmodule = " + GitWCRevObject3.HasSubmodule +
-                "\nHasSubmoduleModifications = " + GitWCRevObject3.HasSubmoduleModifications +
-                "\nHasSubmoduleUnversioned = " + GitWCRevObject3.HasSubmoduleUnversioned +
-                "\nIsSubmoduleUp2Date = " + GitWCRevObject3.IsSubmoduleUp2Date;
-wcInfoString4 = "Revision = " + GitWCRevObject4.Revision +
-                "\nDate = " + GitWCRevObject4.Date +
-                "\nAuthor = " + GitWCRevObject4.Author +
-                "\nHasMods = " + GitWCRevObject4.HasModifications +
-                "\nHasUnversioned = " + GitWCRevObject4.HasUnversioned +
-                "\nIsTagged = " + GitWCRevObject4.IsWcTagged +
-                "\nIsGitItem = " + GitWCRevObject4.IsGitItem +
-                "\nIsUnborn = " + GitWCRevObject4.IsUnborn +
-                "\nHasSubmodule = " + GitWCRevObject4.HasSubmodule +
-                "\nHasSubmoduleModifications = " + GitWCRevObject4.HasSubmoduleModifications +
-                "\nHasSubmoduleUnversioned = " + GitWCRevObject4.HasSubmoduleUnversioned +
-                "\nIsSubmoduleUp2Date = " + GitWCRevObject4.IsSubmoduleUp2Date;
-
-WScript.Echo(wcInfoString1 + "\n");
-WScript.Echo(wcInfoString2 + "\n");
-WScript.Echo(wcInfoString3 + "\n");
-WScript.Echo(wcInfoString4 + "\n");
-
-wcInfoString1 = "Revision = " + GitWCRevObject2_1.Revision +
-                "\nDate = " + GitWCRevObject2_1.Date +
-                "\nAuthor = " + GitWCRevObject2_1.Author +
-                "\nHasMods = " + GitWCRevObject2_1.HasModifications +
-                "\nHasUnversioned = " + GitWCRevObject2_1.HasUnversioned +
-                "\nIsTagged = " + GitWCRevObject2_1.IsWcTagged +
-                "\nIsGitItem = " + GitWCRevObject2_1.IsGitItem +
-                "\nIsUnborn = " + GitWCRevObject2_1.IsUnborn +
-                "\nHasSubmodule = " + GitWCRevObject2_1.HasSubmodule +
-                "\nHasSubmoduleModifications = " + GitWCRevObject2_1.HasSubmoduleModifications +
-                "\nHasSubmoduleUnversioned = " + GitWCRevObject2_1.HasSubmoduleUnversioned +
-                "\nIsSubmoduleUp2Date = " + GitWCRevObject2_1.IsSubmoduleUp2Date;
-wcInfoString2 = "Revision = " + GitWCRevObject2_2.Revision +
-                "\nDate = " + GitWCRevObject2_2.Date +
-                "\nAuthor = " + GitWCRevObject2_2.Author +
-                "\nHasMods = " + GitWCRevObject2_2.HasModifications +
-                "\nHasUnversioned = " + GitWCRevObject2_2.HasUnversioned +
-                "\nIsTagged = " + GitWCRevObject2_2.IsWcTagged +
-                "\nIsGitItem = " + GitWCRevObject2_2.IsGitItem +
-                "\nIsUnborn = " + GitWCRevObject2_2.IsUnborn +
-                "\nHasSubmodule = " + GitWCRevObject2_2.HasSubmodule +
-                "\nHasSubmoduleModifications = " + GitWCRevObject2_2.HasSubmoduleModifications +
-                "\nHasSubmoduleUnversioned = " + GitWCRevObject2_2.HasSubmoduleUnversioned +
-                "\nIsSubmoduleUp2Date = " + GitWCRevObject2_2.IsSubmoduleUp2Date;
-wcInfoString3 = "Revision = " + GitWCRevObject2_3.Revision +
-                "\nDate = " + GitWCRevObject2_3.Date +
-                "\nAuthor = " + GitWCRevObject2_3.Author +
-                "\nHasMods = " + GitWCRevObject2_3.HasModifications +
-                "\nHasUnversioned = " + GitWCRevObject2_3.HasUnversioned +
-                "\nIsTagged = " + GitWCRevObject2_3.IsWcTagged +
-                "\nIsGitItem = " + GitWCRevObject2_3.IsGitItem +
-                "\nIsUnborn = " + GitWCRevObject2_3.IsUnborn +
-                "\nHasSubmodule = " + GitWCRevObject2_3.HasSubmodule +
-                "\nHasSubmoduleModifications = " + GitWCRevObject2_3.HasSubmoduleModifications +
-                "\nHasSubmoduleUnversioned = " + GitWCRevObject2_3.HasSubmoduleUnversioned +
-                "\nIsSubmoduleUp2Date = " + GitWCRevObject2_3.IsSubmoduleUp2Date;
-wcInfoString4 = "Revision = " + GitWCRevObject2_4.Revision +
-                "\nDate = " + GitWCRevObject2_4.Date +
-                "\nAuthor = " + GitWCRevObject2_4.Author +
-                "\nHasMods = " + GitWCRevObject2_4.HasModifications +
-                "\nHasUnversioned = " + GitWCRevObject2_4.HasUnversioned +
-                "\nIsTagged = " + GitWCRevObject2_4.IsWcTagged +
-                "\nIsGitItem = " + GitWCRevObject2_4.IsGitItem +
-                "\nIsUnborn = " + GitWCRevObject2_4.IsUnborn +
-                "\nHasSubmodule = " + GitWCRevObject2_4.HasSubmodule +
-                "\nHasSubmoduleModifications = " + GitWCRevObject2_4.HasSubmoduleModifications +
-                "\nHasSubmoduleUnversioned = " + GitWCRevObject2_4.HasSubmoduleUnversioned +
-                "\nIsSubmoduleUp2Date = " + GitWCRevObject2_4.IsSubmoduleUp2Date;
-
-WScript.Echo(wcInfoString1 + "\n");
-WScript.Echo(wcInfoString2 + "\n");
-WScript.Echo(wcInfoString3 + "\n");
-WScript.Echo(wcInfoString4 + "\n");
+		var lines = [paths[i] + (ignoreSubmodules ? " (without submodules)" : "")];
+		for (var p = 0; p &lt; properties.length; ++p)
+			lines.push(properties[p] + " = " + wcrev[properties[p]]);
+		WScript.Echo(lines.join("\n") + "\n");
+	}
+}
 </programlisting>
 		</para>
 		<para>
@@ -828,6 +740,43 @@ else
     MessageBox.Show("not versioned");
 }
 </programlisting>
+		</para>
+	</sect1>
+	<!-- ================================================================= -->
+	<!-- ======================== SECTION 5 ============================== -->
+	<!-- ================================================================= -->
+	<sect1 id="tgit-gitwcrev-breaking">
+		<title>Changes since TortoiseGit 2</title>
+		<para>
+			The following behave as documented now. Scripts and templates that were written against
+			the former behavior (cf. <ulink url="https://xkcd.com/1172/"><citetitle>XKCD 1172: Workflow</citetitle></ulink>)
+			need to be adapted:
+			<itemizedlist>
+				<listitem>
+					<para>
+						The COM property <literal>.IsSubmoduleUp2Date</literal> is true if all submodules are up to date.
+						It used to be inverted.
+					</para>
+				</listitem>
+				<listitem>
+					<para>
+						<literal>$WCMODSFULL$</literal> is <literal>$WCMODS$</literal> or <literal>$WCMODSINSUBMODULE$</literal>.
+						It used to miss submodules that are checked out at a different commit, and it used to be true for unversioned items in
+						submodules, which are covered by <literal>$WCUNVERFULL$</literal>.
+					</para>
+				</listitem>
+				<listitem>
+					<para>
+						The switch <literal>-F</literal> is implemented. It used to be accepted without having any effect.
+					</para>
+				</listitem>
+				<listitem>
+					<para>
+						The COM property <literal>.CommitCount</literal> is the count of the last <literal>.GetWCInfo</literal> call.
+						It used to add up when <literal>.GetWCInfo</literal> was called more than once on the same object.
+					</para>
+				</listitem>
+			</itemizedlist>
 		</para>
 	</sect1>
 </chapter>

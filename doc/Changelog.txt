@@ -1,4 +1,16 @@
-﻿= Release 2.20.0 =
+= Release 3.0.0 =
+Released: unreleased
+
+== Breaking changes ==
+   Behavior that did not match its documentation, and now does (cf. <https://xkcd.com/1172/>)
+ * GitWCRev: COM property IsSubmoduleUp2Date was inverted
+ * GitWCRev: $WCMODSFULL$ is $WCMODS$ or $WCMODSINSUBMODULE$
+   It missed submodules checked out at a different commit, and was true for unversioned items in submodules ($WCUNVERFULL$).
+ * GitWCRev: the -F switch (do not read .gitwcrevignore) is implemented
+   It was accepted without having any effect.
+ * GitWCRev: COM property CommitCount added up over GetWCInfo calls on the same object
+
+= Release 2.20.0 =
 Released: unreleased
 
 == Changes ==
