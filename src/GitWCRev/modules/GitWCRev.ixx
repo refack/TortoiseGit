@@ -104,7 +104,7 @@ std::vector<Keyword> Table(const GitWCRev_t& s) {
         {"$WCMODSINSUBMODULE?", Flag{s.bHasSubmoduleMods}},
         {"$WCUNVERINSUBMODULE?", Flag{s.bHasSubmoduleUnversioned}},
         {"$WCUNVERFULL?", Flag{s.HasUnversioned || s.bHasSubmoduleUnversioned}},
-        {"$WCMODSFULL?", Flag{s.HasMods || s.bHasSubmoduleMods || s.bHasSubmoduleUnversioned}},
+        {"$WCMODSFULL?", Flag{s.HasMods || s.bHasSubmoduleNewCommits || s.bHasSubmoduleMods}}, // $WCMODS$ or $WCMODSINSUBMODULE$
         {"$WCFILEMODS?", Flag{s.HasMods}},
 
         {"$WCLOGCOUNT$", commits},

@@ -85,7 +85,19 @@ TEST(GitWCRevKeywords, Flags) {
 	auto stat = Stat();
 	stat.HasMods = false;
 	stat.bHasSubmoduleNewCommits = true;
-	ExpectBoth(L"1 0 0 0", L"$WCMODS?1:0$ $WCFILEMODS?1:0$ $WCMODSFULL?1:0$ $WCSUBMODULEUP2DATE?1:0$", stat);
+	ExpectBoth(L"1 0 1 0", L"$WCMODS?1:0$ $WCFILEMODS?1:0$ $WCMODSFULL?1:0$ $WCSUBMODULEUP2DATE?1:0$", stat);
+}
+
+
+// $WCMODSFULL$ is $WCMODS$ or $WCMODSINSUBMODULE$, as documented. TortoiseGit 2 left out
+// submodules at a new commit, and took their unversioned items for modifications.
+TEST(GitWCRevKeywords, ModsFull) {
+	constexpr auto text = L"$WCMODS?1:0$ $WCMODSINSUBMODULE?1:0$ $WCMODSFULL?1:0$ $WCUNVERFULL?1:0$";
+	ExpectBoth(L"0 0 0 0", text, {});
+	ExpectBoth(L"1 0 1 0", text, { .HasMods = true });
+	ExpectBoth(L"1 0 1 0", text, { .bHasSubmoduleNewCommits = true });
+	ExpectBoth(L"0 1 1 0", text, { .bHasSubmoduleMods = true });
+	ExpectBoth(L"0 0 0 1", text, { .bHasSubmoduleUnversioned = true });
 }
 
 
