@@ -14,6 +14,8 @@ target_sources(TGitUnitTests
         GitRevLoglistTest.cpp
         GitRevTest.cpp
         GitTest.cpp
+        GitWCRevKeywordsTest.cpp
+        GitWCRevStatusTest.cpp
         libgit2Test.cpp
         libgitTest.cpp
         LruCacheTest.cpp
@@ -47,7 +49,6 @@ set(UNITTESTS_PARKED
     GitAdminDirTest.cpp             # GitAdminDir now lives in TGitPath; still includes the retired StringUtils.h
     GitCliOutputParserTest.cpp      # TortoiseProc/GitCliOutputParser
     GitRevRefBrowseTest.cpp         # TortoiseProc/GitRevRefBrowser
-    GitWCRevStatusTest.cpp          # GitWCRev/status
     LogDataVectorTest.cpp           # TortoiseProc/LogDlgHelper
     LogFileTest.cpp                 # TortoiseProc/LogFile
     ProjectPropertiesTest.cpp       # TortoiseProc/ProjectProperties
@@ -83,6 +84,7 @@ target_link_libraries(TGitUnitTests
 
         gitdll
         tgitlib
+        GitWCRevLib
         SharedMFC
 )
 
