@@ -34,7 +34,10 @@ DstVersionFile     :   path to save the resulting parsed file.
 -s                 :   if given, submodules are not checked. This increases
                        the checking speed.
 
--e                 :   changes the console output encoding to Unicode
+-F                 :   if given, the .GitWCRevignore file is not read, so that
+                       no files are ignored on its account.
+
+-e                :   changes the console output encoding to Unicode
 
 Switches must be given in a single argument, e.g. '-nm' not '-n -m'.
 
@@ -203,7 +206,7 @@ GitWCRev "path to wc\."
         text = std::move(*contents);
     }
 
-    GitWCRev_t stat{.bNoSubmodules = given(L"s")};
+    GitWCRev_t stat{.bNoSubmodules = given(L"s"), .bNoIgnoreFile = given(L"F")};
     {
         tgit::libgit2::libgit2_token _{};
         if (const int err = GetStatus(wc, stat))

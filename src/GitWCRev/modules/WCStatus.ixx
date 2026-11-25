@@ -216,7 +216,7 @@ int ReadWorkTree(git_repository* repo, const std::wstring& path, GitWCRev_t& sta
     std::ranges::replace(relative, '\\', '/');
     relative.erase(0, workdir.size());
 
-    const auto ignored = IgnorePatterns(tgit::str::UTF8ToWString(workdir));
+    const auto ignored = stat.bNoIgnoreFile ? std::set<std::string>{} : IgnorePatterns(tgit::str::UTF8ToWString(workdir));
     std::vector<const char*> pathspec;
     if (!relative.empty())
         pathspec.push_back(relative.c_str());

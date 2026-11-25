@@ -39,6 +39,7 @@ struct GitWCRev_t {
     bool HasUnversioned{}; // True if unversioned items found
     bool bIsGitItem{}; // True if the item is under Git version control
     bool bNoSubmodules{}; // True if submodules should be omitted
+    bool bNoIgnoreFile{}; // True if .GitWCRevignore should not be read
     bool bHasSubmodule{}; // True if working tree has submodules
     bool bHasSubmoduleNewCommits{}; // True if HEAD of submodule does not match committed rev. in parent repo
     bool bHasSubmoduleMods{}; // True if local modifications in an submodule found

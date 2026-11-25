@@ -495,6 +495,11 @@ TEST_P(GitWCRevStatusCBasicGitWithTestRepoFixture, GitWCRevignore)
 	EXPECT_EQ("Sven Strickroth", GitStat5.HeadAuthor);
 	EXPECT_EQ("email@cs-ware.de", GitStat5.HeadEmail);
 
+	GitWCRev_t GitStatF{ .bNoIgnoreFile = true };
+	EXPECT_EQ(0, GetStatusUnCleanPath(m_Dir.GetTempDir().c_str(), GitStatF));
+	EXPECT_TRUE(GitStatF.HasMods); // utf8-bom.txt
+	EXPECT_TRUE(GitStatF.HasUnversioned); // .GitWCRevignore
+
 	EXPECT_TRUE(til::WriteStringToTextFile((m_Dir.GetTempDir() / L"ansi.txt").c_str(), L"modified!"));
 	GitWCRev_t GitStat6;
 	EXPECT_EQ(0, GetStatusUnCleanPath(m_Dir.GetTempDir().c_str(), GitStat6));
