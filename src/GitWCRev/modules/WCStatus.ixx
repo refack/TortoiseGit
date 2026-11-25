@@ -277,7 +277,7 @@ int GetStatus(const std::wstring_view path, GitWCRev_t& GitStat) {
     }
 
 
-    const auto tag_foreach_callback = [&](const char*, const git_oid* tagoid) {
+    auto tag_foreach_callback = [&](const char*, const git_oid* tagoid) {
         if (git_oid_cmp(tagoid, oid) == 0) {
             GitStat.bIsTagged = TRUE;
             return 0;

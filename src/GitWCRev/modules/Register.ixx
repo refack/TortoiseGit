@@ -5,22 +5,6 @@ export module Register;
 
 
 
-HRESULT RegisterServer(HMODULE hModule, const CLSID& clsid, const wchar_t* szFriendlyName, const wchar_t* szVerIndProgID, const wchar_t* szProgID, const CLSID& libid) ;
-
-// This function will unregister a component.  Components
-// call this function from their DllUnregisterServer function.
-HRESULT UnregisterServer(const CLSID& clsid, const wchar_t* szVerIndProgID, const wchar_t* szProgID, const CLSID& libid) ;
-
-
-void RegisterInterface(HMODULE hModule,            // DLL module handle
-					   const CLSID& clsid,         // Class ID
-					   const wchar_t* szFriendlyName, // Friendly Name
-					   const CLSID &libid,
-					   const IID &iid);
-void UnregisterInterface(const IID &iid);
-
-HRESULT RegisterTypeLib(HINSTANCE hInstTypeLib, LPCOLESTR lpszIndex);
-HRESULT UnRegisterTypeLib(HINSTANCE hInstTypeLib, LPCOLESTR lpszIndex);
 
 //
 // Internal helper functions prototypes

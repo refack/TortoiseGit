@@ -15,8 +15,8 @@
       }
     },
     {
-      "inherits": "base",
       "name": "default",
+      "inherits": "base",
       "displayName": "debug - msvc - ninja",
       "binaryDir": "build/debug",
       "trace": {
@@ -31,8 +31,8 @@
       }
     },
     {
-      "inherits": "base",
       "name": "release",
+      "inherits": "base",
       "displayName": "release - msvc - ninja",
       "description": "No cl-shim (SARIF/logging is a dev-loop tool, and its /showIncludes filter makes header deps inexact); manifest install ON because a fresh tree has no vcpkg_installed of its own.",
       "binaryDir": "build/release",
@@ -41,8 +41,8 @@
       }
     },
     {
-      "inherits": "base",
       "name": "clang-cl",
+      "inherits": "base",
       "displayName": "debug - clang-cl - ninja",
       "binaryDir": "build/clang-cl",
       "trace": {

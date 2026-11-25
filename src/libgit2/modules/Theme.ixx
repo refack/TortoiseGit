@@ -429,7 +429,7 @@ void CTheme::Load() {
 BOOL CTheme::AdjustThemeForChildrenProc(HWND hWnd, const LPARAM lParam) {
     DarkModeHelper::Instance().AllowDarkModeForWindow(hWnd, static_cast<BOOL>(lParam));
     auto szWndClassName = std::array<wchar_t, MAX_PATH>{};
-    GetClassName(hWnd, std::ranges::data(szWndClassName), std::ranges::ssize(szWndClassName));
+    GetClassName(hWnd, szWndClassName.data(), win32_size(szWndClassName));
     if (lParam) {
         if ((wcscmp(szWndClassName.data(), WC_LISTVIEW) == 0) || (wcscmp(szWndClassName.data(), WC_LISTBOX) == 0)) {
             // the theme "ItemsView" draws the scrollbars not in dark mode.

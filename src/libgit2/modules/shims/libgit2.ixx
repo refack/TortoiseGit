@@ -344,11 +344,11 @@ using libgit2_token = til::scoped_lib<git_libgit2_init, git_libgit2_shutdown>;
 
 template <typename Fn>
 int tag_foreach(git_repository* repo, Fn&& fn) {
-    return git_tag_foreach(repo,
-        [](const char* name, git_oid* oid, void* payload) {
-            return (*static_cast<std::remove_reference_t<Fn>*>(payload))(name, oid);
-        },
-        std::addressof(fn));
+    return git_tag_foreach(
+        repo,
+        [](const char* name, git_oid* oid, void* payload) { return (*static_cast<std::remove_reference_t<Fn>*>(payload))(name, oid); },
+        std::addressof(fn)
+    );
 }
 
 #pragma endregion
