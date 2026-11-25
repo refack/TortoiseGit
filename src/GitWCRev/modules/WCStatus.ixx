@@ -1,290 +1,159 @@
-﻿module;
-#include "../stdafx.h"
+module;
+#include <Windows.h>
 #include <git2.h>
 export module WCStatus;
 
-import tgit;
+import std;
+import wil;
+import libgit2;
+import str_utils;
+import PathUtils;
 import GitWCRev;
 
-// Internal error codes
-// Note: these error codes are documented in /doc/source/en/TortoiseGit/tgit_GitWCRev.xml
-enum {
-    ERR_SYNTAX = 1, // Syntax error
-    ERR_FNF = 2, // File/folder not found
-    ERR_OPEN = 3, // File open error
-    ERR_ALLOC = 4, // Memory allocation error
-    ERR_READ = 5, // File read/write/size error
-    ERR_GIT_ERR = 6, // Git error
-    ERR_GIT_MODS = 7, // Local mods found (-mM)
-    ERR_OUT_EXISTS = 9, // Output file already exists (-d)
-    ERR_NOWC = 10, // the path is not a working copy or part of one
-    ERR_GIT_UNVER = 11, // Unversioned items found (-uU)
-};
+// The wil shim's LoadIconEx imports LoadIconWithScaleDown, which only comctl32 v6 exports:
+// an executable that links the shim without this does not load (STATUS_ORDINAL_NOT_FOUND).
+#pragma comment(linker, "\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
+
+namespace fs = std::filesystem;
+using namespace std::string_view_literals;
 
 
+namespace TGitWCRev::status {
 
-void LoadIgnorePatterns(const char* wc, GitWCRev_t* GitStat) {
-    const std::string path = wc;
-    const std::string ignorepath = path + "/.GitWCRevignore";
+#pragma region Config search paths
+// Deliberately not TGitH's GetHomeDirectory & co. (Git.ixx): those read state that
+// CGit::CheckMsysGitDir sets up, and a build-step tool does not go looking for git.exe.
 
-    std::ifstream infile;
-    infile.open(ignorepath);
-    if (!infile.good())
-        return;
-
-    std::string line;
-    while (std::getline(infile, line)) {
-        if (line.empty())
-            continue;
-
-        line.insert(line.begin(), '!');
-        GitStat->ignorepatterns.emplace(line);
-    }
+fs::path Env(const PCWSTR name) {
+    return wil::TryGetEnvironmentVariable(name).value_or(std::wstring{});
 }
 
 
-static std::wstring GetHomePath() {
-    // also see Git.cpp!
-    if (const auto* tmp = _wgetenv(L"HOME"); tmp != nullptr && *tmp)
-        return tmp;
-
-    if (const auto* tmp = _wgetenv(L"HOMEDRIVE"); tmp != nullptr) {
-        std::wstring home(tmp);
-        if (const auto* tmp2 = _wgetenv(L"HOMEPATH"); tmp2 != nullptr) {
-            home.append(tmp2);
-            if (PathIsDirectory(home.c_str()))
-                return home;
-        }
-    }
-
-    if (const auto* tmp = _wgetenv(L"USERPROFILE"); tmp != nullptr && *tmp)
-        return tmp;
-
-    return {};
+DWORD Setting(const wil::zwstring_view name) {
+    return wil::reg::try_get_dword(HKEY_CURRENT_USER, wil::reg::TortoiseGitKey, name).value_or(0);
 }
 
 
-static int is_cygwin_msys2_hack_active() {
-    HKEY hKey;
-    DWORD dwType = REG_DWORD;
-    DWORD dwValue = 0;
-    DWORD dwSize = sizeof(dwValue);
-    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\TortoiseGit", 0, KEY_ALL_ACCESS, &hKey) == ERROR_SUCCESS) {
-        RegQueryValueExW(hKey, L"CygwinHack", nullptr, &dwType, reinterpret_cast<LPBYTE>(&dwValue), &dwSize);
-        if (dwValue != 1)
-            RegQueryValueExW(hKey, L"Msys2Hack", nullptr, &dwType, reinterpret_cast<LPBYTE>(&dwValue), &dwSize);
-        RegCloseKey(hKey);
-    }
-    return dwValue == 1;
+bool IsDirectory(const fs::path& path) {
+    std::error_code ec;
+    return fs::is_directory(path, ec);
 }
 
 
-static int is_new_git_with_appdata() {
-    HKEY hKey;
-    DWORD dwValue = 0;
-    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\TortoiseGit", 0, KEY_ALL_ACCESS, &hKey) == ERROR_SUCCESS) {
-        DWORD dwType = REG_DWORD;
-        DWORD dwSize = sizeof(dwValue);
-        RegQueryValueExW(hKey, L"git_cached_version", NULL, &dwType, (LPBYTE)&dwValue, &dwSize);
-        RegCloseKey(hKey);
-    }
-    return dwValue >= (2 << 24 | 46 << 16);
+fs::path HomeDir() {
+    if (auto home = Env(L"HOME"); !home.empty())
+        return home;
+
+    const auto drive = wil::TryGetEnvironmentVariable(L"HOMEDRIVE");
+    const auto path = wil::TryGetEnvironmentVariable(L"HOMEPATH");
+    if (drive && path && IsDirectory(*drive + *path))
+        return *drive + *path;
+
+    return Env(L"USERPROFILE");
 }
 
 
-static std::wstring GetXDGConfigPath() {
-    // also see Git.cpp!
-    wchar_t* tmp;
-    if ((tmp = _wgetenv(L"XDG_CONFIG_HOME")) != nullptr && *tmp)
-        return std::wstring(tmp) + L"\\git";
+fs::path XdgConfigDir() {
+    if (const auto xdg = Env(L"XDG_CONFIG_HOME"); !xdg.empty())
+        return xdg / L"git";
 
-    if ((tmp = _wgetenv(L"APPDATA")) != nullptr && *tmp && !is_cygwin_msys2_hack_active() && is_new_git_with_appdata()) {
-        std::wstring xdgPath = std::wstring(tmp) + L"\\Git";
-        if (PathFileExists((xdgPath + L"\\config").c_str()))
-            return xdgPath;
+    constexpr DWORD git_2_46 = 2 << 24 | 46 << 16; // the first to read %APPDATA%\Git
+    const bool posixGit = Setting(L"CygwinHack") == 1 || Setting(L"Msys2Hack") == 1;
+    if (const auto appData = Env(L"APPDATA"); !appData.empty() && !posixGit && Setting(L"git_cached_version") >= git_2_46) {
+        std::error_code ec;
+        if (const auto dir = appData / L"Git"; fs::exists(dir / L"config", ec))
+            return dir;
     }
 
-    if (const std::wstring home = GetHomePath(); !home.empty())
-        return home + L"\\.config\\git";
-
-    return {};
+    const auto home = HomeDir();
+    return home.empty() ? home : home / L".config" / L"git";
 }
 
 
-static std::wstring GetSystemGitConfig() {
-    HKEY hKey;
-    DWORD dwType = REG_SZ;
-    wchar_t path[MAX_PATH] = {0};
-    DWORD dwSize = _countof(path) - 1;
-    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\TortoiseGit", 0, KEY_ALL_ACCESS, &hKey) == ERROR_SUCCESS) {
-        RegQueryValueExW(hKey, L"SystemConfig", nullptr, &dwType, reinterpret_cast<LPBYTE>(&path), &dwSize);
-        RegCloseKey(hKey);
-        const std::wstring readPath{path};
-        if (readPath.size() > wcslen(L"\\gitconfig"))
-            return readPath.substr(0, readPath.size() - wcslen(L"\\gitconfig"));
-    }
-    return path;
+/// The directory of the system gitconfig, as TortoiseGit recorded it.
+fs::path SystemConfigDir() {
+    return fs::path{wil::reg::try_get_string(HKEY_CURRENT_USER, wil::reg::TortoiseGitKey, L"SystemConfig").value_or(std::wstring{})}.parent_path();
 }
 
 
-static int RepoStatus(const wchar_t* path, std::string pathA, git_repository* repo, GitWCRev_t& GitStat) {
-    git_status_options git_status_options = GIT_STATUS_OPTIONS_INIT;
-    git_status_options.flags = GIT_STATUS_OPT_INCLUDE_UNTRACKED | GIT_STATUS_OPT_RECURSE_UNTRACKED_DIRS;
-    if (GitStat.bNoSubmodules)
-        git_status_options.flags |= GIT_STATUS_OPT_EXCLUDE_SUBMODULES;
+void SetConfigSearchPaths() {
+    const auto set = [](const git_config_level_t level, const fs::path& dir) {
+        tgit::libgit2::SetLibGit2SearchPath(level, std::string_view{tgit::str::WStringToUTF8(dir.native())});
+    };
+    set(GIT_CONFIG_LEVEL_SYSTEM, SystemConfigDir());
+    set(GIT_CONFIG_LEVEL_GLOBAL, HomeDir());
+    set(GIT_CONFIG_LEVEL_XDG, XdgConfigDir());
+    set(GIT_CONFIG_LEVEL_PROGRAMDATA, {});
+}
+#pragma endregion
 
-    const std::string workdir(git_repository_workdir(repo));
-    std::transform(pathA.begin(), pathA.end(), pathA.begin(), [](char c) { return (c == '\\') ? '/' : c; });
-    pathA.erase(pathA.begin(), pathA.begin() + std::min(workdir.length(), pathA.length()));
-    // workdir always ends with a slash, however, wcA is not guaranteed to
-    LoadIgnorePatterns(workdir.c_str(), &GitStat);
 
-    std::vector<const char*> pathspec;
-    if (!pathA.empty()) {
-        pathspec.emplace_back(pathA.c_str());
-        git_status_options.pathspec.count = 1;
-    }
-    if (!GitStat.ignorepatterns.empty()) {
-        std::transform(GitStat.ignorepatterns.cbegin(), GitStat.ignorepatterns.cend(), std::back_inserter(pathspec),
-                       [](auto& pattern) { return pattern.c_str(); });
-        git_status_options.pathspec.count += GitStat.ignorepatterns.size();
-        if (pathA.empty()) {
-            pathspec.push_back("*");
-            git_status_options.pathspec.count += 1;
-        }
-    }
-    if (git_status_options.pathspec.count > 0)
-        git_status_options.pathspec.strings = const_cast<char**>(pathspec.data());
+int ReadUnbornHead(git_repository* repo, GitWCRev_t& stat) {
+    // unborn HEAD keeps the SHA1-sized zero id (GIT_REV_ZERO) until app-level SHA256 support lands
+    stat.HeadHashReadable.assign(GIT_OID_SHA1_HEXSIZE, '0');
+    stat.bIsUnborn = true;
 
-    wil::unique_git_status_list status;
-    if (git_status_list_new(status.put(), repo, &git_status_options) < 0)
+    wil::unique_git_reference head;
+    if (git_reference_lookup(head.put(), repo, "HEAD"))
         return ERR_GIT_ERR;
 
-    for (size_t i = 0, maxi = git_status_list_entrycount(status.get()); i < maxi; ++i) {
-        const git_status_entry* s = git_status_byindex(status.get(), i);
-        if (s->index_to_workdir && s->index_to_workdir->new_file.mode == GIT_FILEMODE_COMMIT) {
-            GitStat.bHasSubmodule = TRUE;
-            unsigned int smstatus = 0;
-            if (!git_submodule_status(&smstatus, repo, s->index_to_workdir->new_file.path, GIT_SUBMODULE_IGNORE_UNSPECIFIED)) {
-                if (smstatus & GIT_SUBMODULE_STATUS_WD_MODIFIED) // HEAD of submodule not matching
-                    GitStat.bHasSubmoduleNewCommits = TRUE;
-                else if ((smstatus & GIT_SUBMODULE_STATUS_WD_INDEX_MODIFIED) || (smstatus & GIT_SUBMODULE_STATUS_WD_WD_MODIFIED))
-                    GitStat.bHasSubmoduleMods = TRUE;
-                else if (smstatus & GIT_SUBMODULE_STATUS_WD_UNTRACKED)
-                    GitStat.bHasSubmoduleUnversioned = TRUE;
-            }
-            continue;
+    const auto* const target = git_reference_symbolic_target(head.get());
+    if (!target)
+        return ERR_GIT_ERR;
+    std::string_view branch{target};
+    for (const auto prefix : {"refs/heads/"sv, "refs/"sv}) {
+        if (branch.starts_with(prefix)) {
+            branch.remove_prefix(prefix.size());
+            break;
         }
-        if (s->status == GIT_STATUS_CURRENT)
-            continue;
-        if (s->status == GIT_STATUS_WT_NEW || s->status == GIT_STATUS_INDEX_NEW)
-            GitStat.HasUnversioned = TRUE;
-        else
-            GitStat.HasMods = TRUE;
     }
-
-    if (pathA.empty()) // working tree root is always versioned
-    {
-        GitStat.bIsGitItem = TRUE;
-        return 0;
-    } else if (PathIsDirectory(path)) // directories are unversioned in Git
-    {
-        GitStat.bIsGitItem = FALSE;
-        return 0;
-    }
-    unsigned int status_flags = 0;
-    const int ret = git_status_file(&status_flags, repo, pathA.c_str());
-    GitStat.bIsGitItem = (ret == GIT_OK && !(status_flags & (GIT_STATUS_WT_NEW | GIT_STATUS_IGNORED | GIT_STATUS_INDEX_NEW)));
+    stat.CurrentBranch = branch;
     return 0;
 }
 
 
-// NOLINTNEXTLINE(*-function-cognitive-complexity)
-int GetStatus(const std::wstring_view path, GitWCRev_t& GitStat) {
-    // Configure libgit2 search paths
-    std::wstring systemConfig = GetSystemGitConfig();
-    git_libgit2_opts(GIT_OPT_SET_SEARCH_PATH, GIT_CONFIG_LEVEL_SYSTEM, CUnicodeUtils::StdGetUTF8(systemConfig).c_str());
-    git_libgit2_opts(GIT_OPT_SET_SEARCH_PATH, GIT_CONFIG_LEVEL_GLOBAL, CUnicodeUtils::StdGetUTF8(GetHomePath()).c_str());
-    git_libgit2_opts(GIT_OPT_SET_SEARCH_PATH, GIT_CONFIG_LEVEL_XDG, CUnicodeUtils::StdGetUTF8(GetXDGConfigPath()).c_str());
-    git_libgit2_opts(GIT_OPT_SET_SEARCH_PATH, GIT_CONFIG_LEVEL_PROGRAMDATA, L"");
-
-    const std::string pathA = CUnicodeUtils::StdGetUTF8(path);
-    wil::unique_git_buf dotgitdir;
-    if (git_repository_discover(&dotgitdir, pathA.c_str(), 0, nullptr) < 0)
-        return ERR_NOWC;
-
-    // A raw open, as before: routing this through til::OpenGitRepository would also
-    // latch the object format, a behaviour change of its own (step 11), not part of
-    // retiring the bridge.
-    wil::unique_git_repository repo;
-    if (git_repository_open(repo.put(), dotgitdir.ptr))
-        return ERR_NOWC;
-
-    if (git_repository_is_bare(repo.get()))
-        return ERR_NOWC;
-
-    if (const int ret = git_repository_head_unborn(repo.get()); ret < 0) {
-        return ERR_GIT_ERR;
-    } else if (ret == 1) {
-        // unborn HEAD keeps the SHA1-sized zero id (GIT_REV_ZERO) until app-level SHA256 support lands
-        memset(GitStat.HeadHashReadable, '0', GIT_OID_SHA1_HEXSIZE);
-        GitStat.HeadHashReadable[GIT_OID_SHA1_HEXSIZE] = '\0';
-        GitStat.bIsUnborn = TRUE;
-
-        wil::unique_git_reference symbolicHead;
-        if (git_reference_lookup(symbolicHead.put(), repo.get(), "HEAD"))
+int ReadAuthor(git_repository* repo, const git_signature* sig, GitWCRev_t& stat) {
+    wil::unique_git_signature resolved;
+    if (wil::reg::try_get_tgit_bool(L"UseMailmap").value_or(true)) {
+        wil::unique_git_mailmap mailmap;
+        if (git_mailmap_from_repository(mailmap.put(), repo) || git_mailmap_resolve_signature(resolved.put(), mailmap.get(), sig))
             return ERR_GIT_ERR;
-        auto branchName = git_reference_symbolic_target(symbolicHead.get());
-        if (StringUtils::StartsWith(branchName, "refs/heads/"))
-            branchName += strlen("refs/heads/");
-        else if (StringUtils::StartsWith(branchName, "refs/"))
-            branchName += strlen("refs/");
-        GitStat.CurrentBranch = branchName;
-
-        return RepoStatus(path.data(), pathA, repo.get(), GitStat);
+        sig = resolved.get();
     }
+    stat.HeadAuthor = sig->name;
+    stat.HeadEmail = sig->email;
+    return 0;
+}
 
+
+int ReadHead(git_repository* repo, GitWCRev_t& stat) {
     wil::unique_git_reference head;
-    if (git_repository_head(head.put(), repo.get()) < 0)
+    if (git_repository_head(head.put(), repo) < 0)
         return ERR_GIT_ERR;
-    GitStat.CurrentBranch = git_reference_shorthand(head.get());
+    stat.CurrentBranch = git_reference_shorthand(head.get());
 
     wil::unique_git_object object;
     if (git_reference_peel(object.put(), head.get(), GIT_OBJECT_COMMIT) < 0)
         return ERR_GIT_ERR;
-
     const git_oid* oid = git_object_id(object.get());
-    git_oid_tostr(GitStat.HeadHashReadable, sizeof(GitStat.HeadHashReadable), oid);
+    stat.HeadHashReadable = git_oid_tostr_s(oid);
 
     wil::unique_git_commit commit;
-    if (git_commit_lookup(commit.put(), repo.get(), oid) < 0)
+    if (git_commit_lookup(commit.put(), repo, oid) < 0)
         return ERR_GIT_ERR;
-
     const git_signature* sig = git_commit_author(commit.get());
-    GitStat.HeadTime = sig->when.time;
-    if (CRegStdDWORD(L"Software\\TortoiseGit\\UseMailmap", TRUE) == TRUE) {
-        wil::unique_git_mailmap mailmap;
-        if (git_mailmap_from_repository(mailmap.put(), repo.get()))
-            return ERR_GIT_ERR;
-        wil::unique_git_signature resolvedSignature;
-        if (git_mailmap_resolve_signature(resolvedSignature.put(), mailmap.get(), sig))
-            return ERR_GIT_ERR;
-        GitStat.HeadAuthor = resolvedSignature.get()->name;
-        GitStat.HeadEmail = resolvedSignature.get()->email;
-    } else {
-        GitStat.HeadAuthor = sig->name;
-        GitStat.HeadEmail = sig->email;
-    }
-
+    stat.HeadTime = sig->when.time;
+    if (const int err = ReadAuthor(repo, sig, stat))
+        return err;
 
     auto tag_foreach_callback = [&](const char*, const git_oid* tagoid) {
         if (git_oid_cmp(tagoid, oid) == 0) {
-            GitStat.bIsTagged = TRUE;
+            stat.bIsTagged = true;
             return 0;
         }
 
         wil::unique_git_tag tag;
-        if (git_tag_lookup(tag.put(), repo.get(), tagoid))
+        if (git_tag_lookup(tag.put(), repo, tagoid))
             return 0; // not an annotated tag
 
         wil::unique_git_object tagObject;
@@ -292,51 +161,146 @@ int GetStatus(const std::wstring_view path, GitWCRev_t& GitStat) {
             return -1;
 
         if (git_oid_cmp(git_object_id(tagObject.get()), oid) == 0)
-            GitStat.bIsTagged = TRUE;
-
+            stat.bIsTagged = true;
         return 0;
     };
-
-
-    if (libgit2::tag_foreach(repo.get(), tag_foreach_callback))
+    if (tgit::libgit2::tag_foreach(repo, tag_foreach_callback))
         return ERR_GIT_ERR;
 
     // count the first-parent revisions from HEAD to the first commit
     wil::unique_git_revwalk walker;
-    if (git_revwalk_new(walker.put(), repo.get()) < 0)
+    if (git_revwalk_new(walker.put(), repo) < 0)
         return ERR_GIT_ERR;
-
     git_revwalk_simplify_first_parent(walker.get());
     if (git_revwalk_push_head(walker.get()) < 0)
         return ERR_GIT_ERR;
+    for (git_oid ancestor; !git_revwalk_next(&ancestor, walker.get());)
+        ++stat.NumCommits;
 
-    git_oid oidlog;
-    while (!git_revwalk_next(&oidlog, walker.get()))
-        ++GitStat.NumCommits;
-
-    return RepoStatus(path.data(), pathA, repo.get(), GitStat);
+    return 0;
 }
 
 
-export int GetStatusUnCleanPath(const wchar_t* wcPath, GitWCRev_t& GitStat) {
-    DWORD reqLen = GetFullPathName(wcPath, 0, nullptr, nullptr);
-    auto wcfullPath = std::make_unique<wchar_t[]>(reqLen + 1);
-    GetFullPathName(wcPath, reqLen, wcfullPath.get(), nullptr);
-    // GetFullPathName() sometimes returns the full path with the wrong
-    // case. This is not a problem on Windows since its filesystem is
-    // case-insensitive. But for Git that's a problem if the wrong case
-    // is inside a working copy: the git index is case sensitive.
-    // To fix the casing of the path, we use a trick:
-    // convert the path to its short form, then back to its long form.
-    // That will fix the wrong casing of the path.
-    const int shortlen = GetShortPathName(wcfullPath.get(), nullptr, 0);
-    if (shortlen) {
-        const auto shortPath = std::make_unique<wchar_t[]>(shortlen + 1);
-        if (GetShortPathName(wcfullPath.get(), shortPath.get(), shortlen + 1)) {
-            reqLen = GetLongPathName(shortPath.get(), nullptr, 0);
-            wcfullPath = std::make_unique<wchar_t[]>(reqLen + 1);
-            GetLongPathName(shortPath.get(), wcfullPath.get(), reqLen);
-        }
+/// The patterns in .GitWCRevignore, as negated pathspecs.
+std::set<std::string> IgnorePatterns(const fs::path& workdir) {
+    std::set<std::string> patterns;
+    std::ifstream file{workdir / L".GitWCRevignore"};
+    for (std::string line; std::getline(file, line);) {
+        if (!line.empty())
+            patterns.insert('!' + line);
     }
-    return GetStatus(wcfullPath.get(), GitStat);
+    return patterns;
+}
+
+
+void ReadSubmodule(git_repository* repo, const char* name, GitWCRev_t& stat) {
+    stat.bHasSubmodule = true;
+
+    unsigned int status = 0;
+    if (git_submodule_status(&status, repo, name, GIT_SUBMODULE_IGNORE_UNSPECIFIED))
+        return;
+    if (status & GIT_SUBMODULE_STATUS_WD_MODIFIED) // HEAD of submodule not matching
+        stat.bHasSubmoduleNewCommits = true;
+    else if (status & (GIT_SUBMODULE_STATUS_WD_INDEX_MODIFIED | GIT_SUBMODULE_STATUS_WD_WD_MODIFIED))
+        stat.bHasSubmoduleMods = true;
+    else if (status & GIT_SUBMODULE_STATUS_WD_UNTRACKED)
+        stat.bHasSubmoduleUnversioned = true;
+}
+
+
+int ReadWorkTree(git_repository* repo, const std::wstring& path, GitWCRev_t& stat) {
+    const std::string workdir{git_repository_workdir(repo)};
+
+    // workdir always ends with a slash, however, path is not guaranteed to
+    auto relative = tgit::str::WStringToUTF8(path);
+    std::ranges::replace(relative, '\\', '/');
+    relative.erase(0, workdir.size());
+
+    const auto ignored = IgnorePatterns(tgit::str::UTF8ToWString(workdir));
+    std::vector<const char*> pathspec;
+    if (!relative.empty())
+        pathspec.push_back(relative.c_str());
+    for (const auto& pattern : ignored)
+        pathspec.push_back(pattern.c_str());
+    if (relative.empty() && !ignored.empty())
+        pathspec.push_back("*");
+
+    git_status_options options = GIT_STATUS_OPTIONS_INIT;
+    options.flags = GIT_STATUS_OPT_INCLUDE_UNTRACKED | GIT_STATUS_OPT_RECURSE_UNTRACKED_DIRS;
+    if (stat.bNoSubmodules)
+        options.flags |= GIT_STATUS_OPT_EXCLUDE_SUBMODULES;
+    options.pathspec = {const_cast<char**>(pathspec.data()), pathspec.size()};
+
+    wil::unique_git_status_list list;
+    if (git_status_list_new(list.put(), repo, &options) < 0)
+        return ERR_GIT_ERR;
+
+    for (size_t i = 0, count = git_status_list_entrycount(list.get()); i < count; ++i) {
+        const git_status_entry* entry = git_status_byindex(list.get(), i);
+        if (entry->index_to_workdir && entry->index_to_workdir->new_file.mode == GIT_FILEMODE_COMMIT)
+            ReadSubmodule(repo, entry->index_to_workdir->new_file.path, stat);
+        else if (entry->status == GIT_STATUS_WT_NEW || entry->status == GIT_STATUS_INDEX_NEW)
+            stat.HasUnversioned = true;
+        else if (entry->status != GIT_STATUS_CURRENT)
+            stat.HasMods = true;
+    }
+
+    if (relative.empty())
+        stat.bIsGitItem = true; // working tree root is always versioned
+    else if (IsDirectory(path))
+        stat.bIsGitItem = false; // directories are unversioned in Git
+    else {
+        unsigned int status = 0;
+        stat.bIsGitItem = git_status_file(&status, repo, relative.c_str()) == GIT_OK
+            && !(status & (GIT_STATUS_WT_NEW | GIT_STATUS_IGNORED | GIT_STATUS_INDEX_NEW));
+    }
+    return 0;
+}
+
+}
+
+
+export namespace TGitWCRev {
+
+/// The full path, in the case the file system has it. GetFullPathName() keeps the
+/// case it was given; Windows does not mind, but the git index is case sensitive.
+/// The round trip through the short form is what fixes it.
+std::wstring CanonicalPath(const wchar_t* path) {
+    using PathUtils::FillFromWinApi;
+    auto full = FillFromWinApi(GetFullPathNameW(path, 0, nullptr, nullptr), [&](wchar_t* buf, DWORD n) { return GetFullPathNameW(path, n, buf, nullptr); });
+    const auto shortened = FillFromWinApi(GetShortPathNameW(full.c_str(), nullptr, 0), [&](wchar_t* buf, DWORD n) { return GetShortPathNameW(full.c_str(), buf, n); });
+    if (shortened.empty())
+        return full;
+    return FillFromWinApi(GetLongPathNameW(shortened.c_str(), nullptr, 0), [&](wchar_t* buf, DWORD n) { return GetLongPathNameW(shortened.c_str(), buf, n); });
+}
+
+
+/// \param path a CanonicalPath. \return 0 or an Err.
+int GetStatus(const std::wstring& path, GitWCRev_t& stat) {
+    status::SetConfigSearchPaths();
+
+    wil::unique_git_buf dotgitdir;
+    if (git_repository_discover(&dotgitdir, tgit::str::WStringToUTF8(path).c_str(), 0, nullptr) < 0)
+        return ERR_NOWC;
+
+    // A raw open, as before: routing this through til::OpenGitRepository would also
+    // latch the object format, a behaviour change of its own (step 11), not part of
+    // retiring the bridge.
+    wil::unique_git_repository repo;
+    if (git_repository_open(repo.put(), dotgitdir.ptr) || git_repository_is_bare(repo.get()))
+        return ERR_NOWC;
+
+    const int unborn = git_repository_head_unborn(repo.get());
+    if (unborn < 0)
+        return ERR_GIT_ERR;
+    if (const int err = unborn ? status::ReadUnbornHead(repo.get(), stat) : status::ReadHead(repo.get(), stat))
+        return err;
+    return status::ReadWorkTree(repo.get(), path, stat);
+}
+
+
+int GetStatusUnCleanPath(const wchar_t* path, GitWCRev_t& stat) {
+    return GetStatus(CanonicalPath(path), stat);
+}
+
 }

@@ -17,591 +17,262 @@
 // along with this program; if not, write to the Free Software Foundation,
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
+// The out-of-process COM server behind "GitWCRev.object".
 
-#include <objbase.h>
+#include <Windows.h>
+#include <unknwn.h> // before winrt/base.h: switches on its classic COM support
+#include <winrt/base.h>
 #include "GitWCRevCOM_h.h" // MIDL output, in this target's binary dir
 #include "GitWCRevCOM_i.c"
 
-#include <atlbase.h>
-#include <intsafe.h>
-#include <ctime>		// _localtime64_s
-#include "git2.h"		// git_libgit2_init
-
-import Register;
-import WCStatus;
+import std;
+import wil;
+import libgit2;
+import str_utils;
 import GitWCRev;
+import WCStatus;
 
-/**
- * \ingroup GitWCRevCOM
- * Implements the IGitWCRev interface of the COM object that GitWCRevCOM publishes.
- */
-class GitWCRevCOM : public IGitWCRev
-{
+constexpr auto FriendlyName = L"GitWCRev Server Object";
+constexpr auto ProgId = L"GitWCRev.object";
+constexpr auto VersionedProgId = L"GitWCRev.object.1";
 
-	// Construction
-public:
-	GitWCRevCOM();
-	~GitWCRevCOM();
+// IGitWCRev is a dual interface: the object answers for its base as well.
+template <>
+bool winrt::is_guid_of<IGitWCRev>(guid const& id) noexcept {
+    return winrt::is_guid_of<IGitWCRev, IDispatch>(id);
+}
 
-	// IUnknown implementation
-	HRESULT __stdcall QueryInterface(const IID& iid, void** ppv) override;
-	ULONG __stdcall AddRef() override;
-	ULONG __stdcall Release() override;
 
-	// IDispatch implementation
-	HRESULT __stdcall GetTypeInfoCount(UINT* pctinfo) override;
-	HRESULT __stdcall GetTypeInfo(UINT itinfo, LCID lcid, ITypeInfo** pptinfo) override;
-	HRESULT __stdcall GetIDsOfNames(REFIID riid, LPOLESTR* rgszNames, UINT cNames, LCID lcid, DISPID* rgdispid) override;
-	HRESULT __stdcall Invoke(DISPID dispidMember, REFIID riid, LCID lcid, WORD wFlags, DISPPARAMS* pdispparams, VARIANT* pvarResult, EXCEPINFO* pexcepinfo, UINT* puArgErr) override;
+namespace {
 
-	// IGitWCRev implementation
-	HRESULT __stdcall GetWCInfo(/*[in]*/ BSTR wcPath, /*[in]*/VARIANT_BOOL ignore_submodules) override;
+void AddServerRef() { ::CoAddRefServerProcess(); }
 
-	HRESULT __stdcall get_Revision(/*[out, retval]*/VARIANT* rev) override;
 
-	HRESULT __stdcall get_Branch(/*[out, retval]*/VARIANT* branch) override;
+// The last one out turns off the lights (RunServer's message loop).
+void ReleaseServerRef() {
+    if (::CoReleaseServerProcess() == 0)
+        ::PostQuitMessage(0);
+}
 
-	HRESULT __stdcall get_Date(/*[out, retval]*/VARIANT* date) override;
 
-	HRESULT __stdcall get_Author(/*[out, retval]*/VARIANT* author) override;
+/// From the server's own resources, registered or not.
+winrt::com_ptr<ITypeLib> LoadTypeLibrary(const REGKIND regkind) {
+    winrt::com_ptr<ITypeLib> library;
+    winrt::check_hresult(::LoadTypeLibEx(wil::GetModulePath().c_str(), regkind, library.put()));
+    return library;
+}
 
-	HRESULT __stdcall get_HasModifications(/*[out, retval]*/VARIANT_BOOL* modifications) override;
 
-	HRESULT __stdcall get_HasUnversioned(/*[out, retval]*/VARIANT_BOOL* unversioned) override;
+template <typename Fn>
+HRESULT Guarded(Fn&& fn) noexcept try {
+    return fn();
+} catch (...) {
+    return winrt::to_hresult();
+}
 
-	HRESULT __stdcall get_IsWcTagged(/*[out, retval]*/VARIANT_BOOL* tagged) override;
 
-	HRESULT __stdcall get_IsGitItem(/*[out, retval]*/VARIANT_BOOL* versioned) override;
+// One out-parameter convention for all the properties.
+HRESULT Put(VARIANT_BOOL* out, const bool value) noexcept {
+    if (!out)
+        return E_POINTER;
+    *out = value ? VARIANT_TRUE : VARIANT_FALSE;
+    return S_OK;
+}
 
-	HRESULT __stdcall get_IsUnborn(/*[out, retval]*/VARIANT_BOOL* unborn) override;
 
-	HRESULT __stdcall get_HasSubmodule(/*[out, retval]*/VARIANT_BOOL* has_submodule) override;
+HRESULT Put(VARIANT* out, const LONG value) noexcept {
+    if (!out)
+        return E_POINTER;
+    out->vt = VT_I4;
+    out->lVal = value;
+    return S_OK;
+}
 
-	HRESULT __stdcall get_HasSubmoduleModifications(/*[out, retval]*/VARIANT_BOOL* modifications) override;
 
-	HRESULT __stdcall get_HasSubmoduleUnversioned(/*[out, retval]*/VARIANT_BOOL* unversioned) override;
+HRESULT Put(VARIANT* out, const std::string& utf8) noexcept {
+    if (!out)
+        return E_POINTER;
+    return Guarded([&] {
+        const auto wide = tgit::str::UTF8ToWString(utf8);
+        out->vt = VT_BSTR;
+        out->bstrVal = ::SysAllocStringLen(wide.data(), static_cast<UINT>(wide.size()));
+        return out->bstrVal ? S_OK : E_OUTOFMEMORY;
+    });
+}
 
-	HRESULT __stdcall get_IsSubmoduleUp2Date(/*[out, retval]*/VARIANT_BOOL* up2date) override;
 
-	HRESULT __stdcall get_CommitCount(/*[out, retval]*/VARIANT* rev) override;
+
+// non_agile: the object lives in the server's one STA.
+struct GitWCRevObject : winrt::implements<GitWCRevObject, IGitWCRev, winrt::non_agile, winrt::no_weak_ref> {
+#pragma region IGitWCRev
+    STDMETHODIMP GetWCInfo(BSTR path, VARIANT_BOOL ignoreSubmodules) override {
+        if (!path)
+            return E_INVALIDARG;
+        return Guarded([&] {
+            m_stat = {.bNoSubmodules = ignoreSubmodules != VARIANT_FALSE};
+            return *path && GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES && GetStatusUnCleanPath(path, m_stat) == 0 ? S_OK : S_FALSE;
+        });
+    }
+
+
+    STDMETHODIMP get_Date(VARIANT* out) override {
+        return Guarded([&] {
+            const auto date = FormatLocalTime(m_stat.HeadTime);
+            const auto hr = Put(out, date.value_or(""));
+            return hr == S_OK && !date ? S_FALSE : hr;
+        });
+    }
+
+
+    STDMETHODIMP get_Revision(VARIANT* out) override { return Put(out, m_stat.HeadHashReadable); }
+    STDMETHODIMP get_Branch(VARIANT* out) override { return Put(out, m_stat.CurrentBranch); }
+    STDMETHODIMP get_Author(VARIANT* out) override { return Put(out, m_stat.HeadAuthor); }
+    STDMETHODIMP get_CommitCount(VARIANT* out) override { return Put(out, static_cast<LONG>(m_stat.NumCommits)); }
+    STDMETHODIMP get_HasModifications(VARIANT_BOOL* out) override { return Put(out, m_stat.HasMods); }
+    STDMETHODIMP get_HasUnversioned(VARIANT_BOOL* out) override { return Put(out, m_stat.HasUnversioned); }
+    STDMETHODIMP get_IsWcTagged(VARIANT_BOOL* out) override { return Put(out, m_stat.bIsTagged); }
+    STDMETHODIMP get_IsGitItem(VARIANT_BOOL* out) override { return Put(out, m_stat.bIsGitItem); }
+    STDMETHODIMP get_IsUnborn(VARIANT_BOOL* out) override { return Put(out, m_stat.bIsUnborn); }
+    STDMETHODIMP get_HasSubmodule(VARIANT_BOOL* out) override { return Put(out, m_stat.bHasSubmodule); }
+    STDMETHODIMP get_HasSubmoduleModifications(VARIANT_BOOL* out) override { return Put(out, m_stat.bHasSubmoduleMods); }
+    STDMETHODIMP get_HasSubmoduleUnversioned(VARIANT_BOOL* out) override { return Put(out, m_stat.bHasSubmoduleUnversioned); }
+    STDMETHODIMP get_IsSubmoduleUp2Date(VARIANT_BOOL* out) override { return Put(out, m_stat.bHasSubmoduleNewCommits); }
+#pragma endregion
+
+#pragma region IDispatch, by way of the type library
+    STDMETHODIMP GetTypeInfoCount(UINT* count) override {
+        if (!count)
+            return E_POINTER;
+        *count = 1;
+        return S_OK;
+    }
+
+
+    STDMETHODIMP GetTypeInfo(const UINT index, LCID, ITypeInfo** info) override {
+        if (!info)
+            return E_POINTER;
+        *info = nullptr;
+        if (index != 0)
+            return DISP_E_BADINDEX;
+        m_typeInfo.copy_to(info);
+        return S_OK;
+    }
+
+
+    STDMETHODIMP GetIDsOfNames(REFIID, LPOLESTR* names, const UINT count, LCID, DISPID* ids) override {
+        return ::DispGetIDsOfNames(m_typeInfo.get(), names, count, ids);
+    }
+
+
+    STDMETHODIMP Invoke(const DISPID member, REFIID, LCID, const WORD flags, DISPPARAMS* params, VARIANT* result, EXCEPINFO* exception, UINT* argument) override {
+        return ::DispInvoke(static_cast<IGitWCRev*>(this), m_typeInfo.get(), member, flags, params, result, exception, argument);
+    }
+#pragma endregion
 
 private:
-	BOOL CopyDateToString(WCHAR* destbuf, int buflen, __time64_t time);
+    static winrt::com_ptr<ITypeInfo> LoadTypeInfo() {
+        winrt::com_ptr<ITypeInfo> info;
+        winrt::check_hresult(LoadTypeLibrary(REGKIND_NONE)->GetTypeInfoOfGuid(__uuidof(IGitWCRev), info.put()));
+        return info;
+    }
 
-	HRESULT LoadTypeInfo(ITypeInfo ** pptinfo, const CLSID& libid, const CLSID& iid, LCID lcid);
-	static HRESULT BoolToVariantBool(BOOL value, VARIANT_BOOL* result);
-	static HRESULT LongToVariant(LONG value, VARIANT* result);
-	static HRESULT Utf8StringToVariant(const char* string, VARIANT* result );
-	HRESULT __stdcall GetWCInfoInternal(/*[in]*/ BSTR wcPath, /*[in]*/VARIANT_BOOL ignore_submodules);
 
-	// Reference count
-	long		m_cRef ;
-	LPTYPEINFO	m_ptinfo; // pointer to type-library
-
-	TGitWCRev::GitWCRev_t GitStat;
-};
-
-/**
- * \ingroup GitWCRevCOM
- * Implements the IClassFactory interface of the GitWCRevCOM COM object.
- * Used as global object only - no true reference counting in this class.
- */
-class CFactory : public IClassFactory
-{
-public:
-	// IUnknown
-	HRESULT	__stdcall QueryInterface(const IID& iid, void** ppv) override;
-	ULONG	__stdcall AddRef() override;
-	ULONG	__stdcall Release() override;
-
-	// Interface IClassFactory
-	HRESULT __stdcall CreateInstance(IUnknown* pUnknownOuter, const IID& iid, void** ppv) override;
-	HRESULT __stdcall LockServer(BOOL bLock) override;
-
-	CFactory() {}
-	~CFactory() {}
+    struct ServerRef {
+        ServerRef() { AddServerRef(); }
+        ~ServerRef() { ReleaseServerRef(); }
+        ServerRef(const ServerRef&) = delete;
+        ServerRef& operator=(const ServerRef&) = delete;
+    } m_serverRef;
+    winrt::com_ptr<ITypeInfo> m_typeInfo = LoadTypeInfo();
+    GitWCRev_t m_stat;
 };
 
 
-// Count of locks to the server - one for each non-factory live object
-// plus one for each call of IClassFactory::LockServer(true) not yet
-// followed by IClassFactory::LockServer(false)
-static long g_cServerLocks = 0;
 
-static void LockServer(bool doLock)
-{
-	if (doLock)
-	{
-		InterlockedIncrement(&g_cServerLocks);
-		return;
-	}
-	long newLockCount = InterlockedDecrement(&g_cServerLocks);
-	if (newLockCount == 0)
-		::PostMessage(nullptr, WM_QUIT, 0, 0);
+struct ClassFactory : winrt::implements<ClassFactory, IClassFactory, winrt::non_agile, winrt::no_weak_ref> {
+    STDMETHODIMP CreateInstance(IUnknown* outer, REFIID iid, void** out) override {
+        if (!out)
+            return E_POINTER;
+        *out = nullptr;
+        if (outer)
+            return CLASS_E_NOAGGREGATION;
+        return Guarded([&] { return winrt::make_self<GitWCRevObject>()->QueryInterface(iid, out); });
+    }
+
+
+    STDMETHODIMP LockServer(const BOOL lock) override {
+        lock ? AddServerRef() : ReleaseServerRef();
+        return S_OK;
+    }
+};
+
+
+HRESULT RunServer() {
+    winrt::init_apartment(winrt::apartment_type::single_threaded);
+    const auto apartment = wil::scope_exit([] { winrt::uninit_apartment(); });
+    const tgit::libgit2::libgit2_token libgit2;
+
+    DWORD cookie = 0;
+    winrt::check_hresult(::CoRegisterClassObject(__uuidof(GitWCRev), winrt::make<ClassFactory>().get(), CLSCTX_SERVER, REGCLS_MULTIPLEUSE, &cookie));
+    const auto registration = wil::scope_exit([&] { ::CoRevokeClassObject(cookie); });
+
+    MSG msg;
+    while (::GetMessage(&msg, nullptr, 0, 0) > 0) {
+        ::TranslateMessage(&msg);
+        ::DispatchMessage(&msg);
+    }
+    return S_OK;
 }
 
-//
-// Constructor
-//
-GitWCRevCOM::GitWCRevCOM()
-	: m_cRef(1)
-	, GitStat()
-	, m_ptinfo(nullptr)
-{
-	LockServer(true);
-	LoadTypeInfo(&m_ptinfo, LIBID_LibGitWCRev, IID_IGitWCRev, 0);
+
+#pragma region Registration, for development: the installer does its own (TortoiseGitSetup/StructureFragment.wxi)
+std::wstring ClsidKey() { return std::wstring{L"CLSID\\"} + winrt::to_hstring(__uuidof(GitWCRev)).c_str(); }
+
+
+HRESULT RegisterServer() {
+    const std::wstring clsid{winrt::to_hstring(__uuidof(GitWCRev))};
+    const std::wstring libid{winrt::to_hstring(LIBID_LibGitWCRev)};
+    const std::array<std::pair<std::wstring, std::wstring>, 10> entries{{
+        {ClsidKey(), FriendlyName},
+        {ClsidKey() + L"\\LocalServer32", wil::GetModulePath().wstring() + L" /automation"},
+        {ClsidKey() + L"\\ProgID", VersionedProgId},
+        {ClsidKey() + L"\\VersionIndependentProgID", ProgId},
+        {ClsidKey() + L"\\TypeLib", libid},
+        {ProgId, FriendlyName},
+        {std::wstring{ProgId} + L"\\CLSID", clsid},
+        {std::wstring{ProgId} + L"\\CurVer", VersionedProgId},
+        {VersionedProgId, FriendlyName},
+        {std::wstring{VersionedProgId} + L"\\CLSID", clsid},
+    }};
+    for (const auto& [key, value] : entries)
+        winrt::check_hresult(wil::reg::set_value_string_nothrow(HKEY_CLASSES_ROOT, key.c_str(), nullptr, value.c_str()));
+
+    LoadTypeLibrary(REGKIND_REGISTER); // and with it, the interface
+    return S_OK;
 }
 
-//
-// Destructor
-//
-GitWCRevCOM::~GitWCRevCOM()
-{
-	LockServer(false);
-	if (m_ptinfo)
-		m_ptinfo->Release();
+
+HRESULT UnregisterServer() {
+    for (const std::wstring& key : {ClsidKey(), std::wstring{ProgId}, std::wstring{VersionedProgId}}) {
+        if (const auto err = ::RegDeleteTreeW(HKEY_CLASSES_ROOT, key.c_str()); err != ERROR_SUCCESS && err != ERROR_FILE_NOT_FOUND)
+            return HRESULT_FROM_WIN32(err);
+    }
+    return ::UnRegisterTypeLib(LIBID_LibGitWCRev, 1, 0, LOCALE_NEUTRAL, SYS_WIN64);
+}
+#pragma endregion
+
 }
 
-//
-// IUnknown implementation
-//
-HRESULT __stdcall GitWCRevCOM::QueryInterface(const IID& iid, void** ppv)
-{
-	if (!ppv)
-		return E_POINTER;
 
-	if (IsEqualIID(iid, IID_IUnknown) || IsEqualIID(iid, IID_IGitWCRev) || IsEqualIID(iid, IID_IDispatch))
-		*ppv = static_cast<IGitWCRev*>(this) ;
-	else
-	{
-		*ppv = nullptr;
-		return E_NOINTERFACE ;
-	}
-	AddRef();
-	return S_OK ;
-}
-
-ULONG __stdcall GitWCRevCOM::AddRef()
-{
-	return InterlockedIncrement(&m_cRef) ;
-}
-
-ULONG __stdcall GitWCRevCOM::Release()
-{
-	const LONG refCount = InterlockedDecrement(&m_cRef);
-	if (refCount == 0)
-		delete this;
-	return refCount;
-}
-
-HRESULT GitWCRevCOM::GetWCInfoInternal(/*[in]*/ BSTR wcPath, /*[in]*/VARIANT_BOOL ignore_submodules)
-{
-	GitStat.bNoSubmodules = ignore_submodules;
-
-	// clear all possible previous data
-	GitStat.bHasSubmodule = FALSE;
-	GitStat.bHasSubmoduleMods = FALSE;
-	GitStat.bHasSubmoduleNewCommits = FALSE;
-	GitStat.bHasSubmoduleUnversioned = FALSE;
-	GitStat.HeadHashReadable[0] = '\0';
-	GitStat.HasMods = FALSE;
-	GitStat.HasUnversioned = FALSE;
-	GitStat.bIsGitItem = FALSE;
-	GitStat.bIsTagged = FALSE;
-	GitStat.bIsUnborn = FALSE;
-	GitStat.HeadTime = 0;
-	GitStat.HeadAuthor.clear();
-	GitStat.HeadEmail.clear();
-	GitStat.ignorepatterns.clear();
-
-	if (!wcPath || wcPath[0] == L'\0')
-		return S_FALSE;
-	if (!PathFileExists(wcPath))
-		return S_FALSE;
-
-	if (GetStatusUnCleanPath(wcPath, GitStat) == 0)
-		return S_OK;
-
-	return S_FALSE;
-}
-
-//
-// IGitWCRev implementation
-//
-HRESULT __stdcall GitWCRevCOM::GetWCInfo(/*[in]*/ BSTR wcPath, /*[in]*/VARIANT_BOOL include_submodules)
-{
-	if (!wcPath)
-		return E_INVALIDARG;
-
-	return GetWCInfoInternal(wcPath, include_submodules);
-}
-
-HRESULT __stdcall GitWCRevCOM::get_Revision(/*[out, retval]*/VARIANT* rev)
-{
-	return Utf8StringToVariant(GitStat.HeadHashReadable, rev);
-}
-
-HRESULT __stdcall GitWCRevCOM::get_Branch(/*[out, retval]*/VARIANT* branch)
-{
-	return Utf8StringToVariant(GitStat.CurrentBranch.c_str(), branch);
-}
-
-HRESULT __stdcall GitWCRevCOM::get_Date(/*[out, retval]*/VARIANT* date)
-{
-	if (!date)
-		return E_POINTER;
-
-	date->vt = VT_BSTR;
-
-	WCHAR destbuf[32] = { 0 };
-	HRESULT result = CopyDateToString(destbuf, _countof(destbuf), GitStat.HeadTime) ? S_OK : S_FALSE;
-	if (S_FALSE == result)
-		swprintf_s(destbuf, L"");
-
-	date->bstrVal = SysAllocStringLen(destbuf, static_cast<UINT>(wcslen(destbuf)));
-	return result;
-}
-
-HRESULT __stdcall GitWCRevCOM::get_Author(/*[out, retval]*/VARIANT* author)
-{
-	return Utf8StringToVariant(GitStat.HeadAuthor.c_str(), author);
-}
-
-HRESULT GitWCRevCOM::Utf8StringToVariant(const char* string, VARIANT* result )
-{
-	if (!result)
-		return E_POINTER;
-
-	result->vt = VT_BSTR;
-	const size_t len = strlen(string);
-	if (!len)
-	{
-		result->bstrVal = SysAllocString(L"");
-		return S_OK;
-	}
-	else if (len >= INT_MAX)
-		return E_OUTOFMEMORY;
-
-	// dry decode is around 8 times faster then real one, alternatively we can set buffer to max length
-	int bufferLength = MultiByteToWideChar(CP_UTF8, 0, string, static_cast<int>(len), nullptr, 0);
-	if (!bufferLength)
-		return GetLastError();
-	auto buf = std::make_unique<WCHAR[]>(bufferLength);
-	int convertedChars = MultiByteToWideChar(CP_UTF8, 0, string, static_cast<int>(len), buf.get(), bufferLength);
-	if (!convertedChars)
-		return GetLastError();
-	result->bstrVal = SysAllocStringLen(buf.get(), convertedChars);
-	return S_OK;
-}
-
-HRESULT __stdcall GitWCRevCOM::get_HasModifications(VARIANT_BOOL* modifications)
-{
-	return BoolToVariantBool(GitStat.HasMods, modifications);
-}
-
-HRESULT __stdcall GitWCRevCOM::get_HasUnversioned(VARIANT_BOOL* modifications)
-{
-	return BoolToVariantBool(GitStat.HasUnversioned, modifications);
-}
-
-HRESULT __stdcall GitWCRevCOM::get_IsWcTagged(VARIANT_BOOL* modifications)
-{
-	return BoolToVariantBool(GitStat.bIsTagged, modifications);
-}
-
-HRESULT __stdcall GitWCRevCOM::get_IsGitItem(/*[out, retval]*/VARIANT_BOOL* item)
-{
-	return BoolToVariantBool(GitStat.bIsGitItem, item);
-}
-
-HRESULT __stdcall GitWCRevCOM::get_IsUnborn(/*[out, retval]*/VARIANT_BOOL* unborn)
-{
-	return BoolToVariantBool(GitStat.bIsUnborn, unborn);
-}
-
-HRESULT __stdcall GitWCRevCOM::get_HasSubmodule(/*[out, retval]*/VARIANT_BOOL* has_submodule)
-{
-	return BoolToVariantBool(GitStat.bHasSubmodule, has_submodule);
-}
-
-HRESULT __stdcall GitWCRevCOM::get_HasSubmoduleModifications(/*[out, retval]*/VARIANT_BOOL* modifications)
-{
-	return BoolToVariantBool(GitStat.bHasSubmoduleMods, modifications);
-}
-
-HRESULT __stdcall GitWCRevCOM::get_HasSubmoduleUnversioned(/*[out, retval]*/VARIANT_BOOL* unversioned)
-{
-	return BoolToVariantBool(GitStat.bHasSubmoduleUnversioned, unversioned);
-}
-
-HRESULT __stdcall GitWCRevCOM::get_IsSubmoduleUp2Date(/*[out, retval]*/VARIANT_BOOL* up2date)
-{
-	return BoolToVariantBool(GitStat.bHasSubmoduleNewCommits, up2date);
-}
-
-HRESULT __stdcall GitWCRevCOM::get_CommitCount(/*[out, retval]*/VARIANT* rev)
-{
-	return LongToVariant(static_cast<LONG>(GitStat.NumCommits), rev);
-}
-
-HRESULT GitWCRevCOM::BoolToVariantBool(BOOL value, VARIANT_BOOL* result)
-{
-	if (!result)
-		return E_POINTER;
-	*result = (value == 0) ? VARIANT_FALSE : VARIANT_TRUE;
-	return S_OK;
-}
-
-HRESULT GitWCRevCOM::LongToVariant(LONG value, VARIANT* result)
-{
-	if (!result)
-		return E_POINTER;
-
-	result->vt = VT_I4;
-	result->lVal = value;
-	return S_OK;
-}
-
-//
-// Get a readable string from a __time64_t date
-//
-BOOL GitWCRevCOM::CopyDateToString(WCHAR* destbuf, int buflen, __time64_t ttime)
-{
-	const int min_buflen = 32;
-	if (!destbuf || (min_buflen > buflen))
-		return FALSE;
-
-	struct tm newtime;
-	if (_localtime64_s(&newtime, &ttime))
-		return FALSE;
-	// Format the date/time in international format as yyyy/mm/dd hh:mm:ss
-	swprintf_s(destbuf, min_buflen, L"%04d/%02d/%02d %02d:%02d:%02d", newtime.tm_year + 1900, newtime.tm_mon + 1, newtime.tm_mday, newtime.tm_hour, newtime.tm_min, newtime.tm_sec);
-	return TRUE;
-}
-
-HRESULT GitWCRevCOM::LoadTypeInfo(ITypeInfo** pptinfo, const CLSID& libid, const CLSID& iid, LCID lcid)
-{
-	if (!pptinfo)
-		return E_POINTER;
-	*pptinfo = nullptr;
-
-	// Load type library.
-	CComPtr<ITypeLib> ptlib;
-	HRESULT hr = LoadRegTypeLib(libid, 1, 0, lcid, &ptlib);
-	if (FAILED(hr))
-		return hr;
-
-	// Get type information for interface of the object.
-	LPTYPEINFO ptinfo = nullptr;
-	hr = ptlib->GetTypeInfoOfGuid(iid, &ptinfo);
-	if (FAILED(hr))
-		return hr;
-
-	*pptinfo = ptinfo;
-	return S_OK;
-}
-
-HRESULT __stdcall GitWCRevCOM::GetTypeInfoCount(UINT* pctinfo)
-{
-	if (!pctinfo)
-		return E_POINTER;
-
-	*pctinfo = 1;
-	return S_OK;
-}
-
-HRESULT __stdcall GitWCRevCOM::GetTypeInfo(UINT itinfo, LCID /*lcid*/, ITypeInfo** pptinfo)
-{
-	if (!pptinfo)
-		return E_POINTER;
-
-	*pptinfo = nullptr;
-
-	if (itinfo)
-		return ResultFromScode(DISP_E_BADINDEX);
-
-	if (!m_ptinfo)
-		return E_UNEXPECTED;
-
-	m_ptinfo->AddRef(); // AddRef and return pointer to cached
-	// typeinfo for this object.
-	*pptinfo = m_ptinfo;
-
-	return S_OK;
-}
-
-HRESULT __stdcall GitWCRevCOM::GetIDsOfNames(REFIID /*riid*/, LPOLESTR* rgszNames, UINT cNames, LCID /*lcid*/, DISPID* rgdispid)
-{
-	return DispGetIDsOfNames(m_ptinfo, rgszNames, cNames, rgdispid);
-}
-
-HRESULT __stdcall GitWCRevCOM::Invoke(DISPID dispidMember, REFIID /*riid*/, LCID /*lcid*/, WORD wFlags, DISPPARAMS* pdispparams, VARIANT* pvarResult, EXCEPINFO* pexcepinfo, UINT* puArgErr)
-{
-	return DispInvoke(this, m_ptinfo, dispidMember, wFlags, pdispparams, pvarResult, pexcepinfo, puArgErr);
-}
-
-//
-// Class factory IUnknown implementation
-//
-HRESULT __stdcall CFactory::QueryInterface(const IID& iid, void** ppv)
-{
-	if (!ppv)
-		return E_POINTER;
-
-	if (IsEqualIID(iid, IID_IUnknown) || IsEqualIID(iid, IID_IClassFactory))
-		*ppv = static_cast<IClassFactory*>(this) ;
-	else
-	{
-		*ppv = nullptr;
-		return E_NOINTERFACE ;
-	}
-	AddRef();
-	return S_OK ;
-}
-
-ULONG __stdcall CFactory::AddRef()
-{
-	// No true reference counting in global object
-	return 1;
-}
-
-ULONG __stdcall CFactory::Release()
-{
-	// No true reference counting in global object
-	return 1;
-}
-
-//
-// IClassFactory implementation
-//
-HRESULT __stdcall CFactory::CreateInstance(IUnknown* pUnknownOuter, const IID& iid, void** ppv)
-{
-	if (!ppv)
-		return E_POINTER;
-
-	// Cannot aggregate.
-	if (pUnknownOuter)
-		return CLASS_E_NOAGGREGATION ;
-
-	// Create component.
-	ATL::CComPtr<GitWCRevCOM> pA;
-	pA.Attach(new (std::nothrow) GitWCRevCOM()); // refcount set to 1 in constructor
-	if (!pA)
-		return E_OUTOFMEMORY ;
-
-	return pA->QueryInterface(iid, ppv);
-}
-
-// LockServer
-HRESULT __stdcall CFactory::LockServer(BOOL bLock)
-{
-	::LockServer(bLock != 0);
-	return S_OK ;
-}
-
-// Refcount set to 1 in constructor.
-CFactory gClassFactory;
-
-static void RunOutprocServer()
-{
-	// register ourself as a class object against the internal COM table
-	DWORD nToken = 0;
-	HRESULT hr = ::CoRegisterClassObject(CLSID_GitWCRev, &gClassFactory, CLSCTX_SERVER, REGCLS_MULTIPLEUSE, &nToken);
-
-	// If the class factory is not registered no object will ever be instantiated,
-	// hence no object will ever be released, hence WM_QUIT never appears in the
-	// message queue and the message loop below will run forever.
-	if (FAILED(hr))
-		return;
-
-	//
-	// (loop ends if WM_QUIT message is received)
-	//
-	MSG msg;
-	while (GetMessage(&msg, 0, 0, 0) > 0)
-	{
-		TranslateMessage(&msg);
-		DispatchMessage(&msg);
-	}
-
-	// unregister from the known table of class objects
-	::CoRevokeClassObject(nToken);
-}
-
-//
-// Server registration
-//
-STDAPI DllRegisterServer()
-{
-	const HMODULE hModule = ::GetModuleHandle(nullptr);
-
-	HRESULT hr = RegisterServer(hModule,
-		CLSID_GitWCRev,
-		L"GitWCRev Server Object",
-		L"GitWCRev.object",
-		L"GitWCRev.object.1",
-		LIBID_LibGitWCRev) ;
-	if (SUCCEEDED(hr))
-		RegisterTypeLib(hModule, nullptr);
-	return hr;
-}
-
-//
-// Server unregistration
-//
-STDAPI DllUnregisterServer()
-{
-	const HMODULE hModule = ::GetModuleHandle(nullptr);
-
-	HRESULT hr = UnregisterServer(CLSID_GitWCRev,
-		L"GitWCRev.object",
-		L"GitWCRev.object.1",
-		LIBID_LibGitWCRev) ;
-	if (SUCCEEDED(hr))
-		UnRegisterTypeLib(hModule, nullptr);
-	return hr;
-}
-
-static void AutomationMain()
-{
-	// initialize the COM library
-	HRESULT hr = ::CoInitialize(nullptr);
-	if (FAILED(hr))
-		return;
-
-	git_libgit2_init();
-
-	RunOutprocServer();
-
-	git_libgit2_shutdown();
-
-	::CoUninitialize();
-}
-
-static void ImplWinMain()
-{
-	int argc = 0;
-	LPWSTR* argv = CommandLineToArgvW(GetCommandLine(), &argc);
-	if (!argv)
-		return;
-
-	if ((argc >= 2) && (argc <= 5))
-	{
-		if (wcscmp(argv[1], L"/automation") == 0)
-			AutomationMain();
-		else if (wcscmp(argv[1], L"unregserver") == 0)
-			DllUnregisterServer();
-		else if (wcscmp(argv[1], L"regserver") == 0)
-			DllRegisterServer();
-	}
-	LocalFree(argv);
-}
-
-int APIENTRY _tWinMain(HINSTANCE /*hInstance*/,
-					   HINSTANCE /*hPrevInstance*/,
-					   LPWSTR    /*lpCmdLine*/,
-					   int       /*nCmdShow*/)
-{
-	ImplWinMain();
-	return 0;
+int APIENTRY wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
+    const std::wstring_view command = __argc >= 2 ? __wargv[1] : L"";
+    return Guarded([&]() -> HRESULT {
+        if (command == L"/automation")
+            return RunServer();
+        if (command == L"regserver")
+            return RegisterServer();
+        if (command == L"unregserver")
+            return UnregisterServer();
+        return S_OK;
+    });
 }

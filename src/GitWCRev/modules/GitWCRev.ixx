@@ -1,670 +1,256 @@
-﻿// NOLINTBEGIN(*-avoid-c-arrays,*-pro-bounds-array-to-pointer-decay)
 module;
-#include <cstdio>
+#include <crtdbg.h>
+#include <cerrno>
+#include <cstdlib>
 #include <ctime>
-#include <Windows.h>
+#include <cwchar>
 export module GitWCRev;
 
-
-import tgit;
-using namespace std;
-
-
-// Define the help text as a multi-line macro
-// Every line except the last must be terminated with a backslash
-constexpr auto HelpText1 = R"(Usage: GitWCRev Path [SrcVersionFile DstVersionFile] [-mMuUdqsFe]
-Params:
-Path               :   path to a Git working tree OR
-                       a directory/file inside a working tree.
-SrcVersionFile     :   path to a template file containing keywords.
-DstVersionFile     :   path to save the resulting parsed file.
--m                 :   if given, then GitWCRev will error if the passed
-                       path contains local modifications.
--M                 :   same as above, but recursively
--u                 :   if given, then GitWCRev will error if the passed
-                       path contains unversioned items.
--U                 :   same as above, but recursively
--d                 :   if given, then GitWCRev will only do its job if
-                       DstVersionFile does not exist.
--q                 :   if given, then GitWCRev will perform keyword
-                       substitution but will not show status on stdout.
-)"_zv;
-
-constexpr auto HelpText2 = R"(-s                 :   if given, submodules are not checked. This increases
-                       the checking speed.
-)"_zv;
-
-constexpr auto HelpText3 = "-e                 :   changes the console output encoding to Unicode\n"_zv;
-
-constexpr auto HelpText4 = R"(Switches must be given in a single argument, e.g. '-nm' not '-n -m'.
-
-GitWCRev reads the Git status of all files in the passed path
-including submodules. If SrcVersionFile is specified, it is scanned
-for special placeholders of the form "$WCxxx$".
-SrcVersionFile is then copied to DstVersionFile but the placeholders
-are replaced with information about the working tree as follows:
-
-$WCREV$         HEAD commit revision
-$WCREV=$        HEAD commit revision, truncated after the numner of chars
-                provided after the =
-$WCDATE$        Date of the HEAD revision
-$WCDATE=$       Like $WCDATE$ with an added strftime format after the =
-$WCNOW$         Current system date & time
-$WCNOW=$        Like $WCNOW$ with an added strftime format after the =
-)"_zv;
-
-constexpr auto HelpText5 = R"(The strftime format strings for $WCxxx=$ must not be longer than 1024
-characters, and must not produce output greater than 1024 characters.
-
-Placeholders of the form \"$WCxxx?TrueText:FalseText$\" are replaced with
-TrueText if the tested condition is true, and FalseText if false.
-
-$WCMODS$        True if uncommitted modifications were found
-$WCUNVER        True if unversioned and unignored files were found
-$WCISTAGGED$    True if the HEAD commit is tagged
-$WCINGIT$       True if the item is versioned
-$WCLOGCOUNT$    Number of first-parent commits for the current branch
-$WCLOGCOUNT&$   Number of commits ANDed with the number after the &
-$WCLOGCOUNT+$   Number of commits added with the number after the &
-$WCLOGCOUNT-$   Number of commits subtracted with the number after the &
-$WCBRANCH$      Current branch name, SHA1 if head is detached
-)"_zv;
-
-// End of multi-line help text.
-
-constexpr auto VERDEF = "$WCREV$"_zv;
-constexpr auto VERDEFSHORT = "$WCREV="_zv;
-constexpr auto DATEDEF = "$WCDATE$"_zv;
-constexpr auto DATEDEFUTC = "$WCDATEUTC$"_zv;
-constexpr auto DATEWFMTDEF = "$WCDATE="_zv;
-constexpr auto DATEWFMTDEFUTC = "$WCDATEUTC="_zv;
-constexpr auto MODDEF = "$WCMODS?"_zv;
-constexpr auto ISTAGGED = "$WCISTAGGED?"_zv;
-constexpr auto NOWDEF = "$WCNOW$"_zv;
-constexpr auto NOWDEFUTC = "$WCNOWUTC$"_zv;
-constexpr auto NOWWFMTDEF = "$WCNOW="_zv;
-constexpr auto NOWWFMTDEFUTC = "$WCNOWUTC="_zv;
-constexpr auto ISINGIT = "$WCINGIT?"_zv;
-constexpr auto UNVERDEF = "$WCUNVER?"_zv;
-constexpr auto MODSFILEDEF = "$WCFILEMODS?"_zv;
-constexpr auto SUBDEF = "$WCSUBMODULE?"_zv;
-constexpr auto SUBUP2DATEDEF = "$WCSUBMODULEUP2DATE?"_zv;
-constexpr auto MODINSUBDEF = "$WCMODSINSUBMODULE?"_zv;
-constexpr auto UNVERINSUBDEF = "$WCUNVERINSUBMODULE?"_zv;
-constexpr auto UNVERFULLDEF = "$WCUNVERFULL?"_zv;
-constexpr auto MODFULLDEF = "$WCMODSFULL?"_zv;
-constexpr auto VALDEF = "$WCLOGCOUNT$"_zv;
-constexpr auto VALDEFAND = "$WCLOGCOUNT&"_zv;
-constexpr auto VALDEFOFFSET1 = "$WCLOGCOUNT-"_zv;
-constexpr auto VALDEFOFFSET2 = "$WCLOGCOUNT+"_zv;
-constexpr auto BRANCHDEF = "$WCBRANCH$"_zv;
-
-// Value for apr_time_t to signify "now"
-constexpr auto USE_TIME_NOW = -2; // 0 and -1 might already be significant.
-
+import std;
+import gsl;
+import str_utils;
 
 
 export namespace TGitWCRev {
-/**
- * \ingroup GitWCRev
- * This structure is used as the status baton for WC crawling
- * and contains all the information we are collecting.
- */
+
+// The exit codes. Documented in doc/source/en/TortoiseGit/tgit_gitwcrev.xml
+enum Err : int {
+    ERR_SYNTAX = 1, // Syntax error
+    ERR_FNF = 2, // File/folder not found
+    ERR_OPEN = 3, // File open error
+    ERR_ALLOC = 4, // Memory allocation error
+    ERR_READ = 5, // File read/write/size error
+    ERR_GIT_ERR = 6, // Git error
+    ERR_GIT_MODS = 7, // Local mods found (-mM)
+    ERR_OUT_EXISTS = 9, // Output file already exists (-d)
+    ERR_NOWC = 10, // the path is not a working copy or part of one
+    ERR_GIT_UNVER = 11, // Unversioned items found (-uU)
+};
+
+
+
+/// Everything GitWCRev knows about a working tree.
 struct GitWCRev_t {
-    char HeadHashReadable[tgit::invarients::HASH_MAX_HEXSIZE + 1]{};
+    std::string HeadHashReadable{};
     std::string HeadAuthor{};
     std::string HeadEmail{};
     std::int64_t HeadTime{};
     bool HasMods{}; // True if local modifications found
     bool HasUnversioned{}; // True if unversioned items found
     bool bIsGitItem{}; // True if the item is under Git version control
-    bool bNoSubmodules{}; // If TRUE if submodules should be omitted
+    bool bNoSubmodules{}; // True if submodules should be omitted
     bool bHasSubmodule{}; // True if working tree has submodules
     bool bHasSubmoduleNewCommits{}; // True if HEAD of submodule does not match committed rev. in parent repo
     bool bHasSubmoduleMods{}; // True if local modifications in an submodule found
     bool bHasSubmoduleUnversioned{}; // True if unversioned items in submodule found
     bool bIsTagged{}; // True if HEAD is tagged
     bool bIsUnborn{}; // True if branch in unborn
-    size_t NumCommits{}; // Number of commits for the current branch
+    size_t NumCommits{}; // Number of first-parent commits for the current branch
     std::string CurrentBranch{}; // Name of the current branch, SHA-1 if detached head
-    std::set<std::string> ignorepatterns{}; // a list of file patterns to ignore
+};
+
+}
+
+
+namespace TGitWCRev::keywords {
+
+// What a keyword stands for. Which operators apply to it is the visitor's business (Render).
+struct Text { std::string utf8; };
+struct Count { std::int64_t value; };
+struct Date { std::time_t time; bool utc = false; };
+struct Flag { bool value; };
+
+/// `$NAME` plus the operator character. '$' closes the keyword on the spot; any
+/// other operator takes an argument that runs up to the next '$'.
+struct Keyword {
+    std::string_view opener;
+    std::variant<Text, Count, Date, Flag> value;
+
+
+    [[nodiscard]] char op() const { return opener.back(); }
+};
+
+// Documented limit for an argument, and for what strftime makes of it. The texts of a Flag are exempt.
+constexpr auto MAX_ARGUMENT = 1024UZ;
+
+
+// The order is part of the contract: each row is a pass of its own, so a Flag's
+// texts may hold any keyword that stands above it, and none that stands below.
+std::vector<Keyword> Table(const GitWCRev_t& s) {
+    const Text hash{s.HeadHashReadable};
+    const Count commits{static_cast<std::int64_t>(s.NumCommits)};
+    const Date head{s.HeadTime}, headUtc{s.HeadTime, true};
+    const Date now{std::time(nullptr)}, nowUtc{now.time, true};
+
+    return {
+        {"$WCREV$", hash},
+        {"$WCREV=", hash},
+
+        {"$WCDATE$", head},
+        {"$WCDATEUTC$", headUtc},
+        {"$WCDATE=", head},
+        {"$WCDATEUTC=", headUtc},
+        {"$WCNOW$", now},
+        {"$WCNOWUTC$", nowUtc},
+        {"$WCNOW=", now},
+        {"$WCNOWUTC=", nowUtc},
+
+        {"$WCMODS?", Flag{s.HasMods || s.bHasSubmoduleNewCommits}},
+        {"$WCUNVER?", Flag{s.HasUnversioned}},
+        {"$WCISTAGGED?", Flag{s.bIsTagged}},
+        {"$WCINGIT?", Flag{s.bIsGitItem}},
+        {"$WCSUBMODULE?", Flag{s.bHasSubmodule}},
+        {"$WCSUBMODULEUP2DATE?", Flag{!s.bHasSubmoduleNewCommits}},
+        {"$WCMODSINSUBMODULE?", Flag{s.bHasSubmoduleMods}},
+        {"$WCUNVERINSUBMODULE?", Flag{s.bHasSubmoduleUnversioned}},
+        {"$WCUNVERFULL?", Flag{s.HasUnversioned || s.bHasSubmoduleUnversioned}},
+        {"$WCMODSFULL?", Flag{s.HasMods || s.bHasSubmoduleMods || s.bHasSubmoduleUnversioned}},
+        {"$WCFILEMODS?", Flag{s.HasMods}},
+
+        {"$WCLOGCOUNT$", commits},
+        {"$WCLOGCOUNT&", commits},
+        {"$WCLOGCOUNT-", commits},
+        {"$WCLOGCOUNT+", commits},
+
+        {"$WCBRANCH$", Text{s.CurrentBranch}},
+    };
+}
+
+
+// The narrow/wide twins of the C library, under one name each.
+unsigned long ToNumber(const std::string& s) { return std::strtoul(s.c_str(), nullptr, 0); }
+unsigned long ToNumber(const std::wstring& s) { return std::wcstoul(s.c_str(), nullptr, 0); }
+size_t StrFTime(const std::span<char> out, const std::string& format, const std::tm& tm) { return std::strftime(out.data(), out.size(), format.c_str(), &tm); }
+size_t StrFTime(const std::span<wchar_t> out, const std::wstring& format, const std::tm& tm) { return std::wcsftime(out.data(), out.size(), format.c_str(), &tm); }
+
+
+template <typename Char>
+std::basic_string<Char> FromUtf8(const std::string& utf8) {
+    if constexpr (std::same_as<Char, char>)
+        return utf8;
+    else
+        return tgit::str::UTF8ToWString(utf8);
+}
+
+
+std::optional<std::tm> BrokenDown(const Date& date) {
+    std::tm tm{};
+    if (date.utc ? _gmtime64_s(&tm, &date.time) : _localtime64_s(&tm, &date.time))
+        return std::nullopt;
+    return tm;
+}
+
+
+/// yyyy/mm/dd hh:mm:ss
+std::string Format(const std::tm& tm) {
+    return std::format("{:04}/{:02}/{:02} {:02}:{:02}:{:02}", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
+}
+
+
+template <typename Char>
+std::basic_string<Char> Format(const std::tm& tm, const std::basic_string<Char>& format) {
+    // A format the CRT rejects is the template author's typo: by default the
+    // CRT aborts (and asserts first, in Debug) instead of reporting EINVAL.
+    const auto oldHandler = _set_thread_local_invalid_parameter_handler([](auto...) {});
+    [[maybe_unused]] const auto oldMode = _CrtSetReportMode(_CRT_ASSERT, 0);
+    const auto restore = gsl::finally([&] {
+        _CrtSetReportMode(_CRT_ASSERT, oldMode);
+        _set_thread_local_invalid_parameter_handler(oldHandler);
+    });
+
+    errno = 0; // a format that legitimately yields nothing leaves it alone
+    std::array<Char, MAX_ARGUMENT> out{};
+    const auto length = StrFTime(out, format, tm);
+    if (length == 0 && errno == EINVAL)
+        return FromUtf8<Char>("Invalid Time Format Specified");
+    return {out.data(), length};
+}
+
+
+/// A keyword's replacement; nullopt when the placeholder is malformed.
+template <typename Char>
+struct Render {
+    using String = std::basic_string<Char>;
+    char op;
+    String arg;
+
+
+    std::optional<String> operator()(const Text& text) const {
+        return FromUtf8<Char>(op == '=' ? text.utf8.substr(0, ToNumber(arg)) : text.utf8);
+    }
+
+
+    std::optional<String> operator()(const Count& count) const {
+        const std::int64_t n = ToNumber(arg);
+        const auto value = op == '&' ? count.value & n : op == '+' ? count.value + n : op == '-' ? count.value - n : count.value;
+        return FromUtf8<Char>(std::to_string(value));
+    }
+
+
+    std::optional<String> operator()(const Date& date) const {
+        const auto tm = BrokenDown(date);
+        if (!tm)
+            return std::nullopt;
+        return op == '=' ? Format(*tm, arg) : FromUtf8<Char>(Format(*tm));
+    }
+
+
+    std::optional<String> operator()(const Flag& flag) const {
+        const auto colon = arg.find(Char{':'});
+        if (colon == String::npos)
+            return std::nullopt;
+        return flag.value ? arg.substr(0, colon) : arg.substr(colon + 1);
+    }
 };
 
 
+/// Expands one keyword throughout \a text, up to its first malformed placeholder.
+template <typename Char>
+void Expand(std::basic_string<Char>& text, const Keyword& keyword) {
+    const std::basic_string<Char> opener{std::from_range, keyword.opener}; // ASCII
+    for (auto at = text.find(opener); at != text.npos; at = text.find(opener, at)) {
+        const auto arg = at + opener.size();
+        auto end = arg, next = arg;
+        if (keyword.op() != '$') {
+            end = text.find(Char{'$'}, arg);
+            if (end == text.npos || (keyword.op() != '?' && end - arg > MAX_ARGUMENT))
+                return;
+            next = end + 1;
+        }
 
-bool FindPlaceholder(const char* def, const char* pBuf, size_t& index, size_t filelength) {
-    const size_t deflen = strlen(def);
-    while (index + deflen <= filelength) {
-        if (memcmp(pBuf + index, def, deflen) == 0)
-            return true;
-        index++;
+        const auto replacement = std::visit(Render<Char>{keyword.op(), text.substr(arg, end - arg)}, keyword.value);
+        if (!replacement)
+            return;
+        text.replace(at, next - at, *replacement);
+        at += replacement->size();
     }
-    return false;
+}
+
 }
 
 
-bool FindPlaceholderW(const wchar_t* def, const wchar_t* pBuf, size_t& index, size_t filelength) {
-    const size_t deflen = wcslen(def);
-    while ((index + deflen) * sizeof(wchar_t) <= filelength) {
-        if (memcmp(pBuf + index, def, deflen * sizeof(wchar_t)) == 0)
-            return true;
-        index++;
-    }
+export namespace TGitWCRev {
 
-    return false;
+/// yyyy/mm/dd hh:mm:ss in local time, as `$WCDATE$` has it.
+std::optional<std::string> FormatLocalTime(const std::int64_t time) {
+    return keywords::BrokenDown({time}).transform([](const std::tm& tm) { return keywords::Format(tm); });
 }
 
 
-bool InsertRevision(const char* def, char* pBuf, size_t& index, size_t& filelength, size_t maxlength, const GitWCRev_t* GitStat) {
-    // Search for first occurrence of def in the buffer, starting at index.
-    if (!FindPlaceholder(def, pBuf, index, filelength)) {
-        // No more matches found.
-        return false;
-    }
-    size_t hashlen = strlen(GitStat->HeadHashReadable);
-    ptrdiff_t exp = 0;
-    if ((strcmp(def, VERDEFSHORT.c_str()) == 0)) {
-        char format[1024] = {};
-        char* pStart = pBuf + index + strlen(def);
-        const char* pEnd = pStart;
+/// Expands every keyword in the contents of a template file. Its encoding is not
+/// detected: the bytes are read as 8-bit text, then once more as UTF-16.
+void ExpandKeywords(std::string& bytes, const GitWCRev_t& stat) {
+    const auto table = keywords::Table(stat);
+    for (const auto& keyword : table)
+        keywords::Expand(bytes, keyword);
 
-        while (*pEnd != '$') {
-            ++pEnd;
-            if (pEnd - pBuf >= static_cast<__int64>(filelength))
-                return false; // No terminator - malformed so give up.
-        }
-        if ((pEnd - pStart) > 1024)
-            return false; // value specifier too big
-        exp = pEnd - pStart + 1;
-        memcpy(format, pStart, pEnd - pStart);
-        const unsigned long number = strtoul(format, nullptr, 0);
-        if (strcmp(def, VERDEFSHORT.c_str()) == 0 && number < hashlen)
-            hashlen = number;
-    }
-    // Replace the $WCxxx$ string with the actual revision number
-    char* pBuild = pBuf + index;
-    const ptrdiff_t Expansion = hashlen - exp - strlen(def);
-    if (Expansion < 0) {
-        memmove(pBuild, pBuild - Expansion, filelength - ((pBuild - Expansion) - pBuf));
-    } else if (Expansion > 0) {
-        // Check for buffer overflow
-        if (maxlength < Expansion + filelength)
-            return false;
-        memmove(pBuild + Expansion, pBuild, filelength - (pBuild - pBuf));
-    }
-    memmove(pBuild, GitStat->HeadHashReadable, hashlen);
-    filelength += Expansion;
-    return true;
+    std::wstring wide(bytes.size() / sizeof(wchar_t), L'\0');
+    const auto wideBytes = wide.size() * sizeof(wchar_t); // an odd last byte stays where it is
+    std::memcpy(wide.data(), bytes.data(), wideBytes);
+    for (const auto& keyword : table)
+        keywords::Expand(wide, keyword);
+    bytes.replace(0, wideBytes, reinterpret_cast<const char*>(wide.data()), wide.size() * sizeof(wchar_t));
 }
-
-
-bool InsertRevisionW(const wchar_t* def, wchar_t* pBuf, size_t& index, size_t& filelength, size_t maxlength, const GitWCRev_t* GitStat) {
-    // Search for first occurrence of def in the buffer, starting at index.
-    if (!FindPlaceholderW(def, pBuf, index, filelength)) {
-        // No more matches found.
-        return false;
-    }
-    size_t hashlen = strlen(GitStat->HeadHashReadable);
-    ptrdiff_t exp = 0;
-    if ((wcscmp(def, CStringW(VERDEFSHORT.c_str())) == 0)) {
-        wchar_t format[1024] = {};
-        wchar_t* pStart = pBuf + index + wcslen(def);
-        const wchar_t* pEnd = pStart;
-
-        while (*pEnd != '$') {
-            ++pEnd;
-            if (static_cast<__int64>(pEnd - pBuf) * static_cast<__int64>(sizeof(wchar_t)) >= static_cast<__int64>(filelength))
-                return false; // No terminator - malformed so give up.
-        }
-        if ((pEnd - pStart) > 1024)
-            return false; // Format specifier too big
-        exp = pEnd - pStart + 1;
-        memcpy(format, pStart, (pEnd - pStart) * sizeof(wchar_t));
-        const unsigned long number = wcstoul(format, nullptr, 0);
-        if (wcscmp(def, CStringW(VERDEFSHORT.c_str())) == 0 && number < hashlen)
-            hashlen = number;
-    }
-    // Replace the $WCxxx$ string with the actual revision number
-    wchar_t* pBuild = pBuf + index;
-    const ptrdiff_t Expansion = hashlen - exp - wcslen(def);
-    if (Expansion < 0) {
-        memmove(pBuild, pBuild - Expansion, (filelength - (pBuild - Expansion - pBuf) * sizeof(wchar_t)));
-    } else if (Expansion > 0) {
-        // Check for buffer overflow
-        if (maxlength < Expansion * sizeof(wchar_t) + filelength)
-            return false;
-        memmove(pBuild + Expansion, pBuild, (filelength - (pBuild - pBuf) * sizeof(wchar_t)));
-    }
-    const std::wstring hash = tgit::str::GitUTF8ToWString(GitStat->HeadHashReadable);
-    memmove(pBuild, hash.c_str(), hashlen * sizeof(wchar_t));
-    filelength += (Expansion * sizeof(wchar_t));
-    return true;
-}
-
-
-// NOLINTNEXTLINE(*-function-cognitive-complexity)
-bool InsertNumber(const char* def, char* pBuf, size_t& index, size_t& filelength, size_t maxlength, size_t Value) {
-    // Search for first occurrence of def in the buffer, starting at index.
-    if (!FindPlaceholder(def, pBuf, index, filelength)) {
-        // No more matches found.
-        return false;
-    }
-    ptrdiff_t exp = 0;
-    if ((strcmp(def, VALDEFAND.c_str()) == 0) || (strcmp(def, VALDEFOFFSET1.c_str()) == 0) || (strcmp(def, VALDEFOFFSET2.c_str()) == 0)) {
-        char format[1024] = {};
-        char* pStart = pBuf + index + strlen(def);
-        const char* pEnd = pStart;
-
-        while (*pEnd != '$') {
-            ++pEnd;
-            if (pEnd - pBuf >= static_cast<__int64>(filelength))
-                return false; // No terminator - malformed so give up.
-        }
-        if ((pEnd - pStart) > 1024)
-            return false; // value specifier too big
-
-        exp = pEnd - pStart + 1;
-        memcpy(format, pStart, pEnd - pStart);
-        const unsigned long number = strtoul(format, nullptr, 0);
-        if (strcmp(def, VALDEFAND.c_str()) == 0) {
-            if (Value != -1)
-                Value &= number;
-        }
-        if (strcmp(def, VALDEFOFFSET1.c_str()) == 0) {
-            if (Value != -1)
-                Value -= number;
-        }
-        if (strcmp(def, VALDEFOFFSET2.c_str()) == 0) {
-            if (Value != -1)
-                Value += number;
-        }
-    }
-    // Format the text to insert at the placeholder
-    const auto destbuf = std::to_string(Value);
-
-    // Replace the $WCxxx$ string with the actual revision number
-    char* pBuild = pBuf + index;
-    const ptrdiff_t Expansion = destbuf.length() - exp - strlen(def);
-    if (Expansion < 0) {
-        memmove(pBuild, pBuild - Expansion, filelength - ((pBuild - Expansion) - pBuf));
-    } else if (Expansion > 0) {
-        // Check for buffer overflow
-        if (maxlength < Expansion + filelength)
-            return false;
-        memmove(pBuild + Expansion, pBuild, filelength - (pBuild - pBuf));
-    }
-    memmove(pBuild, destbuf.c_str(), destbuf.length());
-    filelength += Expansion;
-    return true;
-}
-
-
-bool InsertNumberW(const wchar_t* def, wchar_t* pBuf, size_t& index, size_t& filelength, size_t maxlength, size_t Value) {
-    // Search for first occurrence of def in the buffer, starting at index.
-    if (!FindPlaceholderW(def, pBuf, index, filelength)) {
-        // No more matches found.
-        return false;
-    }
-
-    ptrdiff_t exp = 0;
-    if ((wcscmp(def, CStringW(VALDEFAND.c_str())) == 0) || (wcscmp(def, CStringW(VALDEFOFFSET1.c_str())) == 0) || (wcscmp(def, CStringW(VALDEFOFFSET2.c_str()))
-        == 0)) {
-        wchar_t format[1024] = {};
-        wchar_t* pStart = pBuf + index + wcslen(def);
-        const wchar_t* pEnd = pStart;
-
-        while (*pEnd != '$') {
-            ++pEnd;
-            if (static_cast<__int64>(pEnd - pBuf) * static_cast<__int64>(sizeof(wchar_t)) >= static_cast<__int64>(filelength))
-                return false; // No terminator - malformed so give up.
-        }
-        if ((pEnd - pStart) > 1024)
-            return false; // Format specifier too big
-
-        exp = pEnd - pStart + 1;
-        memcpy(format, pStart, (pEnd - pStart) * sizeof(wchar_t));
-        const unsigned long number = wcstoul(format, NULL, 0);
-        if (wcscmp(def, CStringW(VALDEFAND.c_str())) == 0) {
-            if (Value != -1)
-                Value &= number;
-        }
-        if (wcscmp(def, CStringW(VALDEFOFFSET1.c_str())) == 0) {
-            if (Value != -1)
-                Value -= number;
-        }
-        if (wcscmp(def, CStringW(VALDEFOFFSET2.c_str())) == 0) {
-            if (Value != -1)
-                Value += number;
-        }
-    }
-
-    // Format the text to insert at the placeholder
-    wchar_t destbuf[40];
-    swprintf_s(destbuf, L"%zd", Value);
-    // Replace the $WCxxx$ string with the actual revision number
-    wchar_t* pBuild = pBuf + index;
-    const ptrdiff_t Expansion = wcslen(destbuf) - exp - wcslen(def);
-    if (Expansion < 0)
-        memmove(pBuild, pBuild - Expansion, (filelength - ((pBuild - Expansion) - pBuf) * sizeof(wchar_t)));
-    else if (Expansion > 0) {
-        // Check for buffer overflow
-        if (maxlength < Expansion * sizeof(wchar_t) + filelength)
-            return false;
-        memmove(pBuild + Expansion, pBuild, (filelength - (pBuild - pBuf) * sizeof(wchar_t)));
-    }
-    memmove(pBuild, destbuf, wcslen(destbuf) * sizeof(wchar_t));
-    filelength += (Expansion * sizeof(wchar_t));
-    return true;
-}
-
-
-void _invalid_parameter_donothing(
-    const wchar_t* /*expression*/,
-    const wchar_t* /*function*/,
-    const wchar_t* /*file*/,
-    unsigned int /*line*/,
-    uintptr_t /*pReserved*/
-) {
-    // do nothing
-}
-
-
-bool InsertDate(const char* def, char* pBuf, size_t& index, size_t& filelength, size_t maxlength, __time64_t ttime) {
-    // Search for first occurrence of def in the buffer, starting at index.
-    if (!FindPlaceholder(def, pBuf, index, filelength)) {
-        // No more matches found.
-        return false;
-    }
-    // Format the text to insert at the placeholder
-    if (ttime == USE_TIME_NOW)
-        _time64(&ttime);
-
-    struct tm newtime;
-    if (strstr(def, "UTC")) {
-        if (_gmtime64_s(&newtime, &ttime))
-            return false;
-    } else {
-        if (_localtime64_s(&newtime, &ttime))
-            return false;
-    }
-    char destbuf[1024] = {};
-    char* pBuild = pBuf + index;
-    ptrdiff_t Expansion;
-    if ((strcmp(def, DATEWFMTDEF.c_str()) == 0) || (strcmp(def, NOWWFMTDEF.c_str()) == 0) || (strcmp(def, DATEWFMTDEFUTC.c_str()) == 0) || (strcmp(
-        def, NOWWFMTDEFUTC.c_str()) == 0)) {
-        // Format the date/time according to the supplied strftime format string
-        char format[1024] = {};
-        char* pStart = pBuf + index + strlen(def);
-        const char* pEnd = pStart;
-
-        while (*pEnd != '$') {
-            ++pEnd;
-            if (pEnd - pBuf >= static_cast<__int64>(filelength))
-                return false; // No terminator - malformed so give up.
-        }
-        if ((pEnd - pStart) > 1024)
-            return false; // Format specifier too big
-        memcpy(format, pStart, pEnd - pStart);
-
-        // to avoid wcsftime aborting if the user specified an invalid time format,
-        // we set a custom invalid parameter handler that does nothing at all:
-        // that makes wcsftime do nothing and set errno to EINVAL.
-        // we restore the invalid parameter handler right after
-        const _invalid_parameter_handler oldHandler = _set_invalid_parameter_handler(_invalid_parameter_donothing);
-
-        if (strftime(destbuf, 1024, format, &newtime) == 0) {
-            if (errno == EINVAL)
-                strcpy_s(destbuf, "Invalid Time Format Specified");
-        }
-        _set_invalid_parameter_handler(oldHandler);
-        Expansion = strlen(destbuf) - (strlen(def) + pEnd - pStart + 1);
-    } else {
-        // Format the date/time in international format as yyyy/mm/dd hh:mm:ss
-        sprintf_s(
-            destbuf,
-            "%04d/%02d/%02d %02d:%02d:%02d",
-            newtime.tm_year + 1900,
-            newtime.tm_mon + 1,
-            newtime.tm_mday,
-            newtime.tm_hour,
-            newtime.tm_min,
-            newtime.tm_sec
-        );
-        Expansion = strlen(destbuf) - strlen(def);
-    }
-    // Replace the def string with the actual commit date
-    if (Expansion < 0)
-        memmove(pBuild, pBuild - Expansion, filelength - ((pBuild - Expansion) - pBuf));
-    else if (Expansion > 0) {
-        // Check for buffer overflow
-        if (maxlength < Expansion + filelength)
-            return false;
-        memmove(pBuild + Expansion, pBuild, filelength - (pBuild - pBuf));
-    }
-    memmove(pBuild, destbuf, strlen(destbuf));
-    filelength += Expansion;
-    return true;
-}
-
-
-bool InsertDateW(const wchar_t* def, wchar_t* pBuf, size_t& index, size_t& filelength, size_t maxlength, __time64_t ttime) {
-    // Search for first occurrence of def in the buffer, starting at index.
-    if (!FindPlaceholderW(def, pBuf, index, filelength)) {
-        // No more matches found.
-        return false;
-    }
-    // Format the text to insert at the placeholder
-    if (ttime == USE_TIME_NOW)
-        _time64(&ttime);
-
-    struct tm newtime;
-    if (wcsstr(def, L"UTC")) {
-        if (_gmtime64_s(&newtime, &ttime))
-            return false;
-    } else {
-        if (_localtime64_s(&newtime, &ttime))
-            return false;
-    }
-    wchar_t destbuf[1024];
-    wchar_t* pBuild = pBuf + index;
-    ptrdiff_t Expansion;
-    if ((wcscmp(def, CStringW(DATEWFMTDEF.c_str())) == 0) || (wcscmp(def, CStringW(NOWWFMTDEF.c_str())) == 0) ||
-        (wcscmp(def, CStringW(DATEWFMTDEFUTC.c_str())) == 0) || (wcscmp(def, CStringW(NOWWFMTDEFUTC.c_str())) == 0)) {
-        // Format the date/time according to the supplied strftime format string
-        wchar_t format[1024] = {};
-        wchar_t* pStart = pBuf + index + wcslen(def);
-        const wchar_t* pEnd = pStart;
-
-        while (*pEnd != '$') {
-            ++pEnd;
-            if (static_cast<__int64>(pEnd - pBuf) * static_cast<__int64>(sizeof(wchar_t)) >= static_cast<__int64>(filelength))
-                return false; // No terminator - malformed so give up.
-        }
-        if ((pEnd - pStart) > 1024)
-            return false; // Format specifier too big
-        memcpy(format, pStart, (pEnd - pStart) * sizeof(wchar_t));
-
-        // to avoid wcsftime aborting if the user specified an invalid time format,
-        // we set a custom invalid parameter handler that does nothing at all:
-        // that makes wcsftime do nothing and set errno to EINVAL.
-        // we restore the invalid parameter handler right after
-        const _invalid_parameter_handler oldHandler = _set_invalid_parameter_handler(_invalid_parameter_donothing);
-
-        if (wcsftime(destbuf, 1024, format, &newtime) == 0) {
-            if (errno == EINVAL)
-                wcscpy_s(destbuf, L"Invalid Time Format Specified");
-        }
-        _set_invalid_parameter_handler(oldHandler);
-
-        Expansion = wcslen(destbuf) - (wcslen(def) + pEnd - pStart + 1);
-    } else {
-        // Format the date/time in international format as yyyy/mm/dd hh:mm:ss
-        swprintf_s(
-            destbuf,
-            L"%04d/%02d/%02d %02d:%02d:%02d",
-            newtime.tm_year + 1900,
-            newtime.tm_mon + 1,
-            newtime.tm_mday,
-            newtime.tm_hour,
-            newtime.tm_min,
-            newtime.tm_sec
-        );
-        Expansion = wcslen(destbuf) - wcslen(def);
-    }
-    // Replace the def string with the actual commit date
-    if (Expansion < 0)
-        memmove(pBuild, pBuild - Expansion, (filelength - ((pBuild - Expansion) - pBuf) * sizeof(wchar_t)));
-    else if (Expansion > 0) {
-        // Check for buffer overflow
-        if (maxlength < Expansion * sizeof(wchar_t) + filelength)
-            return false;
-        memmove(pBuild + Expansion, pBuild, (filelength - (pBuild - pBuf) * sizeof(wchar_t)));
-    }
-    memmove(pBuild, destbuf, wcslen(destbuf) * sizeof(wchar_t));
-    filelength += Expansion * sizeof(wchar_t);
-    return true;
-}
-
-
-int InsertBoolean(const char* def, char* pBuf, size_t& index, size_t& filelength, bool isTrue) {
-    // Search for first occurrence of def in the buffer, starting at index.
-    if (!FindPlaceholder(def, pBuf, index, filelength)) {
-        // No more matches found.
-        return false;
-    }
-    // Look for the terminating '$' character
-    char* pBuild = pBuf + index;
-    char* pEnd = pBuild + 1;
-    while (*pEnd != '$') {
-        ++pEnd;
-        if (pEnd - pBuf >= static_cast<__int64>(filelength))
-            return false; // No terminator - malformed so give up.
-    }
-
-    // Look for the ':' dividing TrueText from FalseText
-    char* pSplit = pBuild + 1;
-    // this loop is guaranteed to terminate due to test above.
-    while (*pSplit != ':' && *pSplit != '$')
-        pSplit++;
-
-    if (*pSplit == '$')
-        return false; // No split - malformed so give up.
-
-    if (isTrue) {
-        // Replace $WCxxx?TrueText:FalseText$ with TrueText
-        // Remove :FalseText$
-        memmove(pSplit, pEnd + 1, filelength - (pEnd + 1 - pBuf));
-        filelength -= (pEnd + 1 - pSplit);
-        // Remove $WCxxx?
-        const size_t deflen = strlen(def);
-        memmove(pBuild, pBuild + deflen, filelength - (pBuild + deflen - pBuf));
-        filelength -= deflen;
-    } else {
-        // Replace $WCxxx?TrueText:FalseText$ with FalseText
-        // Remove terminating $
-        memmove(pEnd, pEnd + 1, filelength - (pEnd + 1 - pBuf));
-        filelength--;
-        // Remove $WCxxx?TrueText:
-        memmove(pBuild, pSplit + 1, filelength - (pSplit + 1 - pBuf));
-        filelength -= (pSplit + 1 - pBuild);
-    }
-    return true;
-}
-
-
-bool InsertBooleanW(const wchar_t* def, wchar_t* pBuf, size_t& index, size_t& filelength, bool isTrue) {
-    // Search for first occurrence of def in the buffer, starting at index.
-    if (!FindPlaceholderW(def, pBuf, index, filelength)) {
-        // No more matches found.
-        return false;
-    }
-    // Look for the terminating '$' character
-    wchar_t* pBuild = pBuf + index;
-    wchar_t* pEnd = pBuild + 1;
-    while (*pEnd != L'$') {
-        ++pEnd;
-        if (pEnd - pBuf >= static_cast<__int64>(filelength))
-            return false; // No terminator - malformed so give up.
-    }
-
-    // Look for the ':' dividing TrueText from FalseText
-    wchar_t* pSplit = pBuild + 1;
-    // this loop is guaranteed to terminate due to test above.
-    while (*pSplit != L':' && *pSplit != L'$')
-        pSplit++;
-
-    if (*pSplit == L'$')
-        return false; // No split - malformed so give up.
-
-    if (isTrue) {
-        // Replace $WCxxx?TrueText:FalseText$ with TrueText
-        // Remove :FalseText$
-        memmove(pSplit, pEnd + 1, (filelength - (pEnd + 1 - pBuf) * sizeof(wchar_t)));
-        filelength -= ((pEnd + 1 - pSplit) * sizeof(wchar_t));
-        // Remove $WCxxx?
-        const size_t deflen = wcslen(def);
-        memmove(pBuild, pBuild + deflen, (filelength - (pBuild + deflen - pBuf) * sizeof(wchar_t)));
-        filelength -= (deflen * sizeof(wchar_t));
-    } else {
-        // Replace $WCxxx?TrueText:FalseText$ with FalseText
-        // Remove terminating $
-        memmove(pEnd, pEnd + 1, (filelength - (pEnd + 1 - pBuf) * sizeof(wchar_t)));
-        filelength -= sizeof(wchar_t);
-        // Remove $WCxxx?TrueText:
-        memmove(pBuild, pSplit + 1, (filelength - (pSplit + 1 - pBuf) * sizeof(wchar_t)));
-        filelength -= ((pSplit + 1 - pBuild) * sizeof(wchar_t));
-    }
-    return true;
-}
-
-
-bool InsertText(const char* def, char* pBuf, size_t& index, size_t& filelength, size_t maxlength, const std::string& Value) {
-    // Search for first occurrence of def in the buffer, starting at index.
-    if (!FindPlaceholder(def, pBuf, index, filelength)) {
-        // No more matches found.
-        return false;
-    }
-    // Replace the $WCxxx$ string with the actual value
-    char* pBuild = pBuf + index;
-    const ptrdiff_t Expansion = Value.length() - strlen(def);
-    if (Expansion < 0) {
-        memmove(pBuild, pBuild - Expansion, filelength - ((pBuild - Expansion) - pBuf));
-    } else if (Expansion > 0) {
-        // Check for buffer overflow
-        if (maxlength < Expansion + filelength)
-            return false;
-        memmove(pBuild + Expansion, pBuild, filelength - (pBuild - pBuf));
-    }
-    memmove(pBuild, Value.c_str(), Value.length());
-    filelength += Expansion;
-    return true;
-}
-
-
-bool InsertTextW(const wchar_t* def, wchar_t* pBuf, size_t& index, size_t& filelength, size_t maxlength, const std::string& Value) {
-    // Search for first occurrence of def in the buffer, starting at index.
-    if (!FindPlaceholderW(def, pBuf, index, filelength)) {
-        // No more matches found.
-        return false;
-    }
-    // Replace the $WCxxx$ string with the actual revision number
-    wchar_t* pBuild = pBuf + index;
-    const ptrdiff_t Expansion = Value.length() - wcslen(def);
-    if (Expansion < 0) {
-        memmove(pBuild, pBuild - Expansion, (filelength - ((pBuild - Expansion) - pBuf) * sizeof(wchar_t)));
-    } else if (Expansion > 0) {
-        // Check for buffer overflow
-        if (maxlength < (Expansion * sizeof(wchar_t)) + filelength)
-            return false;
-        memmove(pBuild + Expansion, pBuild, (filelength - (pBuild - pBuf) * sizeof(wchar_t)));
-    }
-    const std::wstring wValue = tgit::str::GitUTF8ToWString(Value.c_str());
-    memmove(pBuild, wValue.c_str(), wValue.length() * sizeof(wchar_t));
-    filelength += (Expansion * sizeof(wchar_t));
-    return true;
-}
-
 
 }
 export using namespace TGitWCRev;
-// NOLINTEND(*-avoid-c-arrays,*-pro-bounds-array-to-pointer-decay)
