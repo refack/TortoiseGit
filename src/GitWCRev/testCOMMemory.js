@@ -6,5 +6,5 @@ var i, git;
 git = new ActiveXObject("GitWCRev.object");
 
 for (i = 0; i < 10000; ++i) {
-	git.GetWCInfo("D:\\TortoiseGit\\build.txt", false);
+	git.GetWCInfo(new ActiveXObject("Scripting.FileSystemObject").GetAbsolutePathName("main.cpp"), false);
 }

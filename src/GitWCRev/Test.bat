@@ -1,4 +1,7 @@
 @echo off
-..\..\bin\Debug64\bin\GitWCRev . Test.tmpl Test.txt
-..\..\bin\Debug64\bin\GitWCRev . TestW.tmpl TestW.txt
+rem Usage: Test.bat [directory of GitWCRev.exe]
+set BIN=%~1
+if "%BIN%"=="" set BIN=..\..\build\debug\bin
+"%BIN%\GitWCRev" . Test.tmpl Test.txt
+"%BIN%\GitWCRev" . TestW.tmpl TestW.txt
 pause
