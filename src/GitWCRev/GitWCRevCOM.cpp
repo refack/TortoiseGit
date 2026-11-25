@@ -136,7 +136,7 @@ struct GitWCRevObject : winrt::implements<GitWCRevObject, IGitWCRev, winrt::non_
     STDMETHODIMP get_HasSubmodule(VARIANT_BOOL* out) override { return Put(out, m_stat.bHasSubmodule); }
     STDMETHODIMP get_HasSubmoduleModifications(VARIANT_BOOL* out) override { return Put(out, m_stat.bHasSubmoduleMods); }
     STDMETHODIMP get_HasSubmoduleUnversioned(VARIANT_BOOL* out) override { return Put(out, m_stat.bHasSubmoduleUnversioned); }
-    STDMETHODIMP get_IsSubmoduleUp2Date(VARIANT_BOOL* out) override { return Put(out, m_stat.bHasSubmoduleNewCommits); }
+    STDMETHODIMP get_IsSubmoduleUp2Date(VARIANT_BOOL* out) override { return Put(out, !m_stat.bHasSubmoduleNewCommits); }
 #pragma endregion
 
 #pragma region IDispatch, by way of the type library
