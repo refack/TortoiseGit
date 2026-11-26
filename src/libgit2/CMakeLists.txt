@@ -71,6 +71,7 @@ target_sources(tgitlib
         modules/GitDataObject.ixx
         modules/GitHash.ixx
         modules/GitMailmap.ixx
+        modules/GitOps.ixx	# entry points collapsed out of SharedMFC dialogs; a holding pen
         modules/GitRev.ixx
         modules/GitRevLoglistCore.ixx	# MFC-free; SharedMFC's GitRevLoglist re-exports it, the unit tests import it
         modules/GitStatus.ixx

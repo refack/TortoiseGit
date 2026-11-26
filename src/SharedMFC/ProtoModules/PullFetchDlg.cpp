@@ -27,6 +27,7 @@ import TortoiseProc;
 import AppUtils.Window;
 import AppUtils.Workflow;
 import TGitMessageBox;
+import GitOps;
 
 #include "PullFetchDlg.h"
 #include "SelectRemoteRefDlg.h"
@@ -234,28 +235,16 @@ void CPullFetchDlg::Refresh() {
 	m_configPullRemote = pullRemote;
 	m_configPullBranch = pullBranch;
 
-	// determine default remote tracking branch of submodule to remote branch selection
-	const auto defaultRemoteTrackingBranch = [](const fs::path& currentDir) -> CString {
-		if (std::wstring parentRepoRoot; CTGitPath(currentDir.c_str()).IsRegisteredSubmoduleOfParentProject(&parentRepoRoot)) {
-			if (const wil::unique_git_repository parentRepo = TGitH::OpenGitRepository(parentRepoRoot); parentRepo) {
-				const auto subModulePath = currentDir.lexically_relative(parentRepoRoot).generic_string();
-				if (wil::unique_git_submodule subModule; !git_submodule_lookup(subModule.put(), parentRepo.get(), subModulePath.c_str())) {
-					const auto branch = git_submodule_branch(subModule.get());
-					if (branch)
-						return tgit::str::GitUTF8ToCStringW(branch);
-				}
-			}
-		}
-		return {};
-	}(GitCall::m_CurrentDirStorage);
+	// default remote tracking branch of a submodule, for the remote branch selection
+	const std::wstring defaultRemoteTrackingBranch = GitOps::GetDefaultTrackingBranch(GitCall::m_CurrentDirStorage);
 
 	// If both pullBranch and currentBranch are empty (i.e. detached HEAD) nothing
 	// will be added to the combo box. If pullBranch is empty and it is a submodule,
 	// its default remote tracking branch will be added.
 	if (!pullBranch.IsEmpty())
 		m_RemoteBranch.AddString(pullBranch);
-	else if (!defaultRemoteTrackingBranch.IsEmpty())
-		m_RemoteBranch.AddString(defaultRemoteTrackingBranch);
+	else if (!defaultRemoteTrackingBranch.empty())
+		m_RemoteBranch.AddString(defaultRemoteTrackingBranch.c_str());
 	else
 		m_RemoteBranch.AddString(currentBranch);
 
