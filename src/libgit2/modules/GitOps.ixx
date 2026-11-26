@@ -50,12 +50,13 @@ int AddConfigFile(git_config* const config, const git_config_level_t level, cons
 }
 
 
-/// A config over \a levels. Errors are not reported: a level that fails to load
-/// is absent, and git_error_last() says why.
-wil::unique_git_config OpenConfig(const std::initializer_list<git_config_level_t> levels, const git_repository* const repo = nullptr) {
+/// LOCAL, GLOBAL, XDG and SYSTEM at TortoiseGit's locations - git_repository_config
+/// would use libgit2's own search paths. Errors are not reported: a level that
+/// fails to load is absent, and git_error_last() says why.
+wil::unique_git_config OpenConfig(const git_repository* const repo = nullptr) {
     wil::unique_git_config config;
     git_config_new(config.put());
-    for (const auto level : levels)
+    for (const auto level : {GIT_CONFIG_LEVEL_LOCAL, GIT_CONFIG_LEVEL_GLOBAL, GIT_CONFIG_LEVEL_XDG, GIT_CONFIG_LEVEL_SYSTEM})
         AddConfigFile(config.get(), level, repo);
     return config;
 }

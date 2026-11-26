@@ -24,6 +24,7 @@ import TortoiseProc;
 import ThemeAPI;
 import TGitMessageBox;
 import TGitPath;
+import GitOps;
 
 
 IMPLEMENT_DYNAMIC(CFirstStartWizardUser, CFirstStartWizardBasePage)
@@ -67,23 +68,18 @@ LRESULT CFirstStartWizardUser::OnWizardNext()
 			return -1;
 		}
 
-		wil::unique_git_config config;
-		git_config_new(config.put());
-		int err = git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalXDGConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_XDG, nullptr, FALSE);
-		std::error_code ec;
-		if (!err && (fs::exists(TGitH::GetGitGlobalConfig(), ec) || !fs::exists(TGitH::GetGitGlobalXDGConfig(), ec)))
-			err = git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_GLOBAL, nullptr, FALSE);
-		if (err)
+		const auto config = GitOps::OpenGlobalConfigForWrite();
+		if (!config)
 		{
 			MessageBox(TGitH::GetLibGit2LastErr(), L"TortoiseGit", MB_ICONEXCLAMATION);
 			return -1;
 		}
-		if (git_config_set_string(config.get(), "user.name", CUnicodeUtils::GetUTF8<CStringA>(m_sUsername.Trim())))
+		if (git_config_set_string(config->get(), "user.name", CUnicodeUtils::GetUTF8<CStringA>(m_sUsername.Trim())))
 		{
 			MessageBox(TGitH::GetLibGit2LastErr(), L"TortoiseGit", MB_ICONEXCLAMATION);
 			return -1;
 		}
-		if (git_config_set_string(config.get(), "user.email", CUnicodeUtils::GetUTF8<CStringA>(m_sUseremail.Trim())))
+		if (git_config_set_string(config->get(), "user.email", CUnicodeUtils::GetUTF8<CStringA>(m_sUseremail.Trim())))
 		{
 			MessageBox(TGitH::GetLibGit2LastErr(), L"TortoiseGit", MB_ICONEXCLAMATION);
 			return -1;
@@ -101,14 +97,9 @@ BOOL CFirstStartWizardUser::OnInitDialog()
 
 	wil::unique_git_config config;
 	git_config_new(config.put());
-	if (git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_GLOBAL, nullptr, FALSE))
+	if (GitOps::AddConfigFile(config.get(), git_config_level_t::GIT_CONFIG_LEVEL_GLOBAL) || GitOps::AddConfigFile(config.get(), git_config_level_t::GIT_CONFIG_LEVEL_XDG))
 		MessageBox(TGitH::GetLibGit2LastErr(), L"TortoiseGit", MB_ICONEXCLAMATION);
-	else
-	{
-		if (git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalXDGConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_XDG, nullptr, FALSE))
-			MessageBox(TGitH::GetLibGit2LastErr(), L"TortoiseGit", MB_ICONEXCLAMATION);
-	}
-	if (git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitSystemConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_SYSTEM, nullptr, FALSE))
+	if (GitOps::AddConfigFile(config.get(), git_config_level_t::GIT_CONFIG_LEVEL_SYSTEM))
 		MessageBox(TGitH::GetLibGit2LastErr(), L"TortoiseGit", MB_ICONEXCLAMATION);
 
 	TGitH::GetConfigString(config.get(), L"user.name", m_sUsername);

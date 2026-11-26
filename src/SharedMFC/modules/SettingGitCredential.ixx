@@ -9,6 +9,7 @@ import TGitMessageBox;
 import AppUtils.Launch;
 import Registry;
 import SettingsPropPage;
+import GitOps;
 
 
 namespace SimpleCredentialType
@@ -506,13 +507,8 @@ void CSettingGitCredential::FillSimpleList(bool anySystem, bool systemWincred, b
 
 void CSettingGitCredential::LoadList()
 {
-	wil::unique_git_config config;
-	git_config_new(config.put());
 	const wil::unique_git_repository repo(g_Git.GetGitRepository());
-	git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitLocalConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_LOCAL, repo.get(), FALSE);
-	git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_GLOBAL, repo.get(), FALSE);
-	git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalXDGConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_XDG, repo.get(), FALSE);
-	git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitSystemConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_SYSTEM, repo.get(), FALSE);
+	const auto config = GitOps::OpenConfig(repo.get());
 
 	std::vector<std::wstring> defaultList, urlList;
 	git_config_foreach_match(config.get(), "credential\\.helper", GetCredentialDefaultUrlCallback, &defaultList);
@@ -649,14 +645,14 @@ CString CSettingGitCredential::Load(const CString& key)
 	const wil::unique_git_repository repo(g_Git.GetGitRepository());
 	const int sel = m_ctrlConfigType.GetCurSel();
 	if (sel == ConfigType::Local)
-		git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitLocalConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_LOCAL, repo.get(), FALSE);
+		GitOps::AddConfigFile(config.get(), git_config_level_t::GIT_CONFIG_LEVEL_LOCAL, repo.get());
 	else if (sel == ConfigType::Global)
 	{
-		git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_GLOBAL, repo.get(), FALSE);
-		git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalXDGConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_XDG, repo.get(), FALSE);
+		GitOps::AddConfigFile(config.get(), git_config_level_t::GIT_CONFIG_LEVEL_GLOBAL, repo.get());
+		GitOps::AddConfigFile(config.get(), git_config_level_t::GIT_CONFIG_LEVEL_XDG, repo.get());
 	}
 	else if (sel == ConfigType::System)
-		git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitSystemConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_SYSTEM, repo.get(), FALSE);
+		GitOps::AddConfigFile(config.get(), git_config_level_t::GIT_CONFIG_LEVEL_SYSTEM, repo.get());
 
 	const CStringA cmdA = CUnicodeUtils::GetUTF8<CStringA>(cmd);
 	CStringA valueA;
@@ -727,13 +723,8 @@ int CSettingGitCredential::DeleteOtherKeys(int type)
 	else if (type == SimpleCredentialType::SystemGCMCore)
 		match = L"S\ncredential.helper\nmanager-core";
 
-	wil::unique_git_config config;
-	git_config_new(config.put());
 	const wil::unique_git_repository repo = g_Git.GetGitRepository();
-	git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitLocalConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_LOCAL, repo.get(), FALSE);
-	git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_GLOBAL, repo.get(), FALSE);
-	git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalXDGConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_XDG, repo.get(), FALSE);
-	git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitSystemConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_SYSTEM, repo.get(), FALSE);
+	const auto config = GitOps::OpenConfig(repo.get());
 
 	std::vector<std::wstring> list;
 	git_config_foreach_match(config.get(), "credential\\..*", GetCredentialAnyEntryCallback, &list);
@@ -970,15 +961,15 @@ void CSettingGitCredential::OnBnClickedButtonRemove()
 			case L'L':
 				{
 				configLevel = CONFIG_TYPE::CONFIG_LOCAL;
-				git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitLocalConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_LOCAL, repo.get(), FALSE);
+				GitOps::AddConfigFile(config.get(), git_config_level_t::GIT_CONFIG_LEVEL_LOCAL, repo.get());
 				break;
 				}
 			case L'G':
 			case L'X':
 				{
 				configLevel = CONFIG_TYPE::CONFIG_GLOBAL;
-				git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_GLOBAL, repo.get(), FALSE);
-				git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalXDGConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_XDG, repo.get(), FALSE);
+				GitOps::AddConfigFile(config.get(), git_config_level_t::GIT_CONFIG_LEVEL_GLOBAL, repo.get());
+				GitOps::AddConfigFile(config.get(), git_config_level_t::GIT_CONFIG_LEVEL_XDG, repo.get());
 				break;
 				}
 			case L'P':
@@ -990,7 +981,7 @@ void CSettingGitCredential::OnBnClickedButtonRemove()
 					return;
 				}
 				configLevel = CONFIG_TYPE::CONFIG_SYSTEM;
-				git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitSystemConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_SYSTEM, repo.get(), FALSE);
+				GitOps::AddConfigFile(config.get(), git_config_level_t::GIT_CONFIG_LEVEL_SYSTEM, repo.get());
 				break;
 				}
 			}

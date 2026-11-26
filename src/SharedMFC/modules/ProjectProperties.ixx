@@ -7,6 +7,7 @@ export module ProjectProperties;
 import tgit;
 import wil.MFC;
 import grist;
+import GitOps;
 
 
 
@@ -274,9 +275,9 @@ bool ProjectProperties::ReadProps() {
 		// this needs to have the second highest priority
 	}
 
-	git_config_add_file_ondisk(gitconfig.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalConfig().native()).c_str(), GIT_CONFIG_LEVEL_GLOBAL, repo.get(), false);
-	git_config_add_file_ondisk(gitconfig.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalXDGConfig().native()).c_str(), GIT_CONFIG_LEVEL_XDG, repo.get(), false);
-	git_config_add_file_ondisk(gitconfig.get(), TGitPath::ToGitPathA(TGitH::GetGitSystemConfig().native()).c_str(), GIT_CONFIG_LEVEL_SYSTEM, repo.get(), false);
+	GitOps::AddConfigFile(gitconfig.get(), GIT_CONFIG_LEVEL_GLOBAL, repo.get());
+	GitOps::AddConfigFile(gitconfig.get(), GIT_CONFIG_LEVEL_XDG, repo.get());
+	GitOps::AddConfigFile(gitconfig.get(), GIT_CONFIG_LEVEL_SYSTEM, repo.get());
 	tgit::libgit2::git_error_clear();
 
 	CString sPropVal;

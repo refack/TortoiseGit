@@ -26,6 +26,7 @@ import ThemeAPI;
 import AppUtils.Launch;
 import AppUtils.Window;
 import SettingGitCredential;
+import GitOps;
 
 
 #define WM_SETPAGEFOCUS WM_APP + 2
@@ -88,13 +89,8 @@ BOOL CFirstStartWizardAuthentication::OnWizardFinish()
 
 	if (m_ctrlSimpleCredential.IsWindowEnabled() && !m_bNoSave && m_ctrlSimpleCredential.GetCurSel() != -1)
 	{
-		wil::unique_git_config config;
-		git_config_new(config.put());
-		int err = git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalXDGConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_XDG, nullptr, FALSE);
-		std::error_code ec;
-		if (!err && (fs::exists(TGitH::GetGitGlobalConfig(), ec) || !fs::exists(TGitH::GetGitGlobalXDGConfig(), ec)))
-			err = git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_GLOBAL, nullptr, FALSE);
-		if (err)
+		const auto config = GitOps::OpenGlobalConfigForWrite();
+		if (!config)
 		{
 			MessageBox(TGitH::GetLibGit2LastErr(), L"TortoiseGit", MB_ICONEXCLAMATION);
 			return FALSE;
@@ -102,14 +98,14 @@ BOOL CFirstStartWizardAuthentication::OnWizardFinish()
 
 		if (m_ctrlSimpleCredential.GetCurSel() == 0 && m_availableHelpers.at(0) == tgit::str::StringView(CString(MAKEINTRESOURCE(IDS_NONE))))
 		{
-			int ret = git_config_delete_entry(config.get(), "credential.helper");
+			int ret = git_config_delete_entry(config->get(), "credential.helper");
 			if (ret != 0 && ret != git_error_code::GIT_ENOTFOUND)
 			{
 				MessageBox(TGitH::GetLibGit2LastErr(), L"TortoiseGit", MB_ICONEXCLAMATION);
 				return FALSE;
 			}
 		}
-		else if (git_config_set_string(config.get(), "credential.helper", CUnicodeUtils::StdGetUTF8(m_availableHelpers.at(m_ctrlSimpleCredential.GetCurSel())).c_str()))
+		else if (git_config_set_string(config->get(), "credential.helper", CUnicodeUtils::StdGetUTF8(m_availableHelpers.at(m_ctrlSimpleCredential.GetCurSel())).c_str()))
 		{
 			MessageBox(TGitH::GetLibGit2LastErr(), L"TortoiseGit", MB_ICONEXCLAMATION);
 			return FALSE;
@@ -137,14 +133,9 @@ BOOL CFirstStartWizardAuthentication::OnInitDialog()
 
 	wil::unique_git_config config;
 	git_config_new(config.put());
-	if (git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_GLOBAL, nullptr, FALSE)) {
+	if (GitOps::AddConfigFile(config.get(), git_config_level_t::GIT_CONFIG_LEVEL_GLOBAL) || GitOps::AddConfigFile(config.get(), git_config_level_t::GIT_CONFIG_LEVEL_XDG))
 		MessageBox(TGitH::GetLibGit2LastErr(), L"TortoiseGit", MB_ICONEXCLAMATION);
-	} else
-	{
-		if (git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitGlobalXDGConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_XDG, nullptr, FALSE))
-			MessageBox(TGitH::GetLibGit2LastErr(), L"TortoiseGit", MB_ICONEXCLAMATION);
-	}
-	if (git_config_add_file_ondisk(config.get(), TGitPath::ToGitPathA(TGitH::GetGitSystemConfig().native()).c_str(), git_config_level_t::GIT_CONFIG_LEVEL_SYSTEM, nullptr, FALSE))
+	if (GitOps::AddConfigFile(config.get(), git_config_level_t::GIT_CONFIG_LEVEL_SYSTEM))
 		MessageBox(TGitH::GetLibGit2LastErr(), L"TortoiseGit", MB_ICONEXCLAMATION);
 
 	std::vector<std::wstring> defaultList;
