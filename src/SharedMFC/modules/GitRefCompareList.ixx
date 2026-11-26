@@ -9,6 +9,7 @@ import AppUtils.Launch;
 import TortoiseProc;
 import IconMenu;
 import HintCtrl;
+import GitOps;
 
 using namespace tgit::libgit2;
 
@@ -37,17 +38,7 @@ export class CGitRefCompareList : public CHintCtrl<CListCtrl> {
 
 
 
-	enum class ChangeType {
-		Unknown,
-		New,
-		Deleted,
-		FastForward,
-		NewerTime,
-		Rewind,
-		OlderTime,
-		SameTime,
-		Same
-	};
+	using ChangeType = GitOps::RefChange;	// its order is the Change column's sort order
 
 
 
@@ -136,6 +127,8 @@ export class CGitRefCompareList : public CHintCtrl<CListCtrl> {
 	void Show();
 	void Clear();
 	static CString GetCommitMessage(const git_commit* commit);
+	/// The Change column's text; RemoteProgressCommand's ref-update notifications share it.
+	static CString ChangeText(const GitOps::RefChangeResult& change);
 
 protected:
 	afx_msg void OnHdnItemclick(NMHDR* pNMHDR, LRESULT* pResult);
@@ -278,42 +271,9 @@ int CGitRefCompareList::AddEntry(git_repository* repo, const CString& ref, const
 			entry.newMessage = GetCommitMessage(newCommit.get());
 	}
 
-	if (oldHash && newHash) {
-		if (*oldHash == *newHash) {
-			entry.change.LoadString(IDS_SAME);
-			entry.changeType = ChangeType::Same;
-		} else {
-			size_t ahead = 0, behind = 0;
-			if (!git_graph_ahead_behind(&ahead, &behind, repo, *newHash, *oldHash)) {
-				if (ahead > 0 && behind == 0) {
-					entry.change.Format(IDS_FORWARDN, ahead);
-					entry.changeType = ChangeType::FastForward;
-				} else if (ahead == 0 && behind > 0) {
-					entry.change.Format(IDS_REWINDN, behind);
-					entry.changeType = ChangeType::Rewind;
-				} else {
-					git_time_t oldTime = git_commit_committer(oldCommit.get())->when.time;
-					git_time_t newTime = git_commit_committer(newCommit.get())->when.time;
-					if (oldTime < newTime) {
-						entry.change.LoadString(IDS_SUBMODULEDIFF_NEWERTIME);
-						entry.changeType = ChangeType::NewerTime;
-					} else if (oldTime > newTime) {
-						entry.change.LoadString(IDS_SUBMODULEDIFF_OLDERTIME);
-						entry.changeType = ChangeType::OlderTime;
-					} else {
-						entry.change.LoadString(IDS_SUBMODULEDIFF_SAMETIME);
-						entry.changeType = ChangeType::SameTime;
-					}
-				}
-			}
-		}
-	} else if (oldHash) {
-		entry.change.LoadString(IDS_DELETED);
-		entry.changeType = ChangeType::Deleted;
-	} else if (newHash) {
-		entry.change.LoadString(IDS_NEW);
-		entry.changeType = ChangeType::New;
-	}
+	const auto change = GitOps::ClassifyRefChange(repo, oldHash ? static_cast<const git_oid*>(*oldHash) : nullptr, newHash ? static_cast<const git_oid*>(*newHash) : nullptr);
+	entry.changeType = change.kind;
+	entry.change = ChangeText(change);
 
 	m_RefList.push_back(entry);
 	return static_cast<int>(m_RefList.size()) - 1;
@@ -450,6 +410,40 @@ CString CGitRefCompareList::GetCommitMessage(const git_commit* commit) {
 	int start = 0;
 	message = message.Tokenize(L"\n", start);
 	return message;
+}
+
+
+CString CGitRefCompareList::ChangeText(const GitOps::RefChangeResult& change) {
+	CString text;
+	switch (change.kind) {
+	case ChangeType::Same:
+		text.LoadString(IDS_SAME);
+		break;
+	case ChangeType::FastForward:
+		text.Format(IDS_FORWARDN, change.commits);
+		break;
+	case ChangeType::Rewind:
+		text.Format(IDS_REWINDN, change.commits);
+		break;
+	case ChangeType::NewerTime:
+		text.LoadString(IDS_SUBMODULEDIFF_NEWERTIME);
+		break;
+	case ChangeType::OlderTime:
+		text.LoadString(IDS_SUBMODULEDIFF_OLDERTIME);
+		break;
+	case ChangeType::SameTime:
+		text.LoadString(IDS_SUBMODULEDIFF_SAMETIME);
+		break;
+	case ChangeType::Deleted:
+		text.LoadString(IDS_DELETED);
+		break;
+	case ChangeType::New:
+		text.LoadString(IDS_NEW);
+		break;
+	case ChangeType::Unknown:
+		break;
+	}
+	return text;
 }
 
 

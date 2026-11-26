@@ -24,6 +24,8 @@ import AppUtils.Launch;
 import TortoiseProc;
 import GitProgressList;	// ProgressCommand, CGitProgressList: the base types, before the header that derives from them
 import IconMenu;
+import GitOps;
+import GitRefCompareList;	// CGitRefCompareList::ChangeText: a ref update reads as the Change column does
 
 #include "RemoteProgressCommand.h"
 
@@ -51,51 +53,7 @@ int RemoteProgressCommand::RemoteCompletionCallback(git_remote_completion_t /*ty
 int RemoteProgressCommand::RemoteUpdatetipsCallback(const char* refname, const git_oid* oldOid, const git_oid* newOid, void* data)
 {
 	auto *ptr = static_cast<CGitProgressList::Payload*>(data);
-	/*bool nonff = false;
-	if (!git_oid_iszero(oldOid) && !git_oid_iszero(newOid))
-	{
-		git_oid baseOid = { 0 };
-		if (!git_merge_base(&baseOid, ptr->repo, newOid, oldOid))
-			if (!git_oid_equal(oldOid, &baseOid))
-				nonff = true;
-	}*/
-
-	CString change;
-	if (!git_oid_is_zero(oldOid) && !git_oid_is_zero(newOid))
-	{
-		if (git_oid_equal(oldOid, newOid)) {
-			change.LoadString(IDS_SAME);
-		} else {
-			size_t ahead = 0, behind = 0;
-			if (!git_graph_ahead_behind(&ahead, &behind, ptr->repo, newOid, oldOid))
-			{
-				if (ahead > 0 && behind == 0)
-					change.Format(IDS_FORWARDN, ahead);
-				else if (ahead == 0 && behind > 0)
-					change.Format(IDS_REWINDN, behind);
-				else
-				{
-					wil::unique_git_commit oldCommit, newCommit;
-					git_time_t oldTime = 0, newTime = 0;
-					if (!git_commit_lookup(oldCommit.put(), ptr->repo, oldOid))
-						oldTime = git_commit_committer(oldCommit.get())->when.time;
-					if (!git_commit_lookup(newCommit.put(), ptr->repo, newOid))
-						newTime = git_commit_committer(newCommit.get())->when.time;
-					if (oldTime < newTime)
-						change.LoadString(IDS_SUBMODULEDIFF_NEWERTIME);
-					else if (oldTime > newTime)
-						change.LoadString(IDS_SUBMODULEDIFF_OLDERTIME);
-					else
-						change.LoadString(IDS_SUBMODULEDIFF_SAMETIME);
-				}
-			}
-		}
-	}
-	else if (!git_oid_is_zero(oldOid))
-		change.LoadString(IDS_DELETED);
-	else if (!git_oid_is_zero(newOid))
-		change.LoadString(IDS_NEW);
-
+	const CString change = CGitRefCompareList::ChangeText(GitOps::ClassifyRefChange(ptr->repo, oldOid, newOid));
 	ptr->list->AddNotify(new RefUpdateNotificationData(refname, oldOid, newOid, change));
 	return 0;
 }
