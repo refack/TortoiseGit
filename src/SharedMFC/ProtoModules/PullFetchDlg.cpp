@@ -113,50 +113,15 @@ BOOL CPullFetchDlg::OnInitDialog() { // NOLINT(*-function-cognitive-complexity)
 	if (!repo)
 		MessageBox(TGitH::GetLibGit2LastErr(L"Could not open repository."), L"TortoiseGit", MB_OK | MB_ICONERROR);
 
-	// Check config branch.<name>.rebase and pull.reabse
-	do {
-		if (!m_IsPull)
-			break;
-		if (!repo)
-			break;
-
-		if (git_repository_head_detached(repo.get()) == 1)
-			break;
-
-		wil::unique_git_config config;
-		if (git_repository_config(config.put(), repo.get()))
-			break;
-
-		bool rebase = FALSE;
-		// branch.<name>.rebase overrides pull.rebase
-		if (TGitH::GetConfigBool(config.get(), tgit::str::StringView(L"branch." + g_Git.GetCurrentBranch() + L".rebase"), rebase) == GIT_ENOTFOUND) {
-			if (TGitH::GetConfigBool(config.get(), L"pull.rebase", rebase) == GIT_ENOTFOUND) {
-				break;
-			} else {
-				CString value;
-				TGitH::GetConfigString(config.get(), L"pull.rebase", value);
-				if (value == L"merges") {
-					rebase = TRUE;
-					m_bRebasePreserveMerges = true;
-				}
-			}
-		} else {
-			CString value;
-			TGitH::GetConfigString(config.get(), L"branch." + g_Git.GetCurrentBranch() + L".rebase", value);
-			if (value == L"merges") {
-				rebase = TRUE;
-				m_bRebasePreserveMerges = true;
-			}
-		}
-		if (!rebase)
-			break;
-
-		// Since rebase = true in config, means that "git.exe pull" will ALWAYS rebase without "--rebase".
-		// So, lock it, then let Fetch Rebase do the rest things.
+	// branch.<name>.rebase / pull.rebase set means "git.exe pull" ALWAYS rebases
+	// without "--rebase". So, lock it, then let Fetch Rebase do the rest.
+	if (const auto pullRebase = m_IsPull ? GitOps::GetPullRebase(repo.get(), tgit::str::StringView(g_Git.GetCurrentBranch())) : GitOps::PullRebase::Off;
+		pullRebase != GitOps::PullRebase::Off) {
+		if (pullRebase == GitOps::PullRebase::Merges)
+			m_bRebasePreserveMerges = true;
 		m_bRebase = TRUE;
 		m_bRebaseActivatedInConfigForPull = true;
 	}
-	while (false);
 
 	this->UpdateData(FALSE);
 

@@ -28,6 +28,7 @@ import StatusListActions;	// the stock IStatusListActions for the conflict list
 import LogListActions;		// the stock ILogListActions for the in/out log lists
 import SysProgressDlg;
 import TGitMessageBox;
+import GitOps;
 import TortoiseProc;
 import tgit.Hooks;
 import GitLogList;			// m_OutLogList, m_InLogList
@@ -526,40 +527,8 @@ void CSyncDlg::OnBnClickedButtonPull() { // NOLINT(*-function-cognitive-complexi
 		if (!repo)
 			MessageBox(TGitH::GetLibGit2LastErr(L"Could not open repository."), L"TortoiseGit", MB_OK | MB_ICONERROR);
 
-		// Check config branch.<name>.rebase and pull.reabse
-		do {
-			if (!repo)
-				break;
-
-			if (git_repository_head_detached(repo.get()) == 1)
-				break;
-
-			wil::unique_git_config config;
-			if (git_repository_config(config.put(), repo.get()))
-				break;
-
-			// branch.<name>.rebase overrides pull.rebase
-			if (TGitH::GetConfigBool(config.get(), tgit::str::StringView(L"branch." + g_Git.GetCurrentBranch() + L".rebase"), m_iPullRebase) == GIT_ENOTFOUND) {
-				if (TGitH::GetConfigBool(config.get(), L"pull.rebase", m_iPullRebase) == GIT_ENOTFOUND) {
-					break;
-				} else {
-					CString value;
-					TGitH::GetConfigString(config.get(), L"pull.rebase", value);
-					if (value == L"merges") {
-						m_iPullRebase = true;
-						break;
-					}
-				}
-			} else {
-				CString value;
-				TGitH::GetConfigString(config.get(), L"branch." + g_Git.GetCurrentBranch() + L".rebase", value);
-				if (value == L"merges") {
-					m_iPullRebase = true;
-					break;
-				}
-			}
-		}
-		while (false);
+		// branch.<name>.rebase / pull.rebase
+		m_iPullRebase = GitOps::GetPullRebase(repo.get(), tgit::str::StringView(g_Git.GetCurrentBranch())) != GitOps::PullRebase::Off;
 		if (m_iPullRebase) {
 			CurrentEntry = 1;
 			if (m_strRemoteBranch.IsEmpty()) {
