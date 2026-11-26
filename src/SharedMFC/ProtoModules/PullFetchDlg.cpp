@@ -235,21 +235,19 @@ void CPullFetchDlg::Refresh() {
 	m_configPullBranch = pullBranch;
 
 	// determine default remote tracking branch of submodule to remote branch selection
-	CString defaultRemoteTrackingBranch;
-	if (std::wstring parentRepoRoot; CTGitPath(GitCall::m_CurrentDirStorage.c_str()).IsRegisteredSubmoduleOfParentProject(&parentRepoRoot)) {
-		const CString parentRepoDir(parentRepoRoot.c_str());
-		if (const wil::unique_git_repository parentRepo = TGitH::OpenGitRepository(tgit::str::StringView{ parentRepoDir }); parentRepo) {
-			auto subModulePath = CUnicodeUtils::GetUTF8<CStringA>(
-				std::wstring_view(GitCall::m_CurrentDirStorage.native()).substr(parentRepoDir.GetLength() + 1));
-			subModulePath.Replace('\\', '/');
-
-			if (wil::unique_git_submodule subModule; !git_submodule_lookup(subModule.put(), parentRepo.get(), subModulePath)) {
-				const auto branch = git_submodule_branch(subModule.get());
-				if (branch)
-					defaultRemoteTrackingBranch = tgit::str::GitUTF8ToCStringW(branch);
+	const auto defaultRemoteTrackingBranch = [](const fs::path& currentDir) -> CString {
+		if (std::wstring parentRepoRoot; CTGitPath(currentDir.c_str()).IsRegisteredSubmoduleOfParentProject(&parentRepoRoot)) {
+			if (const wil::unique_git_repository parentRepo = TGitH::OpenGitRepository(parentRepoRoot); parentRepo) {
+				const auto subModulePath = currentDir.lexically_relative(parentRepoRoot).generic_string();
+				if (wil::unique_git_submodule subModule; !git_submodule_lookup(subModule.put(), parentRepo.get(), subModulePath.c_str())) {
+					const auto branch = git_submodule_branch(subModule.get());
+					if (branch)
+						return tgit::str::GitUTF8ToCStringW(branch);
+				}
 			}
 		}
-	}
+		return {};
+	}(GitCall::m_CurrentDirStorage);
 
 	// If both pullBranch and currentBranch are empty (i.e. detached HEAD) nothing
 	// will be added to the combo box. If pullBranch is empty and it is a submodule,
