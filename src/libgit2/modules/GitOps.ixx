@@ -50,9 +50,9 @@ int AddConfigFile(git_config* const config, const git_config_level_t level, cons
 }
 
 
-/// LOCAL, GLOBAL, XDG and SYSTEM at TortoiseGit's locations - git_repository_config
-/// would use libgit2's own search paths. Errors are not reported: a level that
-/// fails to load is absent, and git_error_last() says why.
+/// LOCAL, GLOBAL, XDG and SYSTEM, without git_repository_config's PROGRAMDATA,
+/// worktree and include handling. Errors are not reported: a level that fails
+/// to load is absent, and git_error_last() says why.
 wil::unique_git_config OpenConfig(const git_repository* const repo = nullptr) {
     wil::unique_git_config config;
     git_config_new(config.put());
