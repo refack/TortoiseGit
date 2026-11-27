@@ -186,11 +186,6 @@ target_sources(TortoiseProc
 )
 
 
-# The vcxproj's manifests (see tgit_app_manifests in the root CMakeLists): merged
-# into the linker-generated one beside the Common-Controls v6 dependency that
-# TortoiseProc.cpp requests with #pragma comment(linker).
-tgit_app_manifests(TortoiseProc "${TGIT_SYSTEM_DPI_MANIFEST}")
-
 set_target_properties(TortoiseProc PROPERTIES
     # RunTortoiseGitProc and friends start <app dir>\TortoiseGitProc.exe, and the
     # shell extension launches it by that name too.

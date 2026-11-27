@@ -1,7 +1,5 @@
 add_executable(TGitCache WIN32)
 
-tgit_app_manifests(TGitCache "${TGIT_SYSTEM_DPI_MANIFEST}")
-
 target_sources(TGitCache
     PRIVATE
         CachedDirectory.cpp

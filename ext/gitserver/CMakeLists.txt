@@ -64,8 +64,7 @@ target_link_options(tgit-gitserver
 # GetVersion() reports 6.2 build 9200, and compat/mingw.c's wmain then sets
 # TERM=cygwin for every child (filters, hooks), never adds
 # SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE, and uname() says Windows 6.2.
-# TortoiseGit's own compatibility manifest declares the same Windows 10/11.
-tgit_app_manifests(tgit-gitserver)
+# composite.manifest (root CMakeLists, TGIT_MANIFEST) declares the same Windows 10/11.
 
 # The output lands in the shared ${CMAKE_BINARY_DIR}/bin (root
 # CMAKE_RUNTIME_OUTPUT_DIRECTORY), beside gitdll.dll, where the proxy looks

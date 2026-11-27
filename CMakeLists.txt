@@ -138,19 +138,16 @@ link_directories(
 # the test relinked - rebuilding gitdll alone left the test loading the old one.)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
-# The manifests the vcxproj layer gave every application: TortoiseGit.common.props
-# merged src\compatibility.manifest.xml (supportedOS Windows 10/11) into all of
-# them, and each project's EnableDpiAwareness=true added a *system*-aware
-# <dpiAware>true</dpiAware> (TortoiseShell alone was per-monitor). CMake embeds a
-# source only when its extension is .manifest, so the shared .xml is copied to one
-# - listing the .xml itself is silently ignored. Per-monitor-v2 is a later,
-# separate step: MFC and ResizableLib lay out in pixels and do not handle
-# WM_DPICHANGED, so declaring it renders larger, not sharper.
-configure_file(src/compatibility.manifest.xml "${CMAKE_BINARY_DIR}/manifests/compatibility.manifest" COPYONLY)
-function(tgit_app_manifests target)
-    target_sources(${target} PRIVATE "${CMAKE_BINARY_DIR}/manifests/compatibility.manifest" ${ARGN})
-endfunction()
-set(TGIT_SYSTEM_DPI_MANIFEST "${CMAKE_SOURCE_DIR}/src/systemDpiAware.manifest")
+# Every binary embeds ext/ms-manifests/composite.manifest - applied at the bottom of
+# this file to every collected executable and DLL, so a new target cannot be
+# forgotten. It is merged with the linker's own (trustInfo, and the Common-Controls
+# v6 dependency TortoiseProc.cpp requests with #pragma comment(linker)). CMake
+# embeds a source only when its extension is .manifest; a .xml is silently ignored.
+#
+# Only the *process* manifest is read for supportedOS, dpiAwareness, longPathAware
+# and activeCodePage: in a DLL they are inert, and TortoiseShell.dll inside
+# explorer.exe runs under Explorer's settings - including its ANSI code page.
+set(TGIT_MANIFEST "${CMAKE_SOURCE_DIR}/ext/ms-manifests/composite.manifest")
 
 # MIDL, which the Ninja generator (unlike the Visual Studio one) does not run on
 # its own. Everything it writes goes to the calling directory's binary dir: the
@@ -243,6 +240,18 @@ foreach(t IN LISTS tgit_all_targets)
 endforeach()
 add_dependencies(TGitUnitTests ${tgit_ci_dependencies})
 message(STATUS "TGitUnitTests depends on every buildsystem target: ${tgit_ci_dependencies}")
+
+# The one manifest (see TGIT_MANIFEST above), for every linked binary - test
+# executables and EXCLUDE_FROM_ALL ones included.
+set(tgit_manifested "")
+foreach(t IN LISTS tgit_all_targets)
+    get_target_property(type ${t} TYPE)
+    if(type MATCHES "^(EXECUTABLE|SHARED_LIBRARY|MODULE_LIBRARY)$")
+        target_sources(${t} PRIVATE "${TGIT_MANIFEST}")
+        list(APPEND tgit_manifested ${t})
+    endif()
+endforeach()
+message(STATUS "composite.manifest embedded in: ${tgit_manifested}")
 
 
 string(TIMESTAMP CURRENT_TIME "%Y-%m-%d %H:%M:%S")

@@ -18,7 +18,6 @@ add_executable(GitWCRev
     GitWCRev.rc
 )
 
-tgit_app_manifests(GitWCRev)
 target_link_libraries(GitWCRev PRIVATE GitWCRevLib)
 
 
@@ -27,7 +26,6 @@ add_executable(GitWCRevCOM WIN32
     GitWCRevCOM.rc
 )
 
-tgit_app_manifests(GitWCRevCOM)
 tgit_midl(GitWCRevCOM GitWCRevCOM.idl TLB)
 target_link_libraries(GitWCRevCOM PRIVATE GitWCRevLib runtimeobject)  # runtimeobject: winrt::hresult_error
 
