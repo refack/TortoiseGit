@@ -1,8 +1,5 @@
 module;
-#include <exception>
-#include <windows.h>
-#include <crtdbg.h>		// _ASSERTE: a macro, which no import carries. No ATL header: see Git.ixx
-#include <gitdll.h>
+#include <libtgit/sanity.h>
 export module GitRev;
 
 
@@ -17,69 +14,74 @@ import invarients;
 
 using namespace tgit;
 using namespace libgit2;
-
-// a using-declaration, not an alias: MSVC mangles CGitHash reached through a module-local
-// alias as CGitHash[!GitHash] ($$_B) rather than CGitHash[GitHash] ($$_A), so every call
-// into git_h taking a CGitHash came out unresolved at link time
-using TGitHash::CGitHash;
-using tgit::str::StringView;
-// Both widths appear below, so only the wide one is brought in by name; the two
-// narrow sites spell tgit::zstr::CString.
-using tgit::wstr::CString;
+using str::CStringW;
 
 
-#define LOG_REV_AUTHOR_NAME L'0'
-#define LOG_REV_AUTHOR_EMAIL L'1'
-#define LOG_REV_AUTHOR_DATE L'2'
-#define LOG_REV_COMMIT_NAME L'3'
-#define LOG_REV_COMMIT_EMAIL L'4'
-#define LOG_REV_COMMIT_DATE L'5'
-#define LOG_REV_COMMIT_SUBJECT L'6'
-#define LOG_REV_COMMIT_BODY L'7'
-#define LOG_REV_COMMIT_HASH L'8'
-#define LOG_REV_COMMIT_PARENT L'9'
-#define LOG_REV_COMMIT_FILE L'A'
-#define LOG_REV_ITEM_BEGIN L'B'
-#define LOG_REV_ITEM_END L'C'
+enum {
+    LOG_REV_AUTHOR_NAME = L'0',
+    LOG_REV_AUTHOR_EMAIL = L'1',
+    LOG_REV_AUTHOR_DATE = L'2',
+    LOG_REV_COMMIT_NAME = L'3',
+    LOG_REV_COMMIT_EMAIL = L'4',
+    LOG_REV_COMMIT_DATE = L'5',
+    LOG_REV_COMMIT_SUBJECT = L'6',
+    LOG_REV_COMMIT_BODY = L'7',
+    LOG_REV_COMMIT_HASH = L'8',
+    LOG_REV_COMMIT_PARENT = L'9',
+    LOG_REV_COMMIT_FILE = L'A',
+    LOG_REV_ITEM_BEGIN = L'B',
+    LOG_REV_ITEM_END = L'C',
+};
+
+
 
 export namespace TGitRev {
+
+// PickRef's kind mask: callers (ChooseVersion, BranchCombox, PushDlg, FormatPatchDlg, ...) pass it.
+constexpr auto gPickRef_Head = 1U;
+constexpr auto gPickRef_Tag = 2U;
+constexpr auto gPickRef_Remote = 4U;
+constexpr auto gPickRef_All = gPickRef_Head | gPickRef_Tag | gPickRef_Remote;
+constexpr auto gPickRef_NoTag = gPickRef_All & ~gPickRef_Tag;
+
+constexpr auto REFS_HEADS_PREFIX = L"refs/heads/"_zv;
 
 
 struct GitRev {
     using TimeType = tgit::wstr::CTime;
 
 protected:
-    CString m_AuthorName;
-    CString m_AuthorEmail;
-    TimeType m_AuthorDate;
-    CString m_CommitterName;
-    CString m_CommitterEmail;
-    TimeType m_CommitterDate;
-    CString m_Subject;
-    CString m_Body;
+    CStringW m_AuthorName{};
+    CStringW m_AuthorEmail{};
+    TimeType m_AuthorDate{};
+    CStringW m_CommitterName{};
+    CStringW m_CommitterEmail{};
+    TimeType m_CommitterDate{};
+    CStringW m_Subject{};
+    CStringW m_Body{};
     git_object_t m_objectType = libgit2::git_object_t::GIT_OBJECT_INVALID;
 
-    CString m_sErr;
+    CStringW m_sErr{};
 
 public:
     // public for the unit tests, which build revisions by hand
-    CGitHash m_CommitHash;
-    GIT_REV_LIST m_ParentHash;
+    CGitHash m_CommitHash{};
+    GIT_REV_LIST m_ParentHash{};
 
     GitRev() = default;
     virtual ~GitRev() = default;
 
-    [[nodiscard]] CString GetAuthorName() const { return m_AuthorName; }
-    [[nodiscard]] CString GetAuthorEmail() const { return m_AuthorEmail; }
+    [[nodiscard]] CStringW GetAuthorName() const { return m_AuthorName; }
+    [[nodiscard]] CStringW GetAuthorEmail() const { return m_AuthorEmail; }
     [[nodiscard]] TimeType GetAuthorDate() const { return m_AuthorDate; }
-    [[nodiscard]] CString GetCommitterName() const { return m_CommitterName; }
-    [[nodiscard]] CString GetCommitterEmail() const { return m_CommitterEmail; }
+    [[nodiscard]] CStringW GetCommitterName() const { return m_CommitterName; }
+    [[nodiscard]] CStringW GetCommitterEmail() const { return m_CommitterEmail; }
     [[nodiscard]] TimeType GetCommitterDate() const { return m_CommitterDate; }
-    [[nodiscard]] CString GetSubject() const { return m_Subject; }
-    [[nodiscard]] CString GetBody() const { return m_Body; }
+    [[nodiscard]] CStringW GetSubject() const { return m_Subject; }
+    [[nodiscard]] CStringW GetBody() const { return m_Body; }
     [[nodiscard]] int ParentsCount() const { return static_cast<int>(m_ParentHash.size()); }
-    [[nodiscard]] bool IsCommit() const { return m_objectType == GIT_OBJECT_COMMIT; }
-    [[nodiscard]] CString GetLastErr() const { return m_sErr; }
+    [[nodiscard]] bool IsCommit() const { return m_objectType == git_object_t::GIT_OBJECT_COMMIT; }
+    [[nodiscard]] CStringW GetLastErr() const { return m_sErr; }
 
     virtual void Clear();
 
@@ -88,19 +90,19 @@ public:
      * Not constexpr: its width follows the repository's object format, so it is only
      * known once that has been latched (see GitObjectFormat.h).
      */
-    [[nodiscard]] static LPCWSTR GetWorkingCopyRef() noexcept { return tgit::invarients::ZeroRevSV().data(); } // a literal: NUL-terminated
+    [[nodiscard]] static const wchar_t* GetWorkingCopyRef() noexcept { return tgit::invarients::ZeroRevSV().data(); } // a literal: NUL-terminated
 
     /// refname is the working-copy sentinel, or an abbreviation of it at least 8 characters long
-    [[nodiscard]] static bool IsWorkingCopyRef(const CString& refname) noexcept {
-        return refname.GetLength() >= 8 && tgit::invarients::ZeroRevSV().starts_with(StringView{refname});
+    [[nodiscard]] static bool IsWorkingCopyRef(const CStringW& refname) noexcept {
+        return refname.GetLength() >= 8 && tgit::invarients::ZeroRevSV().starts_with(str::as_view(refname));
     }
 
 
-    int GetCommit(const CString& refname, bool allowTree = false);
+    int GetCommit(const CStringW& refname, bool allowTree = false);
 
 
     int GetCommit(const std::wstring_view refname) {
-        return GitRev::GetCommit(CString{refname.data(), win32_cast(refname.size())});
+        return GitRev::GetCommit(CStringW{refname.data(), win32_cast(refname.size())});
     }
 
 
@@ -117,13 +119,34 @@ public:
     void ApplyMailmap(const GitMailmap::CGitMailmap& mailmap = CGitMailmap());
 
 protected:
-    int ParserFromCommit(const GIT_COMMIT* commit);
-    int ParserParentFromCommit(const GIT_COMMIT* commit);
-
+    int ParserFromCommit(const gitdll::GIT_COMMIT* commit);
+    int ParserParentFromCommit(const gitdll::GIT_COMMIT* commit);
     int ParserFromCommit(const git_commit* commit);
-    int ParserParentFromCommit(const git_commit* commit);
-    int GetCommitFromHash(git_repository* repo, const CGitHash& hash);
-    int GetCommit(git_repository* repo, const CString& refname);
+
+
+    int GetCommitFromHash(git_repository* repo, const CGitHash& hash) {
+        Expects(repo);
+        wil::unique_git_commit commit;
+        if (git_commit_lookup(commit.put(), repo, hash) < 0) {
+            m_sErr = TGitH::GetLibGit2LastErr();
+            return -1;
+        }
+
+        return ParserFromCommit(commit.get());
+    }
+
+
+    int GetCommit(git_repository* repo, const CStringW& refname);
+
+
+    int ParserParentFromCommit(const git_commit* commit) {
+        m_ParentHash.clear();
+        const unsigned int parentCount = git_commit_parentcount(commit);
+        for (unsigned int i = 0; i < parentCount; ++i)
+            m_ParentHash.emplace_back(git_commit_parent_id(commit, i));
+
+        return 0;
+    }
 
 private:
     int GetCommitFromHash_withoutLock(const CGitHash& hash);
@@ -133,13 +156,13 @@ private:
 
 class GitRevRefBrowser : public GitRev {
 public:
-    using MAP_REF_GITREVREFBROWSER = std::map<CString, GitRevRefBrowser>;
+    using MAP_REF_GITREVREFBROWSER = std::map<CStringW, GitRevRefBrowser>;
     using GitRev::m_objectType;
 
     GitRevRefBrowser() = default;
 
-    CString m_Description{};
-    CString m_UpstreamRef{};
+    CStringW m_Description{};
+    CStringW m_UpstreamRef{};
 
 
     void Clear() override {
@@ -151,10 +174,23 @@ public:
 
     // static, as it was before the module move: it builds a map of fresh entries and
     // reads nothing of *this. Every caller (BrowseRefsDlg, the unit tests) calls it so.
-    static int GetGitRevRefMap(MAP_REF_GITREVREFBROWSER& map, int mergefilter, CString& err,
-                               std::function<bool(const CString& refName)> filterCallback = nullptr) {
+    // NOLINTNEXTLINE(*-function-cognitive-complexity)
+    static int GetGitRevRefMap(MAP_REF_GITREVREFBROWSER& map, int mergefilter, CStringW& err, const int m_pickRef_Kind) {
+        const auto filterCallback = [m_pickRef_Kind](const str::CStringW& refName) {
+            //Use ref based on m_pickRef_Kind
+            if (StringUtils::StartsWith(refName, REFS_HEADS_PREFIX.c_str()) && !(m_pickRef_Kind & gPickRef_Head))
+                return false; //Skip
+            if (StringUtils::StartsWith(refName, L"refs/tags/") && !(m_pickRef_Kind & gPickRef_Tag))
+                return false; //Skip
+            if (StringUtils::StartsWith(refName, L"refs/remotes/") && !(m_pickRef_Kind & gPickRef_Remote))
+                return false; //Skip
+            if (m_pickRef_Kind == gPickRef_Remote && !StringUtils::StartsWith(refName, L"refs/remotes/"))
+                // do not show refs/stash if only remote branches are requested
+                    return false;
+            return true;
+        };
         err.Empty();
-        std::map<std::wstring, std::wstring> descriptions;
+        TGitH::dict_t descriptions;
         TGitH::g_Git.GetBranchDescriptions(descriptions);
 
         CGitMailmap mailmap;
@@ -169,9 +205,9 @@ public:
 
             wil::unique_git_reference head;
             if (mergefilter > 0) {
-                if (const auto ret = git_repository_head(head.put(), repo.get()); ret == git_error_code::GIT_EUNBORNBRANCH)
+                if (const auto ret = git_repository_head(head.put(), repo.get()); ret == git_error_code::GIT_EUNBORNBRANCH) {
                     mergefilter = 0;
-                else if (ret < 0) {
+                } else if (ret < 0) {
                     err = TGitH::GetLibGit2LastErr();
                     return -1;
                 }
@@ -186,8 +222,8 @@ public:
             wil::unique_git_reference ref;
             int error;
             while (!(error = git_reference_next(ref.put(), iter.get()))) {
-                CString refName = str::GitUTF8ToCStringW(libgit2::git_reference_name(ref.get()));
-                if (filterCallback && !filterCallback(refName))
+                CStringW refName = str::GitUTF8ToCStringW(libgit2::git_reference_name(ref.get()));
+                if (filterCallback(refName))
                     continue;
 
                 if (git_reference_type(ref.get()) == git_reference_t::GIT_REFERENCE_SYMBOLIC) {
@@ -224,10 +260,10 @@ public:
                 if (git_reference_is_tag(ref.get()) && tag) {
                     entry.m_objectType = git_object_t::GIT_OBJECT_TAG;
                     const char* msg = git_tag_message(tag.get());
-                    if (const char* body = strchr(msg, '\n'); !body)
+                    if (const char* body = std::strchr(msg, '\n'); !body)
                         entry.m_Subject = str::UTF8ToWString(str::cstr_range_s(msg)).c_str();
                     else
-                        entry.m_Subject = CUnicodeUtils::StdGetUnicode<CString>(std::string_view(msg, body - msg), CP_UTF8); // a slice: sized
+                        entry.m_Subject = CUnicodeUtils::StdGetUnicode<CStringW>(std::string_view(msg, body - msg)); // a slice: sized
                     auto tagger = git_tag_tagger(tag.get());
                     if (tagger) {
                         entry.m_CommitterName = str::UTF8ToWString(str::cstr_range_s(tagger->name)).c_str();
@@ -246,14 +282,14 @@ public:
                 }
 
                 wil::unique_git_object object;
-                if (git_object_lookup(object.put(), repo.get(), git_reference_target(ref.get()), GIT_OBJECT_ANY) < 0) {
+                if (git_object_lookup(object.put(), repo.get(), git_reference_target(ref.get()), git_object_t::GIT_OBJECT_ANY) < 0) {
                     err = TGitH::GetLibGit2LastErr();
                     return -1;
                 }
 
                 entry.m_objectType = git_object_type(object.get());
 
-                if (git_object_type(object.get()) != GIT_OBJECT_COMMIT) {
+                if (git_object_type(object.get()) != git_object_t::GIT_OBJECT_COMMIT) {
                     map.emplace(refName, entry);
                     continue;
                 }
@@ -274,7 +310,8 @@ public:
                 }
 
                 if (git_reference_is_branch(ref.get())) {
-                    entry.m_Description = descriptions[std::wstring(refName.Mid(static_cast<int>(wcslen(L"refs/heads/"))))].c_str();
+                    const auto key = refName.Mid(win32_size(REFS_HEADS_PREFIX));
+                    entry.m_Description = descriptions[key.GetString()].c_str();
 
                     wil::unique_git_buf buf;
                     if (const auto ret = git_branch_upstream_name(&buf, repo.get(), git_reference_name(ref.get())); ret == 0) {
@@ -312,25 +349,25 @@ public:
         cmd.emplace_back(
             L"--format=%(refname)%04 %(objectname)%04 %(objecttype)%04 %(upstream)%04 %(subject)%04 %(authorname)%04 %(authoremail)%04 %(authordate:raw)%04 %(committername)%04 %(committeremail)%04 %(committerdate:raw)%04%(creator)%04 %(creatordate:raw)%03");
 
-        CString allRefs;
+        CStringW allRefs;
         if (GitCall::Run(cmd, &allRefs, &err))
             return -1;
 
         int linePos = 0;
-        CString singleRef;
+        CStringW singleRef;
         while (!(singleRef = allRefs.Tokenize(L"\03", linePos)).IsEmpty()) {
             singleRef.TrimLeft(L"\r\n");
             int valuePos = 0;
-            CString refName = singleRef.Tokenize(L"\04", valuePos);
+            CStringW refName = singleRef.Tokenize(L"\04", valuePos);
 
-            if (refName.IsEmpty() || (filterCallback && !filterCallback(refName)))
+            if (refName.IsEmpty() || filterCallback(refName))
                 continue;
 
             GitRevRefBrowser ref;
             ref.m_CommitHash = CGitHash::FromHexStr(singleRef.Tokenize(L"\04", valuePos).Trim());
             if (valuePos < 0)
                 continue;
-            CString objectType = singleRef.Tokenize(L"\04", valuePos).Trim();
+            CStringW objectType = singleRef.Tokenize(L"\04", valuePos).Trim();
             if (valuePos < 0)
                 continue;
             if (objectType == L"commit")
@@ -338,7 +375,7 @@ public:
             else if (objectType == L"tag")
                 ref.m_objectType = git_object_t::GIT_OBJECT_TAG;
             else if (objectType == L"tree")
-                ref.m_objectType = GIT_OBJECT_TREE;
+                ref.m_objectType = git_object_t::GIT_OBJECT_TREE;
             ref.m_UpstreamRef = singleRef.Tokenize(L"\04", valuePos).Trim();
             if (valuePos < 0)
                 continue;
@@ -348,15 +385,15 @@ public:
             ref.m_AuthorName = singleRef.Tokenize(L"\04", valuePos).Trim();
             if (valuePos < 0)
                 continue;
-            CString email = singleRef.Tokenize(L"\04", valuePos).Trim().Trim(L"<>");
+            CStringW email = singleRef.Tokenize(L"\04", valuePos).Trim().Trim(L"<>");
             if (valuePos < 0)
                 continue;
-            CString date = singleRef.Tokenize(L"\04", valuePos).Trim();
+            CStringW date = singleRef.Tokenize(L"\04", valuePos).Trim();
             ref.m_AuthorDate = _wtoll(date);
             ref.m_CommitterName = singleRef.Tokenize(L"\04", valuePos).Trim();
             if (valuePos < 0)
                 continue;
-            CString committerEmail = singleRef.Tokenize(L"\04", valuePos).Trim().Trim(L"<>");
+            CStringW committerEmail = singleRef.Tokenize(L"\04", valuePos).Trim().Trim(L"<>");
             if (valuePos < 0)
                 continue;
             ref.m_CommitterDate = _wtoll(singleRef.Tokenize(L"\04", valuePos).Trim());
@@ -364,7 +401,8 @@ public:
                 ref.m_AuthorName = singleRef.Tokenize(L"\04", valuePos).Trim();
                 if (valuePos < 0)
                     continue;
-                email = ref.m_AuthorName.Mid(ref.m_AuthorName.Find(L" <") + static_cast<int>(wcslen(L" <")));
+                constexpr auto DELIM = L" <"_zv;
+                email = ref.m_AuthorName.Mid(ref.m_AuthorName.Find(DELIM.c_str()) + win32_size(DELIM));
                 email.Truncate((std::max)(0, email.Find(L'>')));
                 ref.m_AuthorName.Truncate((std::max)(0, ref.m_AuthorName.Find(L" <")));
                 date = singleRef.Tokenize(L"\04", valuePos).Trim();
@@ -380,8 +418,8 @@ public:
                 ref.m_CommitterName = mailmap.TranslateAuthor(ref.m_CommitterName, committerEmail);
             }
 
-            if (tgit::wstr::StartsWith(StringView{refName}, L"refs/heads/"))
-                ref.m_Description = descriptions[std::wstring(refName.Mid(static_cast<int>(wcslen(L"refs/heads/"))))].c_str();
+            if (tgit::wstr::StartsWith(refName, L"refs/heads/"))
+                ref.m_Description = descriptions[std::wstring(refName.Mid(win32_size(REFS_HEADS_PREFIX)))].c_str();
 
             map.emplace(refName, ref);
         }
@@ -412,60 +450,45 @@ void GitRev::Clear() {
 }
 
 
-int GitRev::ParserParentFromCommit(const GIT_COMMIT* commit) {
+int GitRev::ParserParentFromCommit(const gitdll::GIT_COMMIT* commit) {
     _ASSERTE(commit);
     this->m_ParentHash.clear();
-    GIT_COMMIT_LIST list{};
-    GIT_HASH parent;
+    gitdll::GIT_COMMIT_LIST list{};
+    gitdll::GIT_HASH parent;
 
-    git_get_commit_first_parent(commit, &list);
-    while (git_get_commit_next_parent(&list, parent) == 0)
+    gitdll::git_get_commit_first_parent(commit, &list);
+    while (gitdll::git_get_commit_next_parent(&list, parent) == 0)
         m_ParentHash.emplace_back(CGitHash::FromRaw(parent));
     return 0;
 }
 
 
 
-int GitRev::ParserFromCommit(const GIT_COMMIT* commit) {
+int GitRev::ParserFromCommit(const gitdll::GIT_COMMIT* commit) {
     _ASSERTE(commit);
-    _ASSERTE(false);
     // GIT_COMMIT's fields are (ptr, len) slices of the raw commit buffer, not
     // NUL-terminated strings: every conversion here passes a sized view, whose
     // size is the horizon (a bare pointer would run m_Author.Name on into the
     // email). No encoding header (m_Encode null) means UTF-8, as git defines it.
-    const int code_page = (commit->m_Encode && commit->m_EncodeSize > 0)
-                              ? CUnicodeUtils::StdGetCPCode(
-                                  CUnicodeUtils::StdGetUnicode(std::string_view{commit->m_Encode, size_t_cast(commit->m_EncodeSize)}, CP_UTF8))
-                              : CP_UTF8;
-    auto get_value1 = [code_page](const char* str, const int len) {
-        return CUnicodeUtils::StdGetUnicode<CString>(std::string_view{str, size_t_cast(len)}, code_page);
+    const auto cp_name = std::span{commit->m_Encode, size_t_cast(commit->m_EncodeSize)};
+    const int code_page = cp_name.empty() ? str::UTF8_CODE : CUnicodeUtils::StdGetCPCode(CUnicodeUtils::StdGetUnicode(cp_name));
+    auto decode_lam = [code_page](const char* str, const int len) {
+        return CUnicodeUtils::StdGetUnicode<CStringW>({str, size_t_cast(len)}, code_page);
     };
-
 
     this->m_CommitHash = CGitHash::FromRaw(commit->m_hash);
 
     this->m_AuthorDate = commit->m_Author.Date;
-    this->m_AuthorEmail = get_value1(commit->m_Author.Email, commit->m_Author.EmailSize);
-    this->m_AuthorName = get_value1(commit->m_Author.Name, commit->m_Author.NameSize);
+    this->m_AuthorEmail = decode_lam(commit->m_Author.Email, commit->m_Author.EmailSize);
+    this->m_AuthorName = decode_lam(commit->m_Author.Name, commit->m_Author.NameSize);
 
-    this->m_Body = get_value1(commit->m_Body, commit->m_BodySize);
+    this->m_Body = decode_lam(commit->m_Body, commit->m_BodySize);
 
     this->m_CommitterDate = commit->m_Committer.Date;
-    this->m_CommitterEmail = get_value1(commit->m_Committer.Email, commit->m_Committer.EmailSize);
-    this->m_CommitterName = get_value1(commit->m_Committer.Name, commit->m_Committer.NameSize);
+    this->m_CommitterEmail = decode_lam(commit->m_Committer.Email, commit->m_Committer.EmailSize);
+    this->m_CommitterName = decode_lam(commit->m_Committer.Name, commit->m_Committer.NameSize);
 
-    this->m_Subject = get_value1(commit->m_Subject, commit->m_SubjectSize);
-
-    return 0;
-}
-
-
-int GitRev::ParserParentFromCommit(const git_commit* commit) {
-    _ASSERTE(commit);
-    m_ParentHash.clear();
-    const unsigned int parentCount = git_commit_parentcount(commit);
-    for (unsigned int i = 0; i < parentCount; ++i)
-        m_ParentHash.emplace_back(git_commit_parent_id(commit, i));
+    this->m_Subject = decode_lam(commit->m_Subject, commit->m_SubjectSize);
 
     return 0;
 }
@@ -474,53 +497,42 @@ int GitRev::ParserParentFromCommit(const git_commit* commit) {
 int GitRev::ParserFromCommit(const git_commit* commit) {
     _ASSERTE(commit);
     Clear();
-    m_objectType = GIT_OBJECT_COMMIT;
+    m_objectType = git_object_t::GIT_OBJECT_COMMIT;
 
-    int encode = CP_UTF8;
+    int codepage = str::UTF8_CODE;
 
     const char* encodingstr = git_commit_message_encoding(commit);
     if (encodingstr) {
-        encode = CUnicodeUtils::StdGetCPCode(str::GitUTF8ToWString(encodingstr));
+        codepage = CUnicodeUtils::StdGetCPCode(str::GitUTF8ToWString(encodingstr));
     }
 
     m_CommitHash = git_commit_id(commit);
 
     const git_signature* author = git_commit_author(commit);
     m_AuthorDate = author->when.time;
-    m_AuthorEmail = CUnicodeUtils::StdGetUnicode<CString>(std::string_view{author->email}, encode);
-    m_AuthorName = CUnicodeUtils::StdGetUnicode<CString>(std::string_view{author->name}, encode);
+    m_AuthorEmail = CUnicodeUtils::StdGetUnicode<CStringW>(std::string_view{author->email}, codepage);
+    m_AuthorName = CUnicodeUtils::StdGetUnicode<CStringW>(std::string_view{author->name}, codepage);
 
     const git_signature* committer = git_commit_committer(commit);
     m_CommitterDate = committer->when.time;
-    m_CommitterEmail = CUnicodeUtils::StdGetUnicode<CString>(std::string_view{committer->email}, encode);
-    m_CommitterName = CUnicodeUtils::StdGetUnicode<CString>(std::string_view{committer->name}, encode);
+    m_CommitterEmail = CUnicodeUtils::StdGetUnicode<CStringW>(std::string_view{committer->email}, codepage);
+    m_CommitterName = CUnicodeUtils::StdGetUnicode<CStringW>(std::string_view{committer->name}, codepage);
 
-    const char* msg = git_commit_message_raw(commit);
-    const char* body = strchr(msg, '\n');
-    if (!body)
-        m_Subject = CUnicodeUtils::StdGetUnicode<CString>(std::string_view{msg}, encode);
-    else {
-        m_Subject = CUnicodeUtils::StdGetUnicode<CString>(std::string_view(msg, body - msg), encode);
-        m_Body = CUnicodeUtils::StdGetUnicode<CString>(std::string_view{body + 1}, encode);
+    const auto msg = str::MultiByteToWideChar(str::cstr_range_s{git_commit_message_raw(commit)}, {.code_page = codepage});
+    const auto subject = msg.substr(0, msg.find('\n'));
+    const auto body = msg.substr(subject.length());
+    if (body.empty()) {
+        m_Subject = msg.c_str();
+    } else {
+        m_Subject = str::to_atl(subject);
+        m_Body = body.c_str();
     }
 
     return 0;
 }
 
 
-int GitRev::GetCommitFromHash(git_repository* repo, const CGitHash& hash) {
-    _ASSERTE(repo);
-    wil::unique_git_commit commit;
-    if (git_commit_lookup(commit.put(), repo, hash) < 0) {
-        m_sErr = TGitH::GetLibGit2LastErr();
-        return -1;
-    }
-
-    return ParserFromCommit(commit.get());
-}
-
-
-int GitRev::GetCommit(git_repository* repo, const CString& refname) {
+int GitRev::GetCommit(git_repository* repo, const CStringW& refname) {
     _ASSERTE(repo);
     if (IsWorkingCopyRef(refname)) {
         Clear();
@@ -529,7 +541,7 @@ int GitRev::GetCommit(git_repository* repo, const CString& refname) {
     }
 
     CGitHash hash;
-    if (CGit::GetHash(repo, hash, std::wstring(StringView{refname}) + L"^{}")) // add ^{} in order to dereference signed tags
+    if (CGit::GetHash(repo, hash, std::wstring(refname) + L"^{}")) // add ^{} in order to dereference signed tags
     {
         m_sErr = TGitH::GetLibGit2LastErr();
         return -1;
@@ -542,21 +554,21 @@ int GitRev::GetCommit(git_repository* repo, const CString& refname) {
 int GitRev::GetParentFromHash(const CGitHash& hash) {
     CAutoLocker _(g_Git.m_critGitDllSec);
 
-    GIT_COMMIT commit;
+    gitdll::GIT_COMMIT commit;
     try {
         g_Git.CheckAndInitDll();
 
-        if (git_get_commit_from_hash(&commit, hash.ToRaw())) {
+        if (gitdll::git_get_commit_from_hash(&commit, hash.ToRaw())) {
             m_sErr = (L"git_get_commit_from_hash failed for " + hash.ToString()).c_str();
             return -1;
         }
     } catch (const std::exception& ex) {
-        m_sErr = std::format(L"Could not get parents of commit \"{}\".\nlibgit reports:\n{}", hash.ToString(), CString(ex.what())).c_str();
+        m_sErr = std::format(L"Could not get parents of commit \"{}\".\nlibgit reports:\n{}", hash.ToString(), CStringW(ex.what())).c_str();
         return -1;
     }
 
     this->ParserParentFromCommit(&commit);
-    git_free_commit(&commit);
+    gitdll::git_free_commit(&commit);
 
     this->m_CommitHash = hash;
 
@@ -565,20 +577,20 @@ int GitRev::GetParentFromHash(const CGitHash& hash) {
 
 
 int GitRev::GetCommitFromHash_withoutLock(const CGitHash& hash) {
-    GIT_COMMIT commit;
+    gitdll::GIT_COMMIT commit;
     try {
-        if (git_get_commit_from_hash(&commit, hash.ToRaw())) {
+        if (gitdll::git_get_commit_from_hash(&commit, hash.ToRaw())) {
             m_sErr = (L"git_get_commit_from_hash failed for " + hash.ToString()).c_str();
             return -1;
         }
     } catch (const std::exception& ex) {
-        m_sErr = std::format(L"Could not get commit \"{}\".\nlibgit reports:\n{}", hash.ToString(), CString(ex.what())).c_str();
+        m_sErr = std::format(L"Could not get commit \"{}\".\nlibgit reports:\n{}", hash.ToString(), CStringW(ex.what())).c_str();
         return -1;
     }
 
-    m_objectType = GIT_OBJECT_COMMIT;
+    m_objectType = git_object_t::GIT_OBJECT_COMMIT;
     this->ParserFromCommit(&commit);
-    git_free_commit(&commit);
+    gitdll::git_free_commit(&commit);
 
     m_sErr.Empty();
 
@@ -586,7 +598,7 @@ int GitRev::GetCommitFromHash_withoutLock(const CGitHash& hash) {
 }
 
 
-int GitRev::GetCommit(const CString& refname, bool allowTree /* false */) {
+int GitRev::GetCommit(const CStringW& refname, bool allowTree /* false */) {
     if (g_Git.UsingLibGit2(GIT_CMD_GET_COMMIT)) {
         const wil::unique_git_repository repo(g_Git.GetGitRepository());
         if (!repo) {
@@ -597,7 +609,7 @@ int GitRev::GetCommit(const CString& refname, bool allowTree /* false */) {
             return ret;
 
         CGitHash hash;
-        if (g_Git.GetHash(repo.get(), hash, StringView{refname})) {
+        if (g_Git.GetHash(repo.get(), hash, refname)) {
             m_sErr = TGitH::GetLibGit2LastErr();
             return -1;
         }
@@ -609,7 +621,7 @@ int GitRev::GetCommit(const CString& refname, bool allowTree /* false */) {
 
         Clear();
         m_CommitHash = hash;
-        m_objectType = GIT_OBJECT_TREE;
+        m_objectType = git_object_t::GIT_OBJECT_TREE;
 
         return 0;
     }
@@ -619,7 +631,7 @@ int GitRev::GetCommit(const CString& refname, bool allowTree /* false */) {
     try {
         g_Git.CheckAndInitDll();
     } catch (const std::exception& ex) {
-        m_sErr = L"Could not initiate libgit.\nlibgit reports:\n" + CString(ex.what());
+        m_sErr = L"Could not initiate libgit.\nlibgit reports:\n" + CStringW(ex.what());
         return -1;
     }
 
@@ -629,16 +641,15 @@ int GitRev::GetCommit(const CString& refname, bool allowTree /* false */) {
         m_sErr.Empty();
         return 0;
     }
-    tgit::zstr::CString rev = CUnicodeUtils::GetUTF8<tgit::zstr::CString>(g_Git.FixBranchName(refname + L"^{}")); // add ^{} in order to dereference signed tags
-    GIT_HASH sha;
-
+    const auto rev = str::WStringToUTF8(g_Git.FixBranchName(refname + L"^{}")); // add ^{} in order to dereference signed tags
+    gitdll::GIT_HASH sha;
     try {
-        if (git_get_sha1(rev.GetBuffer(), sha)) {
+        if (gitdll::git_get_sha1(rev.c_str(), sha)) {
             m_sErr = L"Could not get SHA-1 of ref \"" + g_Git.FixBranchName(refname);
             return -1;
         }
     } catch (const std::exception& ex) {
-        m_sErr = L"Could not get SHA-1 of ref \"" + g_Git.FixBranchName(refname) + L"\".\nlibgit reports:\n" + CString(ex.what());
+        m_sErr = L"Could not get SHA-1 of ref \"" + g_Git.FixBranchName(refname) + L"\".\nlibgit reports:\n" + CStringW(ex.what());
         return -1;
     }
 
@@ -646,20 +657,20 @@ int GitRev::GetCommit(const CString& refname, bool allowTree /* false */) {
     if (const int ret = GetCommitFromHash_withoutLock(hash); ret == 0 || ret < 0 && !allowTree)
         return ret;
 
-    const tgit::zstr::CString revTree = CUnicodeUtils::GetUTF8<tgit::zstr::CString>(g_Git.FixBranchName(refname + L"^{tree}"));
+    const auto revTree = str::WStringToUTF8(g_Git.FixBranchName(refname + L"^{tree}"));
     try {
-        if (git_get_sha1(revTree, sha)) {
+        if (gitdll::git_get_sha1(revTree.c_str(), sha)) {
             m_sErr = L"Ref \"" + g_Git.FixBranchName(refname) + L"\" is neither a commit nor a tree.";
             return -1;
         }
     } catch (const std::exception& ex) {
-        m_sErr = L"Could not parse ref.\nlibgit reports:\n" + CString(ex.what());
+        m_sErr = L"Could not parse ref.\nlibgit reports:\n" + CStringW(ex.what());
         return -1;
     }
 
     Clear();
     m_CommitHash = hash;
-    m_objectType = GIT_OBJECT_TREE;
+    m_objectType = git_object_t::GIT_OBJECT_TREE;
 
     return 0;
 }

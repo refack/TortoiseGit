@@ -91,6 +91,7 @@ else ()
             -Wno-non-pod-varargs
             -Wno-deprecated-volatile
             -Wno-logical-op-parentheses
+            -Wno-warn_unused_label
     )
 endif()
 

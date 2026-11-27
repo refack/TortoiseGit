@@ -95,7 +95,7 @@ struct [[maybe_unused]] MenubarMeasuremenuitem {
 constexpr auto SubclassID = 1234;
 
 
-auto OpenThemeData(HWND hwnd, LPCWSTR pszClassList) { return std::move(unique_htheme{ ::OpenThemeData(hwnd, pszClassList) }); }
+auto OpenThemeData(HWND hwnd, LPCWSTR pszClassList) { return unique_htheme{ ::OpenThemeData(hwnd, pszClassList) }; }
 
 
 BOOL DetermineGlowSize(int* piSize, LPCWSTR pszClassIdList = nullptr) {

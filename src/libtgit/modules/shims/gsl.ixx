@@ -19,8 +19,8 @@ using ::gsl::basic_zstring;
 using ::gsl::zstring;
 using ::gsl::wzstring;
 
-constexpr auto win32_size(const std::ranges::sized_range auto& range) noexcept { return ::gsl::narrow_cast<int>(std::ranges::ssize(range)); }
 constexpr auto win32_cast(auto u) noexcept { return ::gsl::narrow_cast<int>(u); }
+constexpr auto win32_size(const std::ranges::sized_range auto& range) noexcept { return win32_cast(std::ranges::ssize(range)); }
 constexpr auto size_t_cast(auto u) noexcept { return ::gsl::narrow_cast<size_t>(u); }
 constexpr auto ssize_t_cast(auto u) noexcept { return ::gsl::narrow_cast<ptrdiff_t>(u); }
 

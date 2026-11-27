@@ -1,5 +1,6 @@
 module;
 #include <wil/resource.h>
+#include <gitdll.h>
 #include <git2/config.h>
 #include <git2/errors.h>
 #include <git2/index.h>
@@ -117,9 +118,6 @@ using ::GIT_FILEMODE_COMMIT;
 using ::GIT_FILEMODE_LINK;
 using ::GIT_INDEX_ENTRY_SKIP_WORKTREE;
 using ::GIT_INDEX_ENTRY_VALID;
-using ::GIT_OBJECT_ANY;
-using ::GIT_OBJECT_COMMIT;
-using ::GIT_OBJECT_TREE;
 using ::GIT_REMOTE_DOWNLOAD_TAGS_ALL;
 using ::GIT_REMOTE_DOWNLOAD_TAGS_AUTO;
 using ::GIT_REMOTE_DOWNLOAD_TAGS_NONE;
@@ -372,7 +370,31 @@ int tag_foreach(git_repository* repo, Fn&& fn) {
     );
 }
 
+template <typename Fn>
+int lookup_mailmap(const GIT_MAILMAP& mailmap, const char** email1, const char** name1, const char* email2, Fn&& fn) {
+    return git_lookup_mailmap(
+        mailmap,
+        email1,
+        name1,
+        email2,
+        std::addressof(fn),
+        [](void* payload) -> const char* { return (*static_cast<std::remove_reference_t<Fn>*>(payload))(); }
+    );
+}
+
 #pragma endregion
+
+
+namespace gitdll {
+using ::GIT_COMMIT;
+using ::GIT_COMMIT_LIST;
+using ::GIT_HASH;
+using ::git_get_commit_from_hash;
+using ::git_free_commit;
+using ::git_get_sha1;
+using ::git_get_commit_first_parent;
+using ::git_get_commit_next_parent;
+}
 
 
 }

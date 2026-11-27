@@ -159,20 +159,16 @@ public:
 
 class CIDataObject : public IDataObject //,public IAsyncOperation
 {
-	CIDropSource* m_pDropSource = nullptr;
+	[[maybe_unused]] CIDropSource* m_pDropSource = nullptr;
 	long m_cRefCount = 0;
 	std::vector<FORMATETC*> m_ArrFormatEtc;
 	std::vector<STGMEDIUM*> m_StgMedium;
 
 public:
-	CIDataObject(CIDropSource* pDropSource) : m_pDropSource(pDropSource)
-	{
-	}
+	CIDataObject(CIDropSource* pDropSource) : m_pDropSource(pDropSource) { }
 
-	virtual ~CIDataObject()
-	{
-		for (const auto i : m_StgMedium)
-		{
+	virtual ~CIDataObject() {
+		for (const auto i : m_StgMedium) {
 			ReleaseStgMedium(i);
 			delete i;
 		}
@@ -572,6 +568,7 @@ STDMETHODIMP CIDataObject::SetData(
 
 	return S_OK;
 }
+
 
 void CIDataObject::CopyMedium(STGMEDIUM* pMedDest, STGMEDIUM* pMedSrc, const FORMATETC* pFmtSrc)
 {

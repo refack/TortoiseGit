@@ -274,8 +274,8 @@ STDMETHODIMP GitDataObject::GetData(FORMATETC* pformatetcIn, STGMEDIUM* pmedium)
 		if (res == S_OK)
 		{
 			// http://blogs.msdn.com/b/oldnewthing/archive/2014/09/18/10558763.aspx
-			LARGE_INTEGER liZero = { 0, 0 };
-			pIStream->Seek(liZero, STREAM_SEEK_END, nullptr);
+			LARGE_INTEGER liZero = {};
+			std::ignore = pIStream->Seek(liZero, STREAM_SEEK_END, nullptr);
 
 			pmedium->pstm = pIStream;
 			pmedium->tymed = TYMED_ISTREAM;

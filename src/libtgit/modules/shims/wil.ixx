@@ -783,6 +783,9 @@ static_assert(std::invocable<decltype(EatRibbon), decltype(ResourcePtr::bytes)>)
 static_assert(!std::invocable<decltype(EatRibbon), decltype(ResourcePtr::words)>);
 static_assert(!std::invocable<decltype(EatRibbon), decltype(ResourcePtr::wstring)>);
 
+
+using CAutoLocker = std::scoped_lock<std::recursive_mutex>;
+
 }
 
 

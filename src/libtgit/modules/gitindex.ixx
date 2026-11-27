@@ -742,8 +742,6 @@ inline int tgit_odb_hash(git_oid* out, const void* data, size_t len, git_object_
 
 
 bool CGitIndexList::HasIndexChangedOnDisk(const std::wstring& gitdir) const {
-	std::int64_t size = -1;
-
 	const std::wstring indexFile = g_AdminDirMap.GetWorktreeAdminDirConcat(gitdir, L"index");
 	// no need to refresh if there is no index right now and the current index is empty, but otherwise lastFileSize or lastmodifiedTime differ
 	const auto attr = get_path_attributes(indexFile);

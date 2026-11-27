@@ -112,7 +112,6 @@ private:
 	CString m_defaultFontName{};
 	int m_defaultFontSize = -1;
 	Gdiplus::Color m_defaultBackColor;
-	int m_defaultHeight = -1;
 	int m_tableNodeNum = 0;
 	CString m_content{};
 };

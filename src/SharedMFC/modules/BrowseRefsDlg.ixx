@@ -39,15 +39,6 @@ using TortoiseProc::RunTortoiseGitProc;
 using StandAloneDlg::CGestureEnabledControlTmpl;
 
 
-// PickRef's kind mask: callers (ChooseVersion, BranchCombox, PushDlg, FormatPatchDlg, ...) pass it.
-export {
-constexpr auto gPickRef_Head = 1U;
-constexpr auto gPickRef_Tag = 2U;
-constexpr auto gPickRef_Remote = 4U;
-constexpr auto gPickRef_All = gPickRef_Head | gPickRef_Tag | gPickRef_Remote;
-constexpr auto gPickRef_NoTag = gPickRef_All & ~gPickRef_Tag;
-}
-
 constexpr auto IDT_FILTER = 101;	// the filter box's typing delay (was borrowed textually from LogDlg.h)
 
 
@@ -546,7 +537,7 @@ CString CBrowseRefsDlg::GetSelectedRef(bool onlyIfLeaf, bool pickFirstSelIfMulti
 		if (hTree)
 			return GetTreeEntry(hTree)->GetRefName();
 	}
-	return CString(); //None
+	return {}; //None
 }
 
 
@@ -562,8 +553,9 @@ void CBrowseRefsDlg::Refresh(CString selectRef) {
 			else
 				selectRef = L"refs/heads/" + selectRef;
 		}
-	} else
+	} else {
 		selectRef = GetSelectedRef(false, true);
+	}
 
 	m_RefTreeCtrl.DeleteAllItems();
 	m_ListRefLeafs.DeleteAllItems();
@@ -573,25 +565,9 @@ void CBrowseRefsDlg::Refresh(CString selectRef) {
 	m_RefTreeCtrl.SetItemData(m_TreeRoot.m_hTree, reinterpret_cast<DWORD_PTR>(&m_TreeRoot));
 
 	MAP_REF_GITREVREFBROWSER refMap;
-	if (CString err; GitRevRefBrowser::GetGitRevRefMap(refMap,
-	                                                   m_cBranchFilter.GetCurSel(),
-	                                                   err,
-	                                                   [&](const CString& refName) {
-		                                                   //Use ref based on m_pickRef_Kind
-		                                                   if (StringUtils::StartsWith(refName, L"refs/heads/") && !(m_pickRef_Kind & gPickRef_Head))
-			                                                   return false; //Skip
-		                                                   if (StringUtils::StartsWith(refName, L"refs/tags/") && !(m_pickRef_Kind & gPickRef_Tag))
-			                                                   return false; //Skip
-		                                                   if (StringUtils::StartsWith(refName, L"refs/remotes/") && !(m_pickRef_Kind & gPickRef_Remote))
-			                                                   return false; //Skip
-		                                                   if (m_pickRef_Kind == gPickRef_Remote && !StringUtils::StartsWith(refName, L"refs/remotes/"))
-			                                                   // do not show refs/stash if only remote branches are requested
-			                                                   return false;
-		                                                   return true;
-	                                                   })) {
+	if (CString err; GitRevRefBrowser::GetGitRevRefMap(refMap, m_cBranchFilter.GetCurSel(), err, m_pickRef_Kind)) {
 		MessageBox(L"Get refs failed:" + err, L"TortoiseGit", MB_OK | MB_ICONERROR);
 	}
-
 
 	std::vector<std::wstring> remoteBranches;
 	if (g_Git.GetBranchList(remoteBranches, nullptr, TGitH::BRANCH_REMOTE))
@@ -603,7 +579,7 @@ void CBrowseRefsDlg::Refresh(CString selectRef) {
 		CShadowTree& treeLeaf = GetTreeNode(iterRefMap->first, nullptr, true);
 		GitRevRefBrowser ref = iterRefMap->second;
 
-		treeLeaf.m_csRefHash = (ref.m_CommitHash.ToString()).c_str();
+		treeLeaf.m_csRefHash = CString{ref.m_CommitHash.ToString().c_str()};
 		TGitH::GetShortName(ref.m_UpstreamRef, ref.m_UpstreamRef, L"refs/");
 		treeLeaf.m_csUpstream = ref.m_UpstreamRef;
 		TGitH::GetShortName(treeLeaf.m_csUpstream, treeLeaf.m_csUpstream, L"remotes/");

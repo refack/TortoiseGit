@@ -351,8 +351,8 @@ public:
 			return 0;
 		}
 
-		GIT_COMMIT commit = { 0 };
-		GIT_COMMIT_LIST list;
+		GIT_COMMIT commit = {};
+		GIT_COMMIT_LIST list{};
 		GIT_HASH parent;
 
 		[[maybe_unused]] CAutoLocker _lock(g_Git.m_critGitDllSec);

@@ -70,8 +70,7 @@ using ::CONFIG_TYPE;
 /// GitMailmap and TortoiseProc take g_Git.m_critGitDllSec with it.
 /// Recursive, as the CComAutoCriticalSection it replaces was: a holder calls back
 /// into CGit members that take the same lock.
-using CAutoLocker = std::scoped_lock<std::recursive_mutex>;
-// using CScopeLocker = std::scoped_lock<std::recursive_mutex>;
+using CAutoLocker = wil::CAutoLocker;
 
 using dict_t = std::map<std::wstring, std::wstring>;
 using time_formater_f = std::function<CStringW(__time64_t)>;
@@ -915,6 +914,11 @@ public:
         }
     }
 
+    void CheckAndInitDllAtomic() {
+        [[maybe_unused]] const auto _ = wil::CAutoLocker{m_critGitDllSec};
+        CheckAndInitDll();
+    }
+
 
     static int git_open_diff_ex(GIT_DIFF* diff, const til::ArgvData& argv) {
         auto&& temp = argv.utf8();
@@ -1326,7 +1330,7 @@ public:
     int GetUnifiedDiff(const CTGitPath& path,
                        const CStringW& rev1,
                        const CStringW& rev2,
-                       CStringW patchfile,
+                       const CStringW& patchfile,
                        bool bMerge,
                        bool bCombine,
                        int diffContext,
@@ -1707,13 +1711,13 @@ CStringW GetShortName(const CStringW& str, REF_TYPE* const out_type) {
         CStringW bisectBad;
         g_Git.GetBisectTerms(&bisectGood, &bisectBad);
         wchar_t c;
-        if (tgit::wstr::StartsWith(str::StringView(shortname), str::StringView(bisectGood)) && ((c = shortname.GetAt(bisectGood.GetLength())) == '-' || c ==
+        if (tgit::wstr::StartsWith(shortname, bisectGood) && ((c = shortname.GetAt(bisectGood.GetLength())) == '-' || c ==
             '\0')) {
             type = BISECT_GOOD;
             shortname = bisectGood;
         }
 
-        if (tgit::wstr::StartsWith(str::StringView(shortname), str::StringView(bisectBad)) && ((c = shortname.GetAt(bisectBad.GetLength())) == '-' || c ==
+        if (tgit::wstr::StartsWith(shortname, bisectBad) && ((c = shortname.GetAt(bisectBad.GetLength())) == '-' || c ==
             '\0')) {
             type = BISECT_BAD;
             shortname = bisectBad;
@@ -3041,7 +3045,7 @@ int CGit::GetRemoteRefs(const CStringW& remote, REF_VECTOR& list, const bool inc
         gitLastErr = argv.SerializeArgv(has_weird_paths());
         gitLastErr += L'\n';
 
-        [[maybe_unused]] const auto _ = gsl::finally([this] { s_limitGitExeOutput = false; });
+        [[maybe_unused]] const auto _ = gsl::finally([] { s_limitGitExeOutput = false; });
         s_limitGitExeOutput = true;
         auto&& ret = GitCall::RunReceiver(
             argv,
@@ -3425,7 +3429,7 @@ bool CGit::IsFastForward(const CStringW& from, const CStringW& to, CGitHash* com
 
 
 int CGit::GetOneFile(const wil::zwstring_view Refname, const fs::path path, const wil::zwstring_view outputfile) const {
-    const auto git_path = path.generic_string().c_str();
+    const auto git_path = path.generic_string();
     // The other branch here is gitdll, not git.exe, so this gate stays: it GitCall::Runs
     // git's own checkout and with it the configured smudge filters, which
     // git_blob_filter below does not - that is the difference on an LFS repository.
@@ -3448,7 +3452,7 @@ int CGit::GetOneFile(const wil::zwstring_view Refname, const fs::path path, cons
             return -1;
 
         wil::unique_git_tree_entry entry;
-        if (const auto ret = git_tree_entry_bypath(&entry, tree.get(), git_path); ret)
+        if (const auto ret = git_tree_entry_bypath(&entry, tree.get(), git_path.c_str()); ret)
             return ret;
 
         if (git_tree_entry_filemode(entry.get()) == GIT_FILEMODE_COMMIT) {
@@ -3487,7 +3491,7 @@ int CGit::GetOneFile(const wil::zwstring_view Refname, const fs::path path, cons
         const auto ref = CUnicodeUtils::GetUTF8(Refname);
         auto outa = CUnicodeUtils::GetUTF8(outputfile);
         fs::remove(path);
-        return git_checkout_file(ref, git_path, CStringA::CStrBuf(outa));
+        return git_checkout_file(ref, git_path.c_str(), CStringA::CStrBuf(outa));
     } catch (const std::exception& ex) {
         gitLastErr = L"gitdll.dll reports: " + CStringW{ex.what()};
         return -1;
@@ -3501,7 +3505,7 @@ int CGit::GetOneFile(const wil::zwstring_view Refname, const fs::path path, cons
 int CGit::GetUnifiedDiff(const CTGitPath& path,
                          const CStringW& rev1,
                          const CStringW& rev2,
-                         CStringW patchfile,
+                         const CStringW& patchfile,
                          const bool bMerge,
                          const bool bCombine,
                          const int diffContext,

@@ -322,7 +322,7 @@ LONG DarkModeHelper::DetourOpenNcThemeData()
 	if (m_bOpenNcThemeDataDetoured || !m_openNcThemeData)
 		return NO_ERROR;
 
-	const LONG res = DetourTransaction([] { return DetourAttach(&reinterpret_cast<PVOID&>(m_openNcThemeData), DetouredOpenNcThemeData); });
+	const LONG res = DetourTransaction([] { return DetourAttach(&reinterpret_cast<PVOID&>(m_openNcThemeData), &DarkModeHelper::DetouredOpenNcThemeData); });
 	if (res == NO_ERROR)
 		m_bOpenNcThemeDataDetoured = true;
 	return res;
@@ -333,7 +333,7 @@ LONG DarkModeHelper::RestoreOpenNcThemeData()
 	if (!m_bOpenNcThemeDataDetoured)
 		return NO_ERROR;
 
-	const LONG res = DetourTransaction([] { return DetourDetach(&reinterpret_cast<PVOID&>(m_openNcThemeData), DetouredOpenNcThemeData); });
+	const LONG res = DetourTransaction([] { return DetourDetach(&reinterpret_cast<PVOID&>(m_openNcThemeData), &DarkModeHelper::DetouredOpenNcThemeData); });
 	if (res == NO_ERROR)
 		m_bOpenNcThemeDataDetoured = false;
 	return res;
