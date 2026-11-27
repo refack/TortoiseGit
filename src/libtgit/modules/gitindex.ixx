@@ -10,7 +10,7 @@ module;
 
 #include <strsafe.h>	// We need this for linking
 #include <stdexcept>
-#include <tgitlib/sanity.h>
+#include <libtgit/sanity.h>
 export module GitIndex;
 
 

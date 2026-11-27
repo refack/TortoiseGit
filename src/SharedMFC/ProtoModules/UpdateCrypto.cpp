@@ -28,7 +28,7 @@ import tgit;
 #include "UpdateCrypto.h"
 #include <atlenc.h>
 #define NEED_SIGNING_KEY
-#include <tgitlib/version.h>
+#include <libtgit/version.h>
 import TempFiles;
 
 constexpr auto packet_type(uint8_t c) { return (c & 0x3c) >> 2; } /* 0x3C = 00111100 */

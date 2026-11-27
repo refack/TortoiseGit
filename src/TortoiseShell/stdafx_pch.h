@@ -40,4 +40,4 @@ using std::min;
 
 #include <gitdll.h>
 #include <git2.h>
-#include <tgitlib/sanity.h>		// SCOPE_EXIT
+#include <libtgit/sanity.h>		// SCOPE_EXIT

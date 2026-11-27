@@ -17,8 +17,7 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 #pragma once
-#include "../SharedMFC/Resources/resource.h"
-#include "GitDiff.h"
+import GitDiff;
 import StandAloneDlg;	// CHorizontalResizableStandAloneDialog, the base class
 
 class CSubmoduleResolveConflictDlg : public CHorizontalResizableStandAloneDialog

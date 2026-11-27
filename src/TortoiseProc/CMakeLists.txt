@@ -232,7 +232,7 @@ target_link_libraries(TortoiseProc
         IBugTraqProvider # MIDL header; also orders the MIDL step before our compiles
 
         AsyncFramework
-        tgitlib   # the MFC flavor: TortoiseProc speaks MFC CString
+        libtgit   # the MFC flavor: TortoiseProc speaks MFC CString
         ResizableLib
         SharedMFC
 )

@@ -42,7 +42,7 @@ target_include_directories(TortoiseGitBlame
 target_link_libraries(TortoiseGitBlame
     PRIVATE
         gitdll
-        tgitlib
+        libtgit
         ResizableLib
         SharedMFC
 

@@ -2,7 +2,7 @@
 # that serves one working copy per process to gitdll.dll over the pipe
 # protocol in ext/gitdll/gitserver_protocol.h. See doc/GitServer.md.
 #
-# It links libgit.lib and nothing of TortoiseGit's: never gitdll, tgitlib or
+# It links libgit.lib and nothing of TortoiseGit's: never gitdll, libtgit or
 # libgit2, which would put two git implementations into one image.
 #
 # C only, so it links with the C linker and stays out of `import std`.

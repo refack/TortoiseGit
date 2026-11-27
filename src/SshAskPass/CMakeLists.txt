@@ -16,5 +16,5 @@ target_link_libraries(SshAskPass
         crypt32
 
         detours
-        tgitlib   # DarkModeHelper, DPIAware, RIAA, Registry; -I for <tgitlib/version.h> in the .rc2
+        libtgit   # DarkModeHelper, DPIAware, RIAA, Registry; -I for <libtgit/version.h> in the .rc2
 )

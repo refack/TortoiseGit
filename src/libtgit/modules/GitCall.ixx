@@ -2,7 +2,7 @@ module;
 #include <strsafe.h>
 #include <windows.h>
 #include <gtest/internal/gtest-port.h>
-#include <tgitlib/sanity.h>			// Expects: a macro, which no import carries
+#include <libtgit/sanity.h>			// Expects: a macro, which no import carries
 
 // g_Git's constructor (git_h) runs CheckMsysGitDir, which writes the globals
 // below - ms_LastMsysGitDir, m_CurrentDirStorage, ms_bCygwinGit. When this module

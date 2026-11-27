@@ -1,12 +1,12 @@
-﻿add_library(tgitlib STATIC)
+﻿add_library(libtgit STATIC)
 
-target_sources("tgitlib"
+target_sources("libtgit"
     PUBLIC
         FILE_SET HEADERS
         BASE_DIRS
             .
         FILES
-            tgitlib/sanity.h
+            libtgit/sanity.h
             Resources/LoglistCommonResource.h
     PRIVATE
         patches/filter-filter.c
@@ -14,7 +14,7 @@ target_sources("tgitlib"
         patches/system-call.c
 )
 
-target_include_directories(tgitlib
+target_include_directories(libtgit
     PRIVATE
         "${CMAKE_SOURCE_DIR}/ext/gitdll"
         "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -22,15 +22,15 @@ target_include_directories(tgitlib
 
 # Pure-Win32 window bases: TortoiseUDiff derives from them, TortoiseProc's
 # MiscUI widgets may again; no MFC, so they live below the CString wall.
-target_sources(tgitlib
+target_sources(libtgit
     PRIVATE
-        tgitlib/BaseDialog.cpp
-        tgitlib/BaseDialog.h
-        tgitlib/BaseWindow.cpp
-        tgitlib/BaseWindow.h
+        libtgit/BaseDialog.cpp
+        libtgit/BaseDialog.h
+        libtgit/BaseWindow.cpp
+        libtgit/BaseWindow.h
 )
 
-target_link_libraries(tgitlib
+target_link_libraries(libtgit
     PUBLIC
         gitdll
     PRIVATE
@@ -46,13 +46,13 @@ target_link_libraries(tgitlib
 )
 
 if(NOT CMAKE_C_COMPILER_ID STREQUAL "MSVC")
-    target_link_libraries(tgitlib
+    target_link_libraries(libtgit
         PUBLIC
             tgit_std
     )
 endif ()
 
-target_sources(tgitlib
+target_sources(libtgit
     PUBLIC
         FILE_SET CXX_MODULES
         BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}"

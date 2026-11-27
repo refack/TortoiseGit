@@ -5,7 +5,7 @@ module;
 #include "Utils/CertificateValidationHelper.h"
 #include "ProtoModules/CheckCertificateDlg.h"
 #include "ProtoModules/UserPassword.h"
-#include <tgitlib/sanity.h>		// SCOPE_EXIT
+#include <libtgit/sanity.h>		// SCOPE_EXIT
 
 
 /// The libgit2 transport callbacks that ask the user something: credentials, and

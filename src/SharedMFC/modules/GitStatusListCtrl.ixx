@@ -1,7 +1,6 @@
 module;
 #include "stdafx.h"
 #include "ProtoModules/LoglistUtils.h"
-#include "ProtoModules/GitDiff.h"
 // No dialogs and no progress commands here: what needs them is handed up through
 // IStatusListActions (StatusListActions::Default is the stock implementation).
 #include "Utils/MyMemDC.h"

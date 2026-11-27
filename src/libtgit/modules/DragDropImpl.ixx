@@ -1,7 +1,7 @@
 ﻿module;
 #include <shlobj_core.h>
 #include <shobjidl.h>
-#include <tgitlib/sanity.h>
+#include <libtgit/sanity.h>
 
 
 export module DragDrop;

@@ -72,4 +72,4 @@
 #include "Resources/resource.h"
 
 
-#include <tgitlib/sanity.h>	// SCOPE_EXIT - a macro, so no module can carry it
+#include <libtgit/sanity.h>	// SCOPE_EXIT - a macro, so no module can carry it

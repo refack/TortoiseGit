@@ -28,5 +28,5 @@ target_link_libraries(TortoiseStub
         gdi32
         crypt32
 
-        tgitlib
+        libtgit
 )

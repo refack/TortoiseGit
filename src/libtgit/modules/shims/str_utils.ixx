@@ -21,7 +21,7 @@
 #include <atltime.h>
 #include <winrt/base.h>		// ::winrt::to_hstring, in CUnicodeUtils::GetUnicode
 // ReSharper disable once CppUnusedIncludeDirective
-#include <tgitlib/sanity.h>
+#include <libtgit/sanity.h>
 
 
 // NOLINTBEGIN(*-avoid-c-arrays,*-signed-bitwise)

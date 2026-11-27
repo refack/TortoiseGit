@@ -19,7 +19,7 @@
 
 #include <intsafe.h>
 #include <libgit2-private/util/str.h>
-#include "tgitlib/system-call.h"
+#include "libtgit/system-call.h"
 
 static void safeCloseHandle(HANDLE *handle)
 {

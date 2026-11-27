@@ -52,7 +52,7 @@ target_include_directories(SharedMFC
 target_link_libraries(SharedMFC
     PUBLIC
         gitdll
-        tgitlib
+        libtgit
         ResizableLib
 
     PRIVATE
@@ -135,6 +135,7 @@ target_sources(SharedMFC
         modules/MiscUI/ACEdit.ixx
         modules/MiscUI/ACListWnd.ixx
         modules/RefLogDlg.ixx
+        modules/GitDiff.ixx
 )
 target_sources(SharedMFC
     PUBLIC
@@ -222,8 +223,6 @@ target_sources(SharedMFC
         ProtoModules/FormatPatchDlg.h
         ProtoModules/GitCliOutputParser.cpp
         ProtoModules/GitCliOutputParser.h
-        ProtoModules/GitDiff.cpp
-        ProtoModules/GitDiff.h
         ProtoModules/GitProgressDlg.cpp
         ProtoModules/GitProgressDlg.h
         ProtoModules/GitSwitchDlg.cpp

@@ -1,6 +1,6 @@
 module;
 #include <processenv.h>
-#include <tgitlib/sanity.h>
+#include <libtgit/sanity.h>
 
 //
 // Created by refac on 22/10/2026.

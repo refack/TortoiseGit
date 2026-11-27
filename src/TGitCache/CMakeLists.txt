@@ -25,7 +25,7 @@ target_sources(TGitCache
 target_include_directories(TGitCache
     PRIVATE
         gitdll
-        tgitlib
+        libtgit
 
         "${CMAKE_CURRENT_SOURCE_DIR}"
 )
@@ -44,5 +44,5 @@ target_link_libraries(TGitCache
         crypt32
 
         gitdll
-        tgitlib
+        libtgit
 )

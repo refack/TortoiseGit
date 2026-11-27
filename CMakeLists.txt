@@ -193,7 +193,7 @@ add_subdirectory(ext/gitdll)
 add_subdirectory(ext/AsyncFramework)
 
 add_subdirectory(src/IBugTraqProvider)
-add_subdirectory(src/libgit2)
+add_subdirectory(src/libtgit)
 add_subdirectory(src/GitWCRev)
 
 add_subdirectory(ext/ResizableLib)

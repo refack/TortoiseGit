@@ -1,5 +1,5 @@
 module;
-#include <tgitlib/sanity.h>
+#include <libtgit/sanity.h>
 
 #include "../Resources/resource.h"
 

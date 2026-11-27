@@ -50,12 +50,12 @@ using std::max;
 #include <span>
 
 #include <git2.h>
-#include <tgitlib/sanity.h>		// SCOPE_EXIT (CreateProcessHelper.h)
+#include <libtgit/sanity.h>		// SCOPE_EXIT (CreateProcessHelper.h)
 
 
 
-// tgitlib-level modules only, never `tgit`: that is SharedMFC's MFC-side aggregate, and
-// TGitCache links tgitlib alone. (This block is the one TGitCache last built green with, 6171ce27f.)
+// libtgit-level modules only, never `tgit`: that is SharedMFC's MFC-side aggregate, and
+// TGitCache links libtgit alone. (This block is the one TGitCache last built green with, 6171ce27f.)
 import tgit;				// wil::scope_guard, which SCOPE_EXIT expands to
 
 using CString = tgit::wstr::CString;

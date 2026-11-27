@@ -13,7 +13,7 @@ module;
 
 #include "../Resources/resource.h"
 
-#include <tgitlib/sanity.h>
+#include <libtgit/sanity.h>
 
 
 #define STRUCT_IOVEC_DEFINED

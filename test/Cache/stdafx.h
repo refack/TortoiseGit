@@ -42,6 +42,6 @@ using namespace ATL;
 
 #include "git2.h"
 
-#include <tgitlib/sanity.h>		// SCOPE_EXIT
+#include <libtgit/sanity.h>		// SCOPE_EXIT
 
 using AutoLocker = CComCritSecLock<CComAutoCriticalSection>;

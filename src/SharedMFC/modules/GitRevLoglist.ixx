@@ -227,7 +227,7 @@ Gdiplus::Color GetGdiColor(const COLORREF col) {
 
 
 // IAsyncDiffCB, GitRevLoglistSharedFiles(Writer) and GitRevLoglist itself live in
-// tgitlib's GitRevLoglistCore (re-exported above): they need no MFC, and the unit
+// libtgit's GitRevLoglistCore (re-exported above): they need no MFC, and the unit
 // tests import them from there.
 
 

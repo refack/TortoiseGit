@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <strsafe.h>
 #include <ShlObj.h>		// FOLDERID_*, REFKNOWNFOLDERID, KNOWN_FOLDER_FLAG
-// #include <tgitlib/sanity.h>
+// #include <libtgit/sanity.h>
 
 
 export module PathUtils;

@@ -1,7 +1,7 @@
 module;
 #include "stdafx.h"
 
-#include <tgitlib/CreateProcessHelper.h>
+#include <libtgit/CreateProcessHelper.h>
 
 export module AppHelp;
 import std;

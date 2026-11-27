@@ -21,12 +21,12 @@
 #include "stdafx.h"
 #include "std.h"
 
-#include "DiffCommand.h"
-#include "ProtoModules/ChangedDlg.h"
-#include "ProtoModules/GitDiff.h"
-
+import GitDiff;
 import TGitMessageBox;
 import AppUtils.Launch;
+#include "DiffCommand.h"
+#include "ProtoModules/ChangedDlg.h"
+
 
 bool DiffCommand::Execute()
 {

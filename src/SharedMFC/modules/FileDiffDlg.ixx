@@ -1,7 +1,7 @@
 module;
 #include "stdafx.h"
+import GitDiff;
 #include "Utils/SysImageList.h"
-#include "ProtoModules/GitDiff.h"
 #include "ProtoModules/LoglistUtils.h"
 #include "ProtoModules/HyperLink.h"		// m_ctrlShowPatch
 #include "ProtoModules/PatchViewDlg.h"	// IHasPatchView, m_patchViewdlg
@@ -281,6 +281,21 @@ void CFileDiffDlg::SetDiff(const CTGitPath* path, const CString &baseRev1, const
 	m_strRev1 = baseRev1;
 	m_strRev2 = hash2;
 }
+
+
+void CFileDiffDlg::SetDiff(const CTGitPath* path, const CString &baseRev1, const CString& rev2) {
+	if (path)
+		m_sFilter = path->GetGitPathString().c_str();
+	m_rev1 = baseRev1;
+	m_rev2 = rev2;
+}
+
+void CFileDiffDlg::SetDiff(const CTGitPath* path, const GitRev& baseRev1, const GitRev& rev2) {
+	return SetDiff(path, baseRev1, rev2);
+
+}
+
+
 
 BOOL CFileDiffDlg::OnInitDialog()
 {

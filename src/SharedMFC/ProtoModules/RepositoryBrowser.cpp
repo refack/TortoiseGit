@@ -35,10 +35,12 @@ import TGitDataObject;
 import TempFiles;	// TempFiles::GetTempFilePath
 import LogDataVector;
 
-#include "RepositoryBrowser.h"
 import LogDlg;			// CLogDlg
+import GitDiff;
+
+#include "RepositoryBrowser.h"
 #include "Utils/SysImageList.h"
-#include "GitDiff.h"
+
 
 #define OVERLAY_EXTERNAL	1
 #define OVERLAY_EXECUTABLE	2

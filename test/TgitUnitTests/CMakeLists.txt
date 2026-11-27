@@ -62,7 +62,7 @@ set(UNITTESTS_PARKED
 target_include_directories(TGitUnitTests
     PRIVATE
         gitdll
-        tgitlib
+        libtgit
         SharedMFC
 )
 
@@ -83,7 +83,7 @@ target_link_libraries(TGitUnitTests
         GTest::gmock
 
         gitdll
-        tgitlib
+        libtgit
         GitWCRevLib
         SharedMFC
 )

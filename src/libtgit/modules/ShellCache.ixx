@@ -1,5 +1,5 @@
 ﻿module;
-// tgitlib, not SharedMFC: TGitCache imports this too, and it does not link SharedMFC.
+// libtgit, not SharedMFC: TGitCache imports this too, and it does not link SharedMFC.
 #include <windows.h>
 #include <shlwapi.h>	// PathGetDriveNumber, PathIsNetworkPath, PathStripToRoot, PathAddBackslash, StrStrI
 #pragma comment(lib, "Shlwapi.lib")

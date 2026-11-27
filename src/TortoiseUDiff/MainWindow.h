@@ -19,7 +19,7 @@
 //
 
 #pragma once
-#include <tgitlib/BaseWindow.h>
+#include <libtgit/BaseWindow.h>
 #include <string>
 #include "FindBar.h"
 

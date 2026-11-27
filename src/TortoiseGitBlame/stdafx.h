@@ -48,7 +48,7 @@ namespace fs = std::filesystem;
 
 // Git stuff
 #include <git2.h>
-#include <tgitlib/sanity.h>		// SCOPE_EXIT; textual includes before the imports
+#include <libtgit/sanity.h>		// SCOPE_EXIT; textual includes before the imports
 import tgit;
 
 #ifdef _UNICODE

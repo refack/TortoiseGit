@@ -19,7 +19,7 @@
 //
 
 #include "stdafx.h"
-#include <tgitlib/UniqueQueue.h>
+#include <libtgit/UniqueQueue.h>
 
 TEST(UniqueQueue, CString)
 {

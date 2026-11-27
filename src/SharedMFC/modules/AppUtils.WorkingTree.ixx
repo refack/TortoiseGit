@@ -1,10 +1,8 @@
 module;
 #include "stdafx.h"
-#include <tgitlib/sanity.h>	// SCOPE_EXIT
+#include <libtgit/sanity.h>	// SCOPE_EXIT
 
-#include "../Resources/resource.h"
-
-#include "ProtoModules/GitDiff.h"
+import GitDiff;
 #include "ProtoModules/IgnoreDlg.h"
 #include "ProtoModules/DeleteConflictDlg.h"
 #include "ProtoModules/SubmoduleResolveConflictDlg.h"

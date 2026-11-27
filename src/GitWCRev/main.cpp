@@ -2,7 +2,7 @@
 #include <fcntl.h>
 #include <io.h>
 #include <cstdio>
-#include <tgitlib/version.h>
+#include <libtgit/version.h>
 
 import std;
 import wil;

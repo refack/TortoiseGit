@@ -2,7 +2,7 @@
 #include <afxtaskdialog.h>
 #include <WinCrypt.h>
 #include "../Resources/resource.h"
-#include <tgitlib/sanity.h>
+#include <libtgit/sanity.h>
 
 
 export module tgit.Hooks;

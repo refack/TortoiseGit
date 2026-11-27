@@ -19,14 +19,14 @@
 
 #pragma once
 import MenuButton;
-#include "GitDiff.h"
 import StandAloneDlg;	// CHorizontalResizableStandAloneDialog, the base class
 
 class CSubmoduleDiffDlg : public CHorizontalResizableStandAloneDialog
 {
+public:
+
 	DECLARE_DYNAMIC(CSubmoduleDiffDlg)
 
-public:
 	CSubmoduleDiffDlg(CWnd* pParent = nullptr);
 	virtual ~CSubmoduleDiffDlg();
 

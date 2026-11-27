@@ -10,7 +10,7 @@ target_sources(GitWCRevLib
         modules/WCStatus.ixx
 )
 
-target_link_libraries(GitWCRevLib PUBLIC tgitlib)
+target_link_libraries(GitWCRevLib PUBLIC libtgit)
 
 
 add_executable(GitWCRev

@@ -21,17 +21,19 @@
 
 #include "stdafx.h"
 import tgit;
-
+import wil.MFC;
 import TortoiseProc;
-#include "WorktreeListDlg.h"
 import ProgressDlg;
 import AppUtils.Launch;
 import AppUtils.Window;
 import AppUtils.Workflow;
 import IconMenu;
-#include "Utils/SysImageList.h"
 import TGitMessageBox;
 import DPIAware;
+
+#include "WorktreeListDlg.h"
+#include "Utils/SysImageList.h"
+import ColumnManager;
 
 // CWorktreeListDlg dialog
 
@@ -152,7 +154,7 @@ int CWorktreeListDlg::FillListCtrlWithWorktreeList(CString& error)
 		{
 			// Open()'s result was ignored here, and still is: on failure baseRepo is null
 			// and git_repository_head below reports the error.
-			autoBaseRepo = til::OpenGitRepository(git_repository_commondir(repo.get()));
+			autoBaseRepo = libgit2::OpenGitRepository(git_repository_commondir(repo.get()));
 			baseRepo = autoBaseRepo.get();
 		}
 

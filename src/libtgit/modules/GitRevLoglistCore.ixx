@@ -3,10 +3,10 @@ module;
 #include <windows.h>
 #include <gitdll.h>
 #include <git2.h>
-#include <tgitlib/sanity.h>		// Expects/SCOPE_EXIT: macros, which no import carries
+#include <libtgit/sanity.h>		// Expects/SCOPE_EXIT: macros, which no import carries
 
 // The MFC-free core of GitRevLoglist: the revision's data, its file lists and the
-// reflog reader. Everything here needs only tgitlib, so the unit tests (which do
+// reflog reader. Everything here needs only libtgit, so the unit tests (which do
 // not link SharedMFC) can import it. SharedMFC's module GitRevLoglist re-exports
 // it and adds the log cache, the drawing helpers and the thread-safe containers.
 export module GitRevLoglistCore;

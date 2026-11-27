@@ -21,7 +21,7 @@
 #include "stdafx.h"
 #include "ShellExt.h"
 #include "gitpropertypage.h"
-#include <tgitlib/CreateProcessHelper.h>
+#include <libtgit/CreateProcessHelper.h>
 #include "resource.h"
 import PathUtils;
 import GitHash;		// TGitHash::CGitHash

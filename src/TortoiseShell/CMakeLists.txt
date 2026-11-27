@@ -17,7 +17,7 @@ target_compile_definitions(TortoiseShell
 target_link_libraries(TortoiseShell
     PUBLIC
         gitdll
-        tgitlib
+        libtgit
         SharedMFC
     PRIVATE
         comctl32

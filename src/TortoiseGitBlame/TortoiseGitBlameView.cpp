@@ -39,7 +39,7 @@
 #include <lexilla/Lexilla.h>
 #include <lexilla/SciLexer.h>
 #include <Utils/FileTextLines.h>
-#include <tgitlib/ScintillaRegistration.h>
+#include <libtgit/ScintillaRegistration.h>
 
 #include <Resources/LoglistCommonResource.h>
 

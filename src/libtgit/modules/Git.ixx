@@ -10,10 +10,10 @@ module;
 #include <gitdll.h>
 #include <git2.h>
 
-#include "tgitlib/ssh-wintunnel.h"
-#include "tgitlib/filter-filter.h"
+#include "libtgit/ssh-wintunnel.h"
+#include "libtgit/filter-filter.h"
 
-#include <tgitlib/sanity.h>			// Expects/SCOPE_EXIT: macros, which no import carries
+#include <libtgit/sanity.h>			// Expects/SCOPE_EXIT: macros, which no import carries
 export module git_h;
 
 
@@ -966,9 +966,9 @@ public:
     static void SetGit2CertificateCheckCertificate(const git_transport_certificate_check_cb& callback) { g_Git2CheckCertificateCallback = callback; }
 
 
-    wil::unique_git_repository GetGitRepository() const {
+    static wil::unique_git_repository GetGitRepository() {
         // Through til::OpenGitRepository, the chokepoint that latches the object format.
-        return libgit2::OpenGitRepository(TGitPath::ToGitPathA(m_CurrentDir.native()).c_str());
+        return libgit2::OpenGitRepository(GitCall::m_CurrentDirStorage.generic_string());
     }
 
 
@@ -1242,7 +1242,20 @@ public:
     }
 
 
-    int GetHash(CGitHash& hash, const std::wstring& friendname) const;
+    static int GetHash(CGitHash& hash, const std::wstring& friendname) {
+        // no need to look up a ref if it's already an OID
+        bool hashOk = false;
+        hash = CGitHash::FromHexStr(friendname, &hashOk);
+        if (hashOk)
+            return 0;
+
+        const wil::unique_git_repository repo(GetGitRepository());
+        if (!repo)
+            return -1;
+
+        return GetHash(repo.get(), hash, friendname, true);
+    }
+
     /// A CStringW - the MFC UI's. Constrained, so a literal still binds the std one.
     template <tgit::str::IsATLCStringDuck TStr>
     int GetHash(CGitHash& hash, const TStr& friendname) { return GetHash(hash, str::to_std(friendname)); }
@@ -2400,48 +2413,6 @@ int CGit::GetHash(git_repository* repo, CGitHash& hash, const std::wstring_view 
     hash = git_object_id(gitObject.get());
 
     return 0;
-}
-
-
-int CGit::GetHash(CGitHash& hash, const std::wstring& friendname) const {
-    // no need to look up a ref if it's already an OID
-    bool hashOk = false;
-    hash = CGitHash::FromHexStr(friendname, &hashOk);
-    if (hashOk)
-        return 0;
-
-    if (m_IsUseLibGit2) {
-        const wil::unique_git_repository repo(GetGitRepository());
-        if (!repo)
-            return -1;
-
-        return GetHash(repo.get(), hash, friendname, true);
-    } else {
-        if (friendname.empty()) {
-            gitLastErr.clear();
-            return GFail;
-        }
-        CStringW branch = FixBranchName(friendname.c_str());
-        if (friendname == L"FETCH_HEAD" && branch.IsEmpty())
-            branch = friendname.c_str();
-        gitLastErr.clear();
-        auto&& ret = GitCall::Run({L"git.exe", L"rev-parse", L"--verify", L"--end-of-options", branch.GetString()}, &gitLastErr, nullptr);
-        // stdout alone: it is parsed as a hash
-
-        bool isHash{};
-        wstr::Trim(gitLastErr); // rev-parse ends its line with '\n', which FromHexStr rejects
-        hash = CGitHash::FromHexStr(gitLastErr, &isHash);
-        if (ret == 0) {
-            gitLastErr.clear();
-        } else if (friendname == L"HEAD") { // special check for unborn branch
-            CStringW currentbranch;
-            if (GetCurrentBranchFromFile(m_CurrentDir, currentbranch))
-                return -1;
-            gitLastErr.clear();
-            return 0;
-        }
-        return ret;
-    }
 }
 
 

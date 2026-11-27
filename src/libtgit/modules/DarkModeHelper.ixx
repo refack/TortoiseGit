@@ -3,7 +3,7 @@
 #include <Uxtheme.h>
 #include <minwindef.h>
 #include "detours/detours.h"
-#include <tgitlib/sanity.h>
+#include <libtgit/sanity.h>
 
 
 export module DarkModeHelper;

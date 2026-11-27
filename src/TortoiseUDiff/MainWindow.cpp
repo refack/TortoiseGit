@@ -31,9 +31,9 @@
 import tgit;
 import TaskbarUUID;
 
-#include <tgitlib/CreateProcessHelper.h>
-#include <tgitlib/ScintillaRegistration.h>
-#include <tgitlib/BaseWindow.h>
+#include <libtgit/CreateProcessHelper.h>
+#include <libtgit/ScintillaRegistration.h>
+#include <libtgit/BaseWindow.h>
 #include "TortoiseUDiff.h"
 #include "UDiffColors.h"
 

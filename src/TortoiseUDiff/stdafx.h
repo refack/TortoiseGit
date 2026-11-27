@@ -37,8 +37,8 @@ using std::min;
 
 #define REGSTRING_DARKTHEME L"Software\\TortoiseGit\\UDiffDarkTheme"
 
-#include <tgitlib/sanity.h>		// SCOPE_EXIT; textual includes before the imports
-// tgitlib-level modules only: `tgit` is SharedMFC's MFC-side aggregate, and UDiff links tgitlib alone.
+#include <libtgit/sanity.h>		// SCOPE_EXIT; textual includes before the imports
+// libtgit-level modules only: `tgit` is SharedMFC's MFC-side aggregate, and UDiff links libtgit alone.
 // The .cpp files import what they use themselves (ThemeAPI, Registry, str_utils, DarkModeHelper, ...);
 // this header supplies only what every UDiff TU leans on: wil:: helpers and RIAA's CAutoIcon/CAutoFile.
 import tgit;

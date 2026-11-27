@@ -24,7 +24,7 @@
 #include <windowsx.h>
 #include "ShellExt.h"
 #include "ShellState.h"
-#include <tgitlib/CreateProcessHelper.h>
+#include <libtgit/CreateProcessHelper.h>
 #include "resource.h"
 
 import ItemIDList;

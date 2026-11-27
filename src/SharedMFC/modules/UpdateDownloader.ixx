@@ -3,7 +3,7 @@
 // #include <Ntddk.h>
 #include <wil/win32_helpers.h>
 
-#include <tgitlib/version.h>
+#include <libtgit/version.h>
 
 
 export module UpdateDownloader;

@@ -1,7 +1,7 @@
 ﻿module;
 #include "stdafx.h"
 #include <strsafe.h>
-#include <tgitlib/sanity.h>
+#include <libtgit/sanity.h>
 
 
 export module BrowseFolder;

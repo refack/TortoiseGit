@@ -9,7 +9,7 @@ module;
 #include <scintilla/scintilla.h>
 #include <spellcheck.h>
 
-#include <tgitlib/ScintillaRegistration.h>
+#include <libtgit/ScintillaRegistration.h>
 #include "Utils/LruCache.h"
 #include "../../TortoiseUDiff/UDiffColors.h"
 

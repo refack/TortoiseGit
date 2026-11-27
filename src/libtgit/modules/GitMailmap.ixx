@@ -1,7 +1,7 @@
 module;
 #include <windows.h>
 #include <gitdll.h>
-#include <tgitlib/sanity.h>
+#include <libtgit/sanity.h>
 
 export module GitMailmap;
 import std;

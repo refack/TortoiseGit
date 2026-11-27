@@ -23,10 +23,11 @@ import wil.MFC;
 import TortoiseProc;
 import AppUtils.Launch;
 import AppUtils.Window;
-#include "SubmoduleResolveConflictDlg.h"
-#include "SubmoduleDiffDlg.h"
 import TGitMessageBox;
-#include "GitProgressDlg.h"
+import GitDiff;
+#include "ProtoModules/SubmoduleResolveConflictDlg.h"
+#include "ProtoModules/SubmoduleDiffDlg.h"
+#include "ProtoModules/GitProgressDlg.h"
 #include "ProgressCommands/ResolveProgressCommand.h"
 
 IMPLEMENT_DYNAMIC(CSubmoduleResolveConflictDlg, CHorizontalResizableStandAloneDialog)

@@ -22,8 +22,8 @@ import wil.MFC;
 import TortoiseProc;
 import AppUtils.Launch;
 import AppUtils.Window;
-#include "SubmoduleDiffDlg.h"
-#include <Resources/LoglistCommonResource.h>
+import GitDiff;
+#include "ProtoModules/SubmoduleDiffDlg.h"
 
 IMPLEMENT_DYNAMIC(CSubmoduleDiffDlg, CHorizontalResizableStandAloneDialog)
 CSubmoduleDiffDlg::CSubmoduleDiffDlg(CWnd* pParent /*=nullptr*/)

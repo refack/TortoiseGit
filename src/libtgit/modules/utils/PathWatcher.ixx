@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <process.h>	// _beginthreadex
 #include <tchar.h>		// _T
-#include <tgitlib/sanity.h>
+#include <libtgit/sanity.h>
 export module PathWatcher;
 
 

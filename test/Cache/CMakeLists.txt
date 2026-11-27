@@ -34,7 +34,7 @@ target_link_libraries(Cache
         gdi32
         crypt32
         gitdll
-        tgitlib
+        libtgit
 )
 
 # _UNICODE MFC: the entry is wWinMain, which lives in the MFC library rather than

@@ -59,4 +59,4 @@ namespace testing::internal
 }
 
 // TGit/Utils
-#include <tgitlib/sanity.h>		// SCOPE_EXIT
+#include <libtgit/sanity.h>		// SCOPE_EXIT

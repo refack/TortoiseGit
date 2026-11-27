@@ -26,9 +26,10 @@ import FileDiffDlg;
 import TGitMessageBox;
 import TortoiseProc;
 import TGitCache;
+import GitDiff;
 
 #include "PrevDiffCommand.h"
-#include "ProtoModules/GitDiff.h"
+
 
 bool PrevDiffCommand::Execute()
 {

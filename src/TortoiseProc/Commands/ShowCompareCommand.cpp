@@ -19,9 +19,10 @@
 #include "stdafx.h"
 #include "std.h"
 
-#include "ShowCompareCommand.h"
 import AppUtils.Launch;
-#include "ProtoModules/GitDiff.h"
+import GitDiff;
+#include "ShowCompareCommand.h"
+
 
 bool ShowCompareCommand::Execute()
 {

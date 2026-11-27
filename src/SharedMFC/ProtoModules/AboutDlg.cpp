@@ -24,7 +24,7 @@ import wil.MFC;
 import TortoiseProc;
 #include "AboutDlg.h"
 #define NEED_SIGNING_KEY
-#include <tgitlib/version.h>
+#include <libtgit/version.h>
 #include "VersioncheckParser.h"
 import AppUtils.Launch;
 import AppUtils.Window;

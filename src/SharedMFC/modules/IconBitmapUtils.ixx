@@ -1,6 +1,6 @@
 ﻿module;
 #include "stdafx.h"
-#include <tgitlib/sanity.h>
+#include <libtgit/sanity.h>
 
 
 

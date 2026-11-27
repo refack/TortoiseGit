@@ -20,7 +20,7 @@
 #include "stdafx.h"
 #include "RemoteCacheLink.h"
 #include "ShellExt.h"
-#include <tgitlib/CreateProcessHelper.h>
+#include <libtgit/CreateProcessHelper.h>
 
 import TGitCache;
 import TGitPath;

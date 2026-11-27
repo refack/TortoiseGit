@@ -20,7 +20,7 @@
 
 #pragma once
 import TGitPath;
-#include <tgitlib/UniqueQueue.h>
+#include <libtgit/UniqueQueue.h>
 //////////////////////////////////////////////////////////////////////////
 
 

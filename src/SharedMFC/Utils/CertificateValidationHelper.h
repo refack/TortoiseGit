@@ -18,7 +18,7 @@
 //
 #pragma once
 #include <wincrypt.h>
-#include <tgitlib/sanity.h>
+#include <libtgit/sanity.h>
 #pragma comment(lib, "Crypt32.lib")
 
 

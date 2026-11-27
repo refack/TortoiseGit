@@ -22,7 +22,7 @@ using namespace tgit;
 export namespace wil::MFC {
 
 
-// The HINSTANCE overloads live in tgitlib/LoadIconEx.h (TGitCache and
+// The HINSTANCE overloads live in libtgit/LoadIconEx.h (TGitCache and
 // TortoiseUDiff use them without MFC); re-exported here for module importers.
 HICON LoadIconEx(const UINT resourceId, const UINT cx, const UINT cy) {
 	const auto& lp_icon_name = MAKEINTRESOURCE(resourceId);

@@ -286,6 +286,27 @@ using ::git_note_message;
 using ::git_tag_name;
 using ::git_tag_message;
 
+#pragma region GitRev
+using ::git_oid_cmp;
+using ::git_reference_t;
+using ::git_commit_parent_id;
+using ::git_commit_id;
+using ::git_commit_author;
+using ::git_commit_message_raw;
+using ::git_reference_iterator_new;
+using ::git_reference_next;
+using ::git_reference_type;
+using ::git_reference_resolve;
+using ::git_reference_is_tag;
+using ::git_tag_lookup;
+using ::git_tag_target_id;
+using ::git_graph_descendant_of;
+using ::git_tag_tagger;
+using ::git_commit_summary;
+using ::git_reference_is_branch;
+using ::git_branch_upstream_name;
+#pragma endregion
+
 
 // Reigning in MACROS
 // NOLINTBEGIN(*-invalid-enum-default-initialization)

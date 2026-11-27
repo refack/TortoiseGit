@@ -4,7 +4,7 @@ module;
 #include <Shlwapi.h>
 
 #include <Resources/LoglistCommonResource.h>
-#include <tgitlib/sanity.h>
+#include <libtgit/sanity.h>
 
 #pragma comment(lib, "Shlwapi.lib")
 #pragma comment(lib, "Shell32.lib")

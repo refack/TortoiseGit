@@ -29,7 +29,7 @@
 #include <libgit2-private/util/process.h>
 #include <libgit2-private/util/str.h>
 
-#include "tgitlib/system-call.h"
+#include "libtgit/system-call.h"
 #include <windows.h>
 
 

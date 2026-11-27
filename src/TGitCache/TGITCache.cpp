@@ -24,7 +24,7 @@
 // regulars
 #include "TGITCache.h"
 
-#include <tgitlib/CreateProcessHelper.h>
+#include <libtgit/CreateProcessHelper.h>
 #include <dbt.h>
 import GitIndex;
 import Registry;
