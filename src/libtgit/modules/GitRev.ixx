@@ -1,4 +1,6 @@
 module;
+#include <cstring>
+#include <exception>
 #include <libtgit/sanity.h>
 export module GitRev;
 

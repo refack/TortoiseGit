@@ -70,6 +70,7 @@ if(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
 
     add_compile_options(
         -external:anglebrackets
+        -permissive-
         # "-experimental:log${CMAKE_BINARY_DIR}/CMakeFiles/$<TARGET_PROPERTY:NAME>.dir/"     # Can't use this <- CLion
     )
 
