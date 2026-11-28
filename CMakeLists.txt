@@ -134,11 +134,13 @@ link_directories(
 
 # The Windows SDK on the command line, not only in vcvars' INCLUDE/LIB: an entry
 # replayed from compile_commands.json (clang-tidy, cl-shim, a hand-run cl)
-# carries its flags but not the environment it ran in. The paths go through the
-# vcpkg_installed/<triplet>/winsdk junctions tgit-winsdk's config script makes,
-# so they name no SDK version and follow the SDK vcpkg built every port with.
-# -external:I and /LIBPATH are searched before INCLUDE/LIB, so inside a
-# Developer Prompt these simply win over the same directories.
+# carries its flags but not the environment it ran in. tgit-winsdk names the SDK
+# vcpkg built every port with, by its real path - the spelling vcvars, Rider and
+# clang arrive at on their own. (Not the vcpkg_installed/<triplet>/winsdk
+# junctions: a second spelling of a header is a second file to a path-keyed
+# indexer, and Rider split HWND in two across a module import.) -external:I and
+# /LIBPATH are searched before INCLUDE/LIB, so inside a Developer Prompt these
+# simply win over the same directories.
 include_directories(SYSTEM ${TGIT_WINSDK_INCLUDE_DIRS})
 link_directories(${TGIT_WINSDK_LIBRARY_DIRS})
 
