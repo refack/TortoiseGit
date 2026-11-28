@@ -10,10 +10,10 @@ module;
 #include "ProtoModules/SinglePropSheetDlg.h"
 
 #include "Utils/HistoryCombo.h"
-
-
 // NOLINTBEGIN(*-use-nodiscard,*-use-enum-class,*-pro-bounds-pointer-arithmetic)
 export module BrowseRefsDlg;
+
+
 import tgit;
 import wil.MFC;
 import TortoiseProc;
@@ -241,7 +241,7 @@ static int SplitRemoteBranchName(CString ref, CString& remote, CString& branch) 
 }
 
 
-void SetSortArrow(CListCtrl* control, int nColumn, bool bAscending) {
+void SetSortArrow(CListCtrl* control, const int nColumn, const bool bAscending) {
 	if (!control)
 		return;
 	// set the sort arrow
@@ -264,20 +264,17 @@ void SetSortArrow(CListCtrl* control, int nColumn, bool bAscending) {
 
 class CRefLeafListCompareFunc {
 public:
-	CRefLeafListCompareFunc(CListCtrl* pList, int col, bool desc) :
-		m_col(col), m_desc(desc), m_pList(pList) {
-		m_bSortLogical = !CRegDWORD(L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer\\NoStrCmpLogical", 0, false, HKEY_CURRENT_USER);
-		if (m_bSortLogical)
-			m_bSortLogical = !CRegDWORD(L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer\\NoStrCmpLogical", 0, false, HKEY_LOCAL_MACHINE);
-	}
+	CRefLeafListCompareFunc(CListCtrl* pList, const int col, const bool desc)
+	: m_col(col), m_desc(desc), m_pList(pList)
+	{ m_bSortLogical = wil::reg::try_get_both_bool(L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer", L"NoStrCmpLogical").value_or(false); }
 
 
-	static int CALLBACK StaticCompare(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort) {
+	static int CALLBACK StaticCompare(const LPARAM lParam1, const LPARAM lParam2, const LPARAM lParamSort) {
 		return reinterpret_cast<CRefLeafListCompareFunc*>(lParamSort)->Compare(lParam1, lParam2);
 	}
 
 
-	int Compare(LPARAM lParam1, LPARAM lParam2) {
+	int Compare(const LPARAM lParam1, const LPARAM lParam2) {
 		return Compare(
 			reinterpret_cast<CShadowTree*>(m_pList->GetItemData(static_cast<int>(lParam1))),
 			reinterpret_cast<CShadowTree*>(m_pList->GetItemData(static_cast<int>(lParam2))));
@@ -478,7 +475,7 @@ BOOL CBrowseRefsDlg::OnInitDialog() {
 		{ eCol_Description, IDS_DESCRIPTION, true, true, CDPIAware::Instance().ScaleX(GetSafeHwnd(), 80) },
 	};
 	m_ListRefLeafs.Init();
-	m_ListRefLeafs.SetListContextMenuHandler([&](CPoint point) { OnContextMenu_ListRefLeafs(point); });
+	m_ListRefLeafs.SetListContextMenuHandler([&](const CPoint point) { OnContextMenu_ListRefLeafs(point); });
 	constexpr int columnVersion = 7; // adjust when changing number/names/etc. of columns
 	m_ListRefLeafs.m_ColumnManager.ReadSettings(columns, L"BrowseRefs", columnVersion);
 	m_bPickedRefSet = false;
@@ -512,7 +509,7 @@ BOOL CBrowseRefsDlg::OnInitDialog() {
 }
 
 
-CString CBrowseRefsDlg::GetSelectedRef(bool onlyIfLeaf, bool pickFirstSelIfMultiSel) {
+CString CBrowseRefsDlg::GetSelectedRef(const bool onlyIfLeaf, const bool pickFirstSelIfMultiSel) {
 	POSITION pos = m_ListRefLeafs.GetFirstSelectedItemPosition();
 	//List ctrl selection?
 	if (pos && (pickFirstSelIfMultiSel || m_ListRefLeafs.GetSelectedCount() == 1)) {
@@ -605,7 +602,7 @@ void CBrowseRefsDlg::Refresh(CString selectRef) {
 }
 
 
-bool CBrowseRefsDlg::SelectRef(CString refName, bool bExactMatch) {
+bool CBrowseRefsDlg::SelectRef(CString refName, const bool bExactMatch) {
 	if (!bExactMatch) {
 		CString newRefName = GetFullRefName(refName);
 		if (!newRefName.IsEmpty())
@@ -640,7 +637,7 @@ bool CBrowseRefsDlg::SelectRef(CString refName, bool bExactMatch) {
 }
 
 
-CShadowTree& CBrowseRefsDlg::GetTreeNode(CString refName, CShadowTree* pTreePos, bool bCreateIfNotExist) {
+CShadowTree& CBrowseRefsDlg::GetTreeNode(CString refName, CShadowTree* pTreePos, const bool bCreateIfNotExist) {
 	if (!pTreePos) {
 		if (StringUtils::StartsWith(refName, L"refs/"))
 			refName = refName.Mid(static_cast<int>(wcslen(L"refs/")));
@@ -678,7 +675,7 @@ void CBrowseRefsDlg::OnTvnSelchangedTreeRef(NMHDR* pNMHDR, LRESULT* pResult) {
 }
 
 
-void CBrowseRefsDlg::FillListCtrlForTreeNode(HTREEITEM treeNode) {
+void CBrowseRefsDlg::FillListCtrlForTreeNode(const HTREEITEM treeNode) {
 	m_ListRefLeafs.DeleteAllItems();
 
 	auto pTree = GetTreeEntry(treeNode);
@@ -698,7 +695,7 @@ void CBrowseRefsDlg::FillListCtrlForTreeNode(HTREEITEM treeNode) {
 }
 
 
-void CBrowseRefsDlg::FillListCtrlForShadowTree(const CShadowTree* pTree, const CString& refNamePrefix, bool isFirstLevel, const CBrowseRefsDlgFilter& filter) {
+void CBrowseRefsDlg::FillListCtrlForShadowTree(const CShadowTree* pTree, const CString& refNamePrefix, const bool isFirstLevel, const CBrowseRefsDlgFilter& filter) {
 	if (pTree->IsLeaf()) {
 		CString ref = refNamePrefix + pTree->m_csRefName;
 		if (!(pTree->m_csRefName.IsEmpty() || pTree->m_csRefName == L"refs" && !pTree->m_pParent) && filter(pTree, ref)) {
@@ -909,13 +906,13 @@ CString CBrowseRefsDlg::GetFullRefName(CString partialRefName) const {
 }
 
 
-void CBrowseRefsDlg::OnContextMenu(CWnd* pWndFrom, CPoint point) {
+void CBrowseRefsDlg::OnContextMenu(CWnd* pWndFrom, const CPoint point) {
 	if (pWndFrom == &m_RefTreeCtrl)
 		OnContextMenu_RefTreeCtrl(point);
 }
 
 
-void CBrowseRefsDlg::OnContextMenu_RefTreeCtrl(CPoint point) {
+void CBrowseRefsDlg::OnContextMenu_RefTreeCtrl(const CPoint point) {
 	CPoint clientPoint = point;
 	m_RefTreeCtrl.ScreenToClient(&clientPoint);
 
@@ -937,7 +934,7 @@ void CBrowseRefsDlg::GetSelectedLeaves(VectorPShadowTree& selectedLeafs) {
 }
 
 
-void CBrowseRefsDlg::OnContextMenu_ListRefLeafs(CPoint point) {
+void CBrowseRefsDlg::OnContextMenu_ListRefLeafs(const CPoint point) {
 	VectorPShadowTree selectedLeafs;
 	GetSelectedLeaves(selectedLeafs);
 	ShowContextMenu(point, m_RefTreeCtrl.GetSelectedItem(), selectedLeafs);
@@ -1503,7 +1500,7 @@ void CBrowseRefsDlg::OnNMDblclkListRefLeafs(NMHDR* /*pNMHDR*/, LRESULT* pResult)
 }
 
 
-CString CBrowseRefsDlg::PickRef(bool /*returnAsHash*/, CString initialRef, int pickRef_Kind, bool pickMultipleRefs, bool showRangeOptionWithTwoRefs) {
+CString CBrowseRefsDlg::PickRef(bool /*returnAsHash*/, CString initialRef, const int pickRef_Kind, const bool pickMultipleRefs, const bool showRangeOptionWithTwoRefs) {
 	CBrowseRefsDlg dlg(CString(), nullptr);
 
 	if (initialRef.IsEmpty())
@@ -1521,7 +1518,7 @@ CString CBrowseRefsDlg::PickRef(bool /*returnAsHash*/, CString initialRef, int p
 }
 
 
-bool CBrowseRefsDlg::PickRefForCombo(CHistoryCombo& refComboBox, int pickRef_Kind /* = gPickRef_All*/, int useShortName /* = gPickRef_Head*/) {
+bool CBrowseRefsDlg::PickRefForCombo(CHistoryCombo& refComboBox, const int pickRef_Kind /* = gPickRef_All*/, const int useShortName /* = gPickRef_Head*/) {
 	CString origRef;
 	refComboBox.GetLBText(refComboBox.GetCurSel(), origRef);
 	CString resultRef = PickRef(false, origRef, pickRef_Kind);
@@ -1623,7 +1620,7 @@ void CBrowseRefsDlg::OnEnChangeEditFilter() {
 }
 
 
-void CBrowseRefsDlg::OnTimer(UINT_PTR nIDEvent) {
+void CBrowseRefsDlg::OnTimer(const UINT_PTR nIDEvent) {
 	if (nIDEvent == IDT_FILTER) {
 		KillTimer(IDT_FILTER);
 		FillListCtrlForTreeNode(m_RefTreeCtrl.GetSelectedItem());
@@ -1633,7 +1630,7 @@ void CBrowseRefsDlg::OnTimer(UINT_PTR nIDEvent) {
 }
 
 
-LRESULT CBrowseRefsDlg::OnClickedInfoIcon(WPARAM /*wParam*/, LPARAM lParam) {
+LRESULT CBrowseRefsDlg::OnClickedInfoIcon(WPARAM /*wParam*/, const LPARAM lParam) {
 	// FIXME: x64 version would get this function called with unexpected parameters.
 	if (!lParam)
 		return 0;
@@ -1735,14 +1732,14 @@ void CBrowseRefsDlg::OnBnClickedIncludeNestedRefs() {
 }
 
 
-const CShadowTree* CBrowseRefsDlg::GetListEntry(int index) const {
+const CShadowTree* CBrowseRefsDlg::GetListEntry(const int index) const {
 	auto entry = reinterpret_cast<CShadowTree*>(m_ListRefLeafs.GetItemData(index));
 	ASSERT(entry);
 	return entry;
 }
 
 
-const CShadowTree* CBrowseRefsDlg::GetTreeEntry(HTREEITEM treeItem) const {
+const CShadowTree* CBrowseRefsDlg::GetTreeEntry(const HTREEITEM treeItem) const {
 	auto entry = reinterpret_cast<CShadowTree*>(m_RefTreeCtrl.GetItemData(treeItem));
 	ASSERT(entry);
 	return entry;

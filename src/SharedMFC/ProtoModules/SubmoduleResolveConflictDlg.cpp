@@ -36,8 +36,8 @@ CSubmoduleResolveConflictDlg::CSubmoduleResolveConflictDlg(CWnd* pParent /*=null
 	, m_bBaseOK(false)
 	, m_bMineOK(false)
 	, m_bTheirsOK(false)
-	, m_nChangeTypeMine(CGitDiff::ChangeType::Unknown)
-	, m_nChangeTypeTheirs(CGitDiff::ChangeType::Unknown)
+	, m_nChangeTypeMine(misc_constants::GitDiffChangeType::Unknown)
+	, m_nChangeTypeTheirs(misc_constants::GitDiffChangeType::Unknown)
 	, m_bRevertTheirMy(false)
 	, m_bResolved(false)
 {
@@ -130,8 +130,8 @@ BOOL CSubmoduleResolveConflictDlg::OnInitDialog()
 	GetDlgItem(IDC_TOGROUP2)->SetWindowText(m_sTheirsTitle);
 
 	DialogEnableWindow(IDC_LOG, m_bBaseOK);
-	DialogEnableWindow(IDC_LOG2, m_bMineOK && m_nChangeTypeMine != CGitDiff::ChangeType::DeleteSubmodule);
-	DialogEnableWindow(IDC_LOG3, m_bTheirsOK && m_nChangeTypeTheirs != CGitDiff::ChangeType::DeleteSubmodule);
+	DialogEnableWindow(IDC_LOG2, m_bMineOK && m_nChangeTypeMine != misc_constants::GitDiffChangeType::DeleteSubmodule);
+	DialogEnableWindow(IDC_LOG3, m_bTheirsOK && m_nChangeTypeTheirs != misc_constants::GitDiffChangeType::DeleteSubmodule);
 
 	return FALSE;
 }
@@ -149,17 +149,17 @@ HBRUSH CSubmoduleResolveConflictDlg::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlC
 		if (pWnd->GetDlgCtrlID() == IDC_THEIRSSUBJECT && !m_bTheirsOK)
 			return CSubmoduleDiffDlg::GetInvalidBrush(pDC);
 
-		if (pWnd->GetDlgCtrlID() == IDC_MINECHANGETYPE && m_nChangeTypeMine != CGitDiff::ChangeType::Identical)
+		if (pWnd->GetDlgCtrlID() == IDC_MINECHANGETYPE && m_nChangeTypeMine != misc_constants::GitDiffChangeType::Identical)
 			return CSubmoduleDiffDlg::GetChangeTypeBrush(pDC, m_nChangeTypeMine);
 
-		if (pWnd->GetDlgCtrlID() == IDC_THEIRSCHANGETYPE && m_nChangeTypeTheirs != CGitDiff::ChangeType::Identical)
+		if (pWnd->GetDlgCtrlID() == IDC_THEIRSCHANGETYPE && m_nChangeTypeTheirs != misc_constants::GitDiffChangeType::Identical)
 			return CSubmoduleDiffDlg::GetChangeTypeBrush(pDC, m_nChangeTypeTheirs);
 	}
 
 	return CHorizontalResizableStandAloneDialog::OnCtlColor(pDC, pWnd, nCtlColor);
 }
 
-void CSubmoduleResolveConflictDlg::SetDiff(const CString& path, bool revertTheirMy, const CString& baseTitle, const CString& mineTitle, const CString& theirsTitle, const CGitHash& baseHash, const CString& baseSubject, bool baseOK, const CGitHash& mineHash, const CString& mineSubject, bool mineOK, CGitDiff::ChangeType mineChangeType, const CGitHash& theirsHash, const CString& theirsSubject, bool theirsOK, CGitDiff::ChangeType theirsChangeType)
+void CSubmoduleResolveConflictDlg::SetDiff(const CString& path, bool revertTheirMy, const CString& baseTitle, const CString& mineTitle, const CString& theirsTitle, const CGitHash& baseHash, const CString& baseSubject, bool baseOK, const CGitHash& mineHash, const CString& mineSubject, bool mineOK, misc_constants::GitDiffChangeType mineChangeType, const CGitHash& theirsHash, const CString& theirsSubject, bool theirsOK, misc_constants::GitDiffChangeType theirsChangeType)
 {
 	m_sPath = path;
 

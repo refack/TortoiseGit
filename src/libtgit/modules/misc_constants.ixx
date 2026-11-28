@@ -6,7 +6,7 @@ module;
 export module misc_constants;
 
 
-export namespace misc_constants {
+export namespace tgit::misc_constants {
 
 
 constexpr auto ICONITEMBORDER = 5;
@@ -60,5 +60,21 @@ constexpr auto DATA_FILE_NAME = L"tortoisegit.data";
 constexpr auto HISTORYLENGTH = 50;
 
 
+// if you change something here, also update SubmoduleDiffDlg.cpp and SubmoduleResolveConflictDlg.cpp!
+enum class GitDiffChangeType {
+    Unknown,
+    Identical,
+    NewSubmodule,
+    DeleteSubmodule,
+    FastForward,
+    Rewind,
+    NewerTime,
+    OlderTime,
+    SameTime,
+};
+
+
+
+
 }
-export using namespace misc_constants;
+export using namespace tgit::misc_constants;

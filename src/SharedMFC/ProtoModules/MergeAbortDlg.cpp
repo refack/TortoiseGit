@@ -82,6 +82,6 @@ void CMergeAbortDlg::OnOK()
 void CMergeAbortDlg::OnBnClickedShowModifiedFiles()
 {
 	CFileDiffDlg dlg;
-	dlg.SetDiff(nullptr, L"HEAD", GitRev::GetWorkingCopyRef());
+	dlg.SetDiff({}, L"HEAD", GitRev::GetWorkingCopyRef());
 	dlg.DoModal();
 }

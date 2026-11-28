@@ -22,7 +22,7 @@
 
 #include "stdafx.h"
 import tgit;
-
+import wil.MFC;
 import TortoiseProc;
 import AppUtils.Launch;
 import AppUtils.Window;
@@ -229,13 +229,12 @@ BOOL CRepositoryBrowser::OnInitDialog()
 	// set externaloverlay in SYS_IMAGE_LIST() in Refresh method, so that it is updated after every launch of the logdialog
 
 	int borderWidth = 0;
-	if (IsAppThemed())
-	{
-		CAutoThemeData hTheme = OpenThemeData(m_RepoTree, L"TREEVIEW");
-		GetThemeMetric(hTheme, NULL, TVP_TREEITEM, TREIS_NORMAL, TMT_BORDERSIZE, &borderWidth);
-	}
-	else
+	if (IsAppThemed()) {
+		const auto hTheme = ThemeAPI::OpenThemeData(m_RepoTree, L"TREEVIEW");
+		std::ignore = GetThemeMetric(hTheme.get(), nullptr, TVP_TREEITEM, TREIS_NORMAL, TMT_BORDERSIZE, &borderWidth);
+	} else {
 		borderWidth = GetSystemMetrics(SM_CYBORDER);
+	}
 	m_RepoTree.SetItemHeight(static_cast<SHORT>(m_RepoTree.GetItemHeight() + 2 * borderWidth));
 
 	m_nIconFolder = SYS_IMAGE_LIST().GetDirIconIndex();
@@ -589,31 +588,31 @@ void CRepositoryBrowser::FillListCtrlForTreeNode(HTREEITEM treeNode)
 
 void CRepositoryBrowser::FillListCtrlForShadowTree(CShadowFilesTree* pTree)
 {
-	for (auto itShadowTree = pTree->m_ShadowTree.cbegin(); itShadowTree != pTree->m_ShadowTree.cend(); ++itShadowTree)
+	for (auto itShadowTree : pTree->m_ShadowTree)
 	{
 		int icon = m_nIconFolder;
-		if (!(*itShadowTree).second.m_bFolder && !(*itShadowTree).second.m_bSubmodule)
+		if (!itShadowTree.second.m_bFolder && !itShadowTree.second.m_bSubmodule)
 		{
-			icon = SYS_IMAGE_LIST().GetPathIconIndex((*itShadowTree).second.m_sName);
+			icon = SYS_IMAGE_LIST().GetPathIconIndex(itShadowTree.second.m_sName);
 		}
 
-		const int indexItem = m_RepoList.InsertItem(m_RepoList.GetItemCount(), (*itShadowTree).second.m_sName, icon);
+		const int indexItem = m_RepoList.InsertItem(m_RepoList.GetItemCount(), itShadowTree.second.m_sName, icon);
 
-		if ((*itShadowTree).second.m_bSubmodule)
+		if (itShadowTree.second.m_bSubmodule)
 		{
 			m_RepoList.SetItemState(indexItem, INDEXTOOVERLAYMASK(OVERLAY_EXTERNAL), LVIS_OVERLAYMASK);
 		}
-		if ((*itShadowTree).second.m_bExecutable)
+		if (itShadowTree.second.m_bExecutable)
 			m_RepoList.SetItemState(indexItem, INDEXTOOVERLAYMASK(OVERLAY_EXECUTABLE), LVIS_OVERLAYMASK);
-		if ((*itShadowTree).second.m_bSymlink)
+		if (itShadowTree.second.m_bSymlink)
 			m_RepoList.SetItemState(indexItem, INDEXTOOVERLAYMASK(OVERLAY_SYMLINK), LVIS_OVERLAYMASK);
-		m_RepoList.SetItemData(indexItem, reinterpret_cast<DWORD_PTR>(&(*itShadowTree).second));
-		if (!(*itShadowTree).second.m_bFolder && !(*itShadowTree).second.m_bSubmodule)
+		m_RepoList.SetItemData(indexItem, reinterpret_cast<DWORD_PTR>(&itShadowTree.second));
+		if (!itShadowTree.second.m_bFolder && !itShadowTree.second.m_bSubmodule)
 		{
 			CString temp = str::to_path(itShadowTree->second.m_sName).extension().c_str();
 			m_RepoList.SetItemText(indexItem, eCol_Extension, temp);
 
-			StrFormatByteSize64((*itShadowTree).second.m_iSize, CStrBuf(temp, 20), 20);
+			StrFormatByteSize64(itShadowTree.second.m_iSize, CStrBuf(temp, 20), 20);
 			m_RepoList.SetItemText(indexItem, eCol_FileSize, temp);
 		}
 	}
@@ -659,9 +658,9 @@ void CRepositoryBrowser::UpdateInfoLabel()
 				size_t files = 0, submodules = 0;
 				for (auto itShadowTree = pTree->m_ShadowTree.cbegin(); itShadowTree != pTree->m_ShadowTree.cend(); ++itShadowTree)
 				{
-					if (!(*itShadowTree).second.m_bFolder && !(*itShadowTree).second.m_bSubmodule)
+					if (!itShadowTree.second.m_bFolder && !itShadowTree.second.m_bSubmodule)
 						++files;
-					if ((*itShadowTree).second.m_bSubmodule)
+					if (itShadowTree.second.m_bSubmodule)
 						++submodules;
 				}
 				temp.FormatMessage(IDS_REPOBROWSE_INFO, pTree->m_sName, files, submodules, pTree->m_ShadowTree.size() - files - submodules, pTree->m_ShadowTree.size());
@@ -859,7 +858,7 @@ void CRepositoryBrowser::ShowContextMenu(CPoint point, TShadowFilesTreeList &sel
 	case eCmd_CompareWC:
 		{
 			CTGitPath file(selectedLeafs.at(0)->GetFullName().GetString());
-			CGitDiff::Diff(GetSafeHwnd(), &file, &file, GitRev::GetWorkingCopyRef(), m_sRevision);
+			CGitDiff::Diff(GetSafeHwnd(), file, file, GitRev::GetWorkingCopyRef(), m_sRevision);
 		}
 		break;
 	case eCmd_Revert:
@@ -867,7 +866,7 @@ void CRepositoryBrowser::ShowContextMenu(CPoint point, TShadowFilesTreeList &sel
 			int count = 0;
 			for (auto itShadowTree = selectedLeafs.cbegin(); itShadowTree != selectedLeafs.cend(); ++itShadowTree)
 			{
-				if (RevertItemToVersion((*itShadowTree)->GetFullName()))
+				if (RevertItemToVersion(itShadowTree->GetFullName()))
 					++count;
 				else
 					break;
@@ -885,7 +884,7 @@ void CRepositoryBrowser::ShowContextMenu(CPoint point, TShadowFilesTreeList &sel
 			CString sClipboard;
 			for (auto itShadowTree = selectedLeafs.cbegin(); itShadowTree != selectedLeafs.cend(); ++itShadowTree)
 			{
-				sClipboard += (*itShadowTree)->m_sName + L"\r\n";
+				sClipboard += itShadowTree->m_sName + L"\r\n";
 			}
 			wil::SetClipboardText(sClipboard);
 		}
@@ -1396,13 +1395,13 @@ void CRepositoryBrowser::RecursivelyAdd(CTGitPathList& toExport, CShadowFilesTre
 
 	for (auto itShadowTree = pTree->m_ShadowTree.begin(); itShadowTree != pTree->m_ShadowTree.end(); ++itShadowTree)
 	{
-		if ((*itShadowTree).second.m_bFolder)
+		if (itShadowTree.second.m_bFolder)
 		{
-			RecursivelyAdd(toExport, &(*itShadowTree).second);
+			RecursivelyAdd(toExport, &itShadowTree.second);
 			continue;
 		}
 		CTGitPath path;
-		path.SetFromGit(tgit::str::StringView((*itShadowTree).second.GetFullName()), (*itShadowTree).second.m_bSubmodule);
+		path.SetFromGit(tgit::str::StringView(itShadowTree.second.GetFullName()), itShadowTree.second.m_bSubmodule);
 		toExport.AddPath(path);
 	}
 }

@@ -32,7 +32,7 @@ CSubmoduleDiffDlg::CSubmoduleDiffDlg(CWnd* pParent /*=nullptr*/)
 	, m_bFromOK(false)
 	, m_bToOK(false)
 	, m_bDirty(false)
-	, m_nChangeType(CGitDiff::ChangeType::Unknown)
+	, m_nChangeType(misc_constants::GitDiffChangeType::Unknown)
 	, m_bRefresh(false)
 {
 }
@@ -122,9 +122,9 @@ BOOL CSubmoduleDiffDlg::OnInitDialog()
 	GetDlgItem(IDC_CHANGETYPE)->SetWindowText(changeTypeTable[static_cast<int>(m_nChangeType)]);
 
 	DialogEnableWindow(IDC_SHOW_DIFF, m_bFromOK && m_bToOK);
-	if (m_nChangeType == CGitDiff::ChangeType::Identical)
+	if (m_nChangeType == misc_constants::GitDiffChangeType::Identical)
 		m_ctrlShowDiffBtn.AddEntry(MAKEINTRESOURCE(IDS_LOG_POPUP_COMPARE));
-	else if (m_bDirty && m_nChangeType != CGitDiff::ChangeType::Unknown)
+	else if (m_bDirty && m_nChangeType != misc_constants::GitDiffChangeType::Unknown)
 	{
 		m_ctrlShowDiffBtn.AddEntry(MAKEINTRESOURCE(IDS_PROC_SHOWDIFF));
 		m_ctrlShowDiffBtn.AddEntry(MAKEINTRESOURCE(IDS_LOG_POPUP_COMPARE));
@@ -144,30 +144,30 @@ HBRUSH CSubmoduleDiffDlg::GetInvalidBrush(CDC* pDC)
 	return CreateSolidBrush(RGB(255, 0, 0));
 }
 
-HBRUSH CSubmoduleDiffDlg::GetChangeTypeBrush(CDC* pDC, const CGitDiff::ChangeType& changeType)
+HBRUSH CSubmoduleDiffDlg::GetChangeTypeBrush(CDC* pDC, const misc_constants::GitDiffChangeType& changeType)
 {
-	if (changeType == CGitDiff::ChangeType::FastForward)
+	if (changeType == misc_constants::GitDiffChangeType::FastForward)
 	{
 		// light green
 		pDC->SetBkColor(RGB(211, 249, 154));
 		pDC->SetTextColor(RGB(0, 0, 0));
 		return CreateSolidBrush(RGB(211, 249, 154));
 	}
-	if (changeType == CGitDiff::ChangeType::Rewind)
+	if (changeType == misc_constants::GitDiffChangeType::Rewind)
 	{
 		// pink
 		pDC->SetBkColor(RGB(249, 199, 229));
 		pDC->SetTextColor(RGB(0, 0, 0));
 		return CreateSolidBrush(RGB(249, 199, 229));
 	}
-	if (changeType == CGitDiff::ChangeType::NewerTime)
+	if (changeType == misc_constants::GitDiffChangeType::NewerTime)
 	{
 		// light blue
 		pDC->SetBkColor(RGB(176, 223, 244));
 		pDC->SetTextColor(RGB(0, 0, 0));
 		return CreateSolidBrush(RGB(176, 223, 244));
 	}
-	if (changeType == CGitDiff::ChangeType::OlderTime)
+	if (changeType == misc_constants::GitDiffChangeType::OlderTime)
 	{
 		// light orange
 		pDC->SetBkColor(RGB(244, 207, 159));
@@ -198,7 +198,7 @@ HBRUSH CSubmoduleDiffDlg::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
 			return CreateSolidBrush(RGB(255, 255, 0));
 		}
 
-		if (pWnd->GetDlgCtrlID() == IDC_CHANGETYPE && m_nChangeType != CGitDiff::ChangeType::Identical)
+		if (pWnd->GetDlgCtrlID() == IDC_CHANGETYPE && m_nChangeType != misc_constants::GitDiffChangeType::Identical)
 			return GetChangeTypeBrush(pDC, m_nChangeType);
 	}
 
@@ -216,7 +216,7 @@ BOOL CSubmoduleDiffDlg::PreTranslateMessage(MSG* pMsg)
 	return CResizableStandAloneDialog::PreTranslateMessage(pMsg);
 }
 
-void CSubmoduleDiffDlg::SetDiff(const CString& path, bool toIsWorkingCopy, const CGitHash& fromHash, const CString& fromSubject, bool fromOK, const CGitHash& toHash, const CString& toSubject, bool toOK, bool dirty, CGitDiff::ChangeType changeType)
+void CSubmoduleDiffDlg::SetDiff(const CString& path, bool toIsWorkingCopy, const CGitHash& fromHash, const CString& fromSubject, bool fromOK, const CGitHash& toHash, const CString& toSubject, bool toOK, bool dirty, misc_constants::GitDiffChangeType changeType)
 {
 	m_bToIsWorkingCopy = toIsWorkingCopy;
 
@@ -252,11 +252,11 @@ void CSubmoduleDiffDlg::OnBnClickedLog2()
 void CSubmoduleDiffDlg::OnBnClickedShowDiff()
 {
 	CString sCmd;
-	if (m_nChangeType == CGitDiff::ChangeType::Identical)
+	if (m_nChangeType == misc_constants::GitDiffChangeType::Identical)
 		sCmd.Format(L"/command:repostatus /path:%s", str::EscapeCmdValue(g_Git.CombinePath(m_sPath).native()).c_str());
 	else
 	{
-		sCmd.Format(L"/command:showcompare /path:%s /revision1:%s /revision2:%s", str::EscapeCmdValue(g_Git.CombinePath(m_sPath).native()).c_str(),(m_sFromHash.ToString()).c_str(), ((m_bDirty && m_nChangeType == CGitDiff::ChangeType::Unknown) || m_ctrlShowDiffBtn.GetCurrentEntry() == 1) ? GitRev::GetWorkingCopyRef() : (m_sToHash.ToString()).c_str());
+		sCmd.Format(L"/command:showcompare /path:%s /revision1:%s /revision2:%s", str::EscapeCmdValue(g_Git.CombinePath(m_sPath).native()).c_str(),(m_sFromHash.ToString()).c_str(), ((m_bDirty && m_nChangeType == misc_constants::GitDiffChangeType::Unknown) || m_ctrlShowDiffBtn.GetCurrentEntry() == 1) ? GitRev::GetWorkingCopyRef() : (m_sToHash.ToString()).c_str());
 
 		if (!!(GetAsyncKeyState(VK_SHIFT) & 0x8000))
 			sCmd += L" /alternative";

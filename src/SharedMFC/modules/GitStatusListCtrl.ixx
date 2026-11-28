@@ -5,10 +5,9 @@ module;
 // IStatusListActions (StatusListActions::Default is the stock implementation).
 #include "Utils/MyMemDC.h"
 #include "Utils/SysImageList.h"
-
-
-
 export module GitStatusListCtrl;
+
+
 import tgit;
 import wil.MFC;
 // CTGitPath/CTGitPathList are the vocabulary of this module's exported API;
@@ -30,6 +29,8 @@ import ConfigureGitExe;
 import TGitDataObject;
 import IconMenu;
 import LogDataVector;
+import GitDiff;
+
 
 using namespace GitIndex;
 using namespace tgit;
@@ -2856,8 +2857,8 @@ void CGitStatusListCtrl::OnContextMenuList(CWnd* pWnd, CPoint point) {
 					reg.removeValue();
 				CTGitPath savedFile(m_sMarkForDiffFilename.GetString());
 				CGitDiff::Diff(GetParentHWND(),
-				               filepath,
-				               &savedFile,
+				               *filepath,
+				               savedFile,
 				               CString((m_CurrentVersion.ToString()).c_str()),
 				               m_sMarkForDiffVersion,
 				               false,
@@ -3633,8 +3634,8 @@ void CGitStatusListCtrl::StartDiffTwo(int fileindex) {
 		CGitDiff::DiffNull(GetParentHWND(), &file1, CString((m_Rev2.ToString()).c_str()), false, 0, !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
 	else
 		CGitDiff::Diff(GetParentHWND(),
-		               &file1,
-		               &file1,
+		               file1,
+		               file1,
 		               CString((m_Rev1.ToString()).c_str()),
 		               CString((m_Rev2.ToString()).c_str()),
 		               false,
@@ -3669,7 +3670,7 @@ void CGitStatusListCtrl::StartDiffWC(int fileindex, bool parent) {
 	} else
 		version = (m_CurrentVersion.ToString()).c_str();
 
-	CGitDiff::Diff(GetParentHWND(), &file1, &file1, GitRev::GetWorkingCopyRef(), version, false, false, 0, !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
+	CGitDiff::Diff(GetParentHWND(), file1, file1, GitRev::GetWorkingCopyRef(), version, false, false, 0, !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
 }
 
 
@@ -3715,8 +3716,8 @@ void CGitStatusListCtrl::StartDiff(int fileindex) {
 			                   !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
 		else
 			CGitDiff::Diff(GetParentHWND(),
-			               &file1,
-			               &file2,
+			               file1,
+			               file2,
 			               GitRev::GetWorkingCopyRef(),
 			               L"HEAD" + fromwhere,
 			               false,
@@ -3813,8 +3814,8 @@ void CGitStatusListCtrl::StartDiff(int fileindex) {
 					str.Format(L"^%d", (file1.m_ParentNo & TGitPath::PARENT_MASK) + 1);
 				const CString currentVersion(m_CurrentVersion.ToString().c_str());
 				CGitDiff::Diff(GetParentHWND(),
-				               &file1,
-				               &file2,
+				               file1,
+				               file2,
 				               currentVersion,
 				               currentVersion + str,
 				               false,

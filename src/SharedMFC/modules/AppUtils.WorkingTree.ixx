@@ -244,8 +244,8 @@ bool ConflictEdit(HWND hWnd, CTGitPath& path, bool bAlternativeTool = false, boo
 			subgit.GetHash(baseHash, L"HEAD");
 		}
 
-		auto changeTypeMine = CGitDiff::ChangeType::Unknown;
-		auto changeTypeTheirs = CGitDiff::ChangeType::Unknown;
+		auto changeTypeMine = misc_constants::GitDiffChangeType::Unknown;
+		auto changeTypeTheirs = misc_constants::GitDiffChangeType::Unknown;
 
 		bool baseOK = false, mineOK = false, theirsOK = false;
 		CString baseSubject, mineSubject, theirsSubject;
@@ -259,8 +259,8 @@ bool ConflictEdit(HWND hWnd, CTGitPath& path, bool bAlternativeTool = false, boo
 		}
 		else if (baseHash.IsEmpty() && localHash.IsEmpty() && !remoteHash.IsEmpty()) // merge conflict with no submodule, but submodule in merged revision (not initialized)
 		{
-			changeTypeMine = CGitDiff::ChangeType::Identical;
-			changeTypeTheirs = CGitDiff::ChangeType::NewSubmodule;
+			changeTypeMine = misc_constants::GitDiffChangeType::Identical;
+			changeTypeTheirs = misc_constants::GitDiffChangeType::NewSubmodule;
 			baseSubject.LoadString(IDS_CONFLICT_NOSUBMODULE);
 			mineSubject = baseSubject;
 			theirsSubject.LoadString(IDS_CONFLICT_SUBMODULENOTINITIALIZED);
@@ -271,8 +271,8 @@ bool ConflictEdit(HWND hWnd, CTGitPath& path, bool bAlternativeTool = false, boo
 			baseSubject.LoadString(IDS_CONFLICT_SUBMODULENOTINITIALIZED);
 			mineSubject = baseSubject;
 			theirsSubject.LoadString(IDS_CONFLICT_SUBMODULENOTINITIALIZED);
-			changeTypeMine = CGitDiff::ChangeType::Identical;
-			changeTypeTheirs = CGitDiff::ChangeType::DeleteSubmodule;
+			changeTypeMine = misc_constants::GitDiffChangeType::Identical;
+			changeTypeTheirs = misc_constants::GitDiffChangeType::DeleteSubmodule;
 		}
 		else if (!baseHash.IsEmpty() && !localHash.IsEmpty() && !remoteHash.IsEmpty()) // base has submodule, mine has submodule and theirs also, but not initialized
 		{
@@ -280,7 +280,7 @@ bool ConflictEdit(HWND hWnd, CTGitPath& path, bool bAlternativeTool = false, boo
 			mineSubject = baseSubject;
 			theirsSubject = baseSubject;
 			if (baseHash == localHash)
-				changeTypeMine = CGitDiff::ChangeType::Identical;
+				changeTypeMine = misc_constants::GitDiffChangeType::Identical;
 		}
 		else if (baseHash.IsEmpty() && !localHash.IsEmpty() && !remoteHash.IsEmpty())
 		{
@@ -289,14 +289,14 @@ bool ConflictEdit(HWND hWnd, CTGitPath& path, bool bAlternativeTool = false, boo
 			if (remoteIsFile)
 			{
 				theirsSubject.LoadString(IDS_CONFLICT_NOTASUBMODULE);
-				changeTypeMine = CGitDiff::ChangeType::NewSubmodule;
+				changeTypeMine = misc_constants::GitDiffChangeType::NewSubmodule;
 			}
 			else
 				theirsSubject.LoadString(IDS_CONFLICT_SUBMODULENOTINITIALIZED);
 			if (localIsFile)
 			{
 				mineSubject.LoadString(IDS_CONFLICT_NOTASUBMODULE);
-				changeTypeTheirs = CGitDiff::ChangeType::NewSubmodule;
+				changeTypeTheirs = misc_constants::GitDiffChangeType::NewSubmodule;
 			}
 			else
 				mineSubject.LoadString(IDS_CONFLICT_SUBMODULENOTINITIALIZED);
@@ -307,24 +307,24 @@ bool ConflictEdit(HWND hWnd, CTGitPath& path, bool bAlternativeTool = false, boo
 			if (localHash.IsEmpty())
 			{
 				mineSubject.LoadString(IDS_CONFLICT_SUBMODULENOTINITIALIZED);
-				changeTypeMine = CGitDiff::ChangeType::DeleteSubmodule;
+				changeTypeMine = misc_constants::GitDiffChangeType::DeleteSubmodule;
 			}
 			else
 			{
 				mineSubject.LoadString(IDS_CONFLICT_SUBMODULENOTINITIALIZED);
 				if (localHash == baseHash)
-					changeTypeMine = CGitDiff::ChangeType::Identical;
+					changeTypeMine = misc_constants::GitDiffChangeType::Identical;
 			}
 			if (remoteHash.IsEmpty())
 			{
 				theirsSubject.LoadString(IDS_CONFLICT_SUBMODULENOTINITIALIZED);
-				changeTypeTheirs = CGitDiff::ChangeType::DeleteSubmodule;
+				changeTypeTheirs = misc_constants::GitDiffChangeType::DeleteSubmodule;
 			}
 			else
 			{
 				theirsSubject.LoadString(IDS_CONFLICT_SUBMODULENOTINITIALIZED);
 				if (remoteHash == baseHash)
-					changeTypeTheirs = CGitDiff::ChangeType::Identical;
+					changeTypeTheirs = misc_constants::GitDiffChangeType::Identical;
 			}
 		}
 		else

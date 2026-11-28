@@ -1,6 +1,5 @@
 module;
 #include "stdafx.h"
-import GitDiff;
 #include "Utils/SysImageList.h"
 #include "ProtoModules/LoglistUtils.h"
 #include "ProtoModules/HyperLink.h"		// m_ctrlShowPatch
@@ -28,6 +27,7 @@ import GitStatusListCtrl;	// CSorter::A2L, for the numstat columns
 import FilterEdit;				// m_cFilter
 import ACEdit;
 import ACListWnd;
+import GitDiff;
 
 // The revision buttons' pickers (BrowseRefsDlg, LogDlg) are imported by the implementation
 // unit FileDiffDlg.cpp: BrowseRefsDlg constructs a CFileDiffDlg.
@@ -69,10 +69,19 @@ public:
 	CFileDiffDlg(CWnd* pParent = nullptr);
 	~CFileDiffDlg() override;
 
-	void SetDiff(const CTGitPath* path, const GitRev& baseRev1, const GitRev& rev2);
-	void SetDiff(const CTGitPath* path, const CString& baseHash1, const CString& hash2);
+	void SetDiff(const CTGitPath& path, const GitRev& baseRev1, const GitRev& rev2) {
+		m_sFilter = path.GetGitPathString().c_str();
+		m_rev1 = baseRev1;
+		m_rev2 = rev2;
+	}
 
-	void	DoBlame(bool blame = true) {m_bBlame = blame;}
+	void SetDiff(const CTGitPath& path, const CString &baseRev1, const CString& hash2) {
+		m_sFilter = path.GetGitPathString().c_str();
+		m_strRev1 = baseRev1;
+		m_strRev2 = hash2;
+	}
+
+	void DoBlame(bool blame = true) {m_bBlame = blame;}
 
 	enum { IDD = IDD_DIFFFILES };
 
@@ -263,37 +272,6 @@ BEGIN_MESSAGE_MAP(CFileDiffDlg, CResizableStandAloneDialog)
 	ON_WM_MOVING()
 	ON_WM_SIZING()
 END_MESSAGE_MAP()
-
-
-void CFileDiffDlg::SetDiff(const CTGitPath* path, const GitRev& baseRev1, const GitRev& rev2)
-{
-	if (path)
-		m_sFilter = path->GetGitPathString().c_str();
-	m_rev1 = baseRev1;
-	m_rev2 = rev2;
-}
-
-void CFileDiffDlg::SetDiff(const CTGitPath* path, const CString &baseRev1, const CString& hash2)
-{
-	if (path)
-		m_sFilter = path->GetGitPathString().c_str();
-
-	m_strRev1 = baseRev1;
-	m_strRev2 = hash2;
-}
-
-
-void CFileDiffDlg::SetDiff(const CTGitPath* path, const CString &baseRev1, const CString& rev2) {
-	if (path)
-		m_sFilter = path->GetGitPathString().c_str();
-	m_rev1 = baseRev1;
-	m_rev2 = rev2;
-}
-
-void CFileDiffDlg::SetDiff(const CTGitPath* path, const GitRev& baseRev1, const GitRev& rev2) {
-	return SetDiff(path, baseRev1, rev2);
-
-}
 
 
 
@@ -591,7 +569,7 @@ void CFileDiffDlg::DoDiff(const int selIndex, const bool blame)
 	}
 	if (fd1->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED)
 		fd2 = new CTGitPath(fd1->GetGitOldPathString().c_str());
-	CGitDiff::Diff(GetSafeHwnd(), fd1, fd2, CString((m_rev2.m_CommitHash.ToString()).c_str()), CString((m_rev1.m_CommitHash.ToString()).c_str()), blame, FALSE, 0, !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
+	CGitDiff::Diff(GetSafeHwnd(), *fd1, *fd2, CString((m_rev2.m_CommitHash.ToString()).c_str()), CString((m_rev1.m_CommitHash.ToString()).c_str()), blame, FALSE, 0, !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
 	if (fd1 != fd2)
 		delete fd2;
 }

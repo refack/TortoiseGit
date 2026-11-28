@@ -1022,7 +1022,7 @@ public:
 
 
     void SetFromWin(const fs::path& path) {
-        return SetFromWin(path.native(), detail::TryIsDirectory(path));
+        SetFromWin(path.native(), detail::TryIsDirectory(path));
     }
 
 
@@ -1031,7 +1031,7 @@ public:
     /**
      * Set the path from an unknown source.
      */
-    void SetFromUnknown(const std::wstring_view sPath) noexcept {
+    void SetFromUnknown(const std::wstring_view sPath) {
         Reset();
         // Just set whichever path we think is most likely to be used
         SetFwdslashPath(sPath);

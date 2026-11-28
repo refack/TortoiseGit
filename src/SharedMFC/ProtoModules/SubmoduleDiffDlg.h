@@ -18,6 +18,7 @@
 //
 
 #pragma once
+import tgit;
 import MenuButton;
 import StandAloneDlg;	// CHorizontalResizableStandAloneDialog, the base class
 
@@ -32,11 +33,11 @@ public:
 
 	enum { IDD = IDD_DIFFSUBMODULE };
 
-	void SetDiff(const CString& path, bool toIsWorkingCopy, const CGitHash& fromHash, const CString& fromSubject, bool fromOK, const CGitHash& toHash, const CString& toSubject, bool toOK, bool dirty, CGitDiff::ChangeType changeType);
+	void SetDiff(const CString& path, bool toIsWorkingCopy, const CGitHash& fromHash, const CString& fromSubject, bool fromOK, const CGitHash& toHash, const CString& toSubject, bool toOK, bool dirty, misc_constants::GitDiffChangeType changeType);
 	bool IsRefresh() const { return m_bRefresh; }
 
 	static HBRUSH GetInvalidBrush(CDC* pDC);
-	static HBRUSH GetChangeTypeBrush(CDC* pDC, const CGitDiff::ChangeType& changeType);
+	static HBRUSH GetChangeTypeBrush(CDC* pDC, const misc_constants::GitDiffChangeType& changeType);
 
 protected:
 	void DoDataExchange(CDataExchange* pDX) override;    // DDX/DDV support
@@ -63,6 +64,6 @@ protected:
 	CString	m_sToSubject;
 	bool	m_bToOK;
 	bool	m_bDirty;
-	CGitDiff::ChangeType m_nChangeType;
+	misc_constants::GitDiffChangeType m_nChangeType;
 	bool	m_bRefresh;
 };

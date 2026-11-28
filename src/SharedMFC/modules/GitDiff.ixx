@@ -10,8 +10,6 @@ import TGitMessageBox;
 import TempFiles;
 import ConfigureGitExe;
 
-#include "ProtoModules/SubmoduleDiffDlg.h"
-
 
 
 export class CGitDiff {
@@ -19,23 +17,7 @@ public:
     CGitDiff() = delete;
 
 
-
-    // if you change something here, also update SubmoduleDiffDlg.cpp and SubmoduleResolveConflictDlg.cpp!
-    enum class ChangeType {
-        Unknown,
-        Identical,
-        NewSubmodule,
-        DeleteSubmodule,
-        FastForward,
-        Rewind,
-        NewerTime,
-        OlderTime,
-        SameTime
-    };
-
-
-
-    static void GetSubmoduleChangeType(CGit& subgit, const CGitHash& oldhash, const CGitHash& newhash, bool& oldOK, bool& newOK, ChangeType& changeType,
+    static void GetSubmoduleChangeType(CGit& subgit, const CGitHash& oldhash, const CGitHash& newhash, bool& oldOK, bool& newOK, GitDiffChangeType& changeType,
                                        CString& oldsub, CString& newsub) {
         const int encode = TGitH::GetLogOutputEncode(subgit);
         int oldTime = 0, newTime = 0;
@@ -64,30 +46,30 @@ public:
 
         if (oldhash.IsEmpty()) {
             oldOK = true;
-            changeType = ChangeType::NewSubmodule;
+            changeType = GitDiffChangeType::NewSubmodule;
         } else if (newhash.IsEmpty()) {
             newOK = true;
-            changeType = ChangeType::DeleteSubmodule;
+            changeType = GitDiffChangeType::DeleteSubmodule;
         } else if (oldhash != newhash) {
             const bool ffNewer = subgit.IsFastForward(CString((oldhash.ToString()).c_str()), CString((newhash.ToString()).c_str()));
             if (!ffNewer) {
                 const bool ffOlder = subgit.IsFastForward(CString((newhash.ToString()).c_str()), CString((oldhash.ToString()).c_str()));
                 if (!ffOlder) {
                     if (newTime > oldTime)
-                        changeType = ChangeType::NewerTime;
+                        changeType = GitDiffChangeType::NewerTime;
                     else if (newTime < oldTime)
-                        changeType = ChangeType::OlderTime;
+                        changeType = GitDiffChangeType::OlderTime;
                     else
-                        changeType = ChangeType::SameTime;
+                        changeType = GitDiffChangeType::SameTime;
                 } else
-                    changeType = ChangeType::Rewind;
+                    changeType = GitDiffChangeType::Rewind;
             } else
-                changeType = ChangeType::FastForward;
+                changeType = GitDiffChangeType::FastForward;
         } else if (oldhash == newhash)
-            changeType = ChangeType::Identical;
+            changeType = GitDiffChangeType::Identical;
 
         if (!oldOK || !newOK)
-            changeType = ChangeType::Unknown;
+            changeType = GitDiffChangeType::Unknown;
     }
 
 
@@ -302,17 +284,18 @@ public:
         CGit subgit;
         subgit.m_IsUseGitDLL = false;
         subgit.SetCurrentDirExact(submoduleDir);
-        ChangeType changeType = ChangeType::Unknown;
+        GitDiffChangeType changeType = GitDiffChangeType::Unknown;
 
         if (CTGitPath{subgit.m_CurrentDir}.HasAdminDir())
             GetSubmoduleChangeType(subgit, oldhash, newhash, oldOK, newOK, changeType, oldsub, newsub);
         GitCall::m_CurrentDirStorage = superprojectDir;
 
-        CSubmoduleDiffDlg submoduleDiffDlg(TortoiseProc::GetParentCWnd(hWnd));
-        submoduleDiffDlg.SetDiff(pPath->GetWinPathString().c_str(), isWorkingCopy, oldhash, oldsub, oldOK, newhash, newsub, newOK, dirty, changeType);
-        submoduleDiffDlg.DoModal();
-        if (submoduleDiffDlg.IsRefresh())
-            return 1;
+        std::unreachable();
+        // auto submoduleDiffDlg = CSubmoduleDiffDlg{TortoiseProc::GetParentCWnd(hWnd)};
+        // submoduleDiffDlg.SetDiff(pPath->GetWinPathString().c_str(), isWorkingCopy, oldhash, oldsub, oldOK, newhash, newsub, newOK, dirty, changeType);
+        // submoduleDiffDlg.DoModal();
+        // if (submoduleDiffDlg.IsRefresh())
+        //     return 1;
 
         return 0;
     }
@@ -421,16 +404,15 @@ public:
             }
             GitCall::m_CurrentDirStorage = superprojectDir;
 
-            CSubmoduleDiffDlg submoduleDiffDlg(TortoiseProc::GetParentCWnd(hWnd));
-            if (pPath->m_Action & TGitPath::Actions::LOGACTIONS_DELETED)
-                submoduleDiffDlg.SetDiff(pPath->GetWinPathString().c_str(), false, newhash, newsub, toOK, CGitHash(), L"", false, dirty,
-                                         ChangeType::DeleteSubmodule);
-            else
-                submoduleDiffDlg.SetDiff(pPath->GetWinPathString().c_str(), false, CGitHash(), L"", true, newhash, newsub, toOK, dirty,
-                                         ChangeType::NewSubmodule);
-            submoduleDiffDlg.DoModal();
-            if (submoduleDiffDlg.IsRefresh())
-                return 1;
+            std::unreachable();
+            // auto submoduleDiffDlg = CSubmoduleDiffDlg{TortoiseProc::GetParentCWnd(hWnd)};
+            // if (pPath->m_Action & TGitPath::Actions::LOGACTIONS_DELETED)
+            //     submoduleDiffDlg.SetDiff(pPath->GetWinPathString().c_str(), false, newhash, newsub, toOK, CGitHash(), L"", false, dirty, GitDiffChangeType::DeleteSubmodule);
+            // else
+            //     submoduleDiffDlg.SetDiff(pPath->GetWinPathString().c_str(), false, CGitHash(), L"", true, newhash, newsub, toOK, dirty, GitDiffChangeType::NewSubmodule);
+            // submoduleDiffDlg.DoModal();
+            // if (submoduleDiffDlg.IsRefresh())
+            //     return 1;
 
             return 0;
         }

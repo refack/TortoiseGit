@@ -66,7 +66,7 @@ if(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
     if(CMAKE_VERSION VERSION_LESS 4.5)
         set(CMAKE_CXX_MODULE_STD ON)             # pre-4.5: don't ask for the experimental std
     else()
-	    set(CMAKE_CXX_STDLIB_MODULES_JSON "")     # 4.5+: suppress automatic import std
+	    unset(CMAKE_CXX_STDLIB_MODULES_JSON)     # 4.5+: suppress automatic import std
     endif()
 
     add_compile_options(

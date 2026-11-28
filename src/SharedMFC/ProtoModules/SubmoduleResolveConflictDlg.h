@@ -17,6 +17,7 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 //
 #pragma once
+import tgit;
 import GitDiff;
 import StandAloneDlg;	// CHorizontalResizableStandAloneDialog, the base class
 
@@ -30,7 +31,7 @@ public:
 
 	enum { IDD = IDD_RESOLVESUBMODULECONFLICT };
 
-	void SetDiff(const CString& path, bool revertTheirMy, const CString& baseTitle, const CString& mineTitle, const CString& theirsTitle, const CGitHash& baseHash, const CString& baseSubject, bool baseOK, const CGitHash& mineHash, const CString& mineSubject, bool mineOK, CGitDiff::ChangeType mineChangeType, const CGitHash& theirsHash, const CString& theirsSubject, bool theirsOK, CGitDiff::ChangeType theirsChangeType);
+	void SetDiff(const CString& path, bool revertTheirMy, const CString& baseTitle, const CString& mineTitle, const CString& theirsTitle, const CGitHash& baseHash, const CString& baseSubject, bool baseOK, const CGitHash& mineHash, const CString& mineSubject, bool mineOK, misc_constants::GitDiffChangeType mineChangeType, const CGitHash& theirsHash, const CString& theirsSubject, bool theirsOK, misc_constants::GitDiffChangeType theirsChangeType);
 
 	bool m_bResolved;
 
@@ -64,7 +65,7 @@ protected:
 	CGitHash m_sTheirsHash;
 	CString	m_sTheirsSubject;
 	bool	m_bTheirsOK;
-	CGitDiff::ChangeType m_nChangeTypeMine;
-	CGitDiff::ChangeType m_nChangeTypeTheirs;
+	misc_constants::GitDiffChangeType m_nChangeTypeMine;
+	misc_constants::GitDiffChangeType m_nChangeTypeTheirs;
 	bool	m_bRevertTheirMy;
 };
