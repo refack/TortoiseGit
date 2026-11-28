@@ -1,5 +1,5 @@
 {
-  "$comment-overrides": "tgit-libgit exists only as an overlay port, so the registry baseline has no version for it and vcpkg refuses with 'the baseline does not contain an entry'. The override supplies one. The other overlays (libgit2, ogdf, scintilla) need no such entry because they shadow ports that do exist upstream.",
+  "$comment-overrides": "tgit-libgit and tgit-winsdk exist only as overlay ports, so the registry baseline has no version for them and vcpkg refuses with 'the baseline does not contain an entry'. The overrides supply one. The other overlays (libgit2, ogdf, scintilla) need no such entry because they shadow ports that do exist upstream.",
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
   "name": "tortoisegit",
   "version-string": "3.0.0",
@@ -24,6 +24,7 @@
     "scintilla",
     "simpleini",
     "tgit-libgit",
+    "tgit-winsdk",
     "zlib",
     "wil"
   ],
@@ -31,6 +32,10 @@
     {
       "name": "tgit-libgit",
       "version": "2.55.0.windows.5"
+    },
+    {
+      "name": "tgit-winsdk",
+      "version": "1"
     }
   ]
 }

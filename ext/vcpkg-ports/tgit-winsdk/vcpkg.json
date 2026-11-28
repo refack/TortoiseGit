@@ -1,0 +1,8 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "tgit-winsdk",
+  "version-string": "1",
+  "port-version": 0,
+  "description": "Records which Windows SDK vcpkg's own build environment selected, and links its Include/Lib version directories into the installed tree at configure time. Ships no SDK content.",
+  "supports": "windows & !uwp & !mingw"
+}

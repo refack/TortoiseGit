@@ -43,6 +43,7 @@ find_package(ZLIB REQUIRED)
 find_package(libgit2 CONFIG REQUIRED)
 find_package(GTest CONFIG REQUIRED)
 find_package(ogdf CONFIG REQUIRED)
+find_package(tgit-winsdk CONFIG REQUIRED)
 
 add_compile_options(
     -utf-8
@@ -130,6 +131,16 @@ link_directories(
     "$<$<CONFIG:Debug>:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/debug/lib>"
     "$<$<CONFIG:Release>:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib>"
 )
+
+# The Windows SDK on the command line, not only in vcvars' INCLUDE/LIB: an entry
+# replayed from compile_commands.json (clang-tidy, cl-shim, a hand-run cl)
+# carries its flags but not the environment it ran in. The paths go through the
+# vcpkg_installed/<triplet>/winsdk junctions tgit-winsdk's config script makes,
+# so they name no SDK version and follow the SDK vcpkg built every port with.
+# -external:I and /LIBPATH are searched before INCLUDE/LIB, so inside a
+# Developer Prompt these simply win over the same directories.
+include_directories(SYSTEM ${TGIT_WINSDK_INCLUDE_DIRS})
+link_directories(${TGIT_WINSDK_LIBRARY_DIRS})
 
 
 # Every executable and DLL - tests included - shares one directory, as the MSBuild
