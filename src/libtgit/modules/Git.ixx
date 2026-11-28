@@ -1262,7 +1262,7 @@ public:
 
     /// A CStringW - the MFC UI's. Constrained, so a literal still binds the std one.
     template <tgit::str::IsATLCStringDuck TStr>
-    int GetHash(CGitHash& hash, const TStr& friendname) { return GetHash(hash, str::to_std(friendname)); }
+    static int GetHash(CGitHash& hash, const TStr& friendname) { return GetHash(hash, str::to_std(friendname)); }
 
 
     static int GetHash(git_repository* repo, CGitHash& hash, std::wstring_view friendname, bool skipFastCheck = false);
