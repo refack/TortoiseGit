@@ -180,7 +180,7 @@ BEGIN_MESSAGE_MAP(CSetSavedDataPage, ISettingsPropPage)
 	ON_BN_CLICKED(IDC_ACTIONLOGSHOW, &CSetSavedDataPage::OnBnClickedActionlogshow)
 	ON_BN_CLICKED(IDC_ACTIONLOGCLEAR, &CSetSavedDataPage::OnBnClickedActionlogclear)
 	ON_BN_CLICKED(IDC_TEMPFILESCLEAR, &CSetSavedDataPage::OnBnClickedTempfileclear)
-	ON_EN_CHANGE(IDC_MAXLINES, OnModified)
+	ON_EN_CHANGE(IDC_MAXLINES, &CSetSavedDataPage::OnModified)
 	ON_BN_CLICKED(IDC_STOREDDECISIONSCLEAR, &CSetSavedDataPage::OnBnClickedStoreddecisionsclear)
 END_MESSAGE_MAP()
 

@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2009-2019, 2023, 2025-2026 - TortoiseGit
 
@@ -220,10 +220,10 @@ protected:
 	DDX_Control(pDX, IDC_COMBOBOXEX_LOCAL_BRANCH,		m_ctrlLocalBranch);      \
 	DDX_Control(pDX, IDC_COMBOBOXEX_REMOTE_BRANCH,		m_ctrlRemoteBranch);
 #define BRANCH_COMBOX_EVENT \
-	ON_CBN_SELCHANGE(IDC_COMBOBOXEX_LOCAL_BRANCH,   OnCbnSelchangeLocalBranch)	\
-	ON_CBN_SELCHANGE(IDC_COMBOBOXEX_REMOTE_BRANCH,  OnCbnSelchangeRemoteBranch)	\
-	ON_BN_CLICKED(IDC_BUTTON_LOCAL_BRANCH,			OnBnClickedButtonBrowseLocalBranch) \
-	ON_BN_CLICKED(IDC_BUTTON_REMOTE_BRANCH,			OnBnClickedButtonBrowseRemoteBranch)
+	ON_CBN_SELCHANGE(IDC_COMBOBOXEX_LOCAL_BRANCH,   &ThisClass::OnCbnSelchangeLocalBranch)	\
+	ON_CBN_SELCHANGE(IDC_COMBOBOXEX_REMOTE_BRANCH,  &ThisClass::OnCbnSelchangeRemoteBranch)	\
+	ON_BN_CLICKED(IDC_BUTTON_LOCAL_BRANCH,			&ThisClass::OnBnClickedButtonBrowseLocalBranch) \
+	ON_BN_CLICKED(IDC_BUTTON_REMOTE_BRANCH,			&ThisClass::OnBnClickedButtonBrowseRemoteBranch)
 #define BRANCH_COMBOX_ADD_ANCHOR() \
 	AddAnchor(IDC_COMBOBOXEX_LOCAL_BRANCH,TOP_LEFT);\
 	AddAnchor(IDC_COMBOBOXEX_REMOTE_BRANCH,TOP_RIGHT);\

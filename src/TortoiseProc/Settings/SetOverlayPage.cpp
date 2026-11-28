@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2008-2009,2011,2013-2017, 2025 - TortoiseGit
 // Copyright (C) 2003-2008, 2011, 2017 - TortoiseSVN
@@ -99,17 +99,17 @@ void CSetOverlayPage::DoDataExchange(CDataExchange* pDX)
 }
 
 BEGIN_MESSAGE_MAP(CSetOverlayPage, ISettingsPropPage)
-	ON_BN_CLICKED(IDC_REMOVABLE, OnChange)
+	ON_BN_CLICKED(IDC_REMOVABLE, &CSetOverlayPage::OnChange)
 	ON_BN_CLICKED(IDC_FLOPPY, &CSetOverlayPage::OnChange)
-	ON_BN_CLICKED(IDC_NETWORK, OnChange)
-	ON_BN_CLICKED(IDC_FIXED, OnChange)
-	ON_BN_CLICKED(IDC_CDROM, OnChange)
-	ON_BN_CLICKED(IDC_UNKNOWN, OnChange)
-	ON_BN_CLICKED(IDC_RAM, OnChange)
-	ON_BN_CLICKED(IDC_ONLYEXPLORER, OnChange)
+	ON_BN_CLICKED(IDC_NETWORK, &CSetOverlayPage::OnChange)
+	ON_BN_CLICKED(IDC_FIXED, &CSetOverlayPage::OnChange)
+	ON_BN_CLICKED(IDC_CDROM, &CSetOverlayPage::OnChange)
+	ON_BN_CLICKED(IDC_UNKNOWN, &CSetOverlayPage::OnChange)
+	ON_BN_CLICKED(IDC_RAM, &CSetOverlayPage::OnChange)
+	ON_BN_CLICKED(IDC_ONLYEXPLORER, &CSetOverlayPage::OnChange)
 	ON_BN_CLICKED(IDC_ONLYNONELEVATED, &CSetOverlayPage::OnChange)
-	ON_EN_CHANGE(IDC_EXCLUDEPATHS, OnChange)
-	ON_EN_CHANGE(IDC_INCLUDEPATHS, OnChange)
+	ON_EN_CHANGE(IDC_EXCLUDEPATHS, &CSetOverlayPage::OnChange)
+	ON_EN_CHANGE(IDC_INCLUDEPATHS, &CSetOverlayPage::OnChange)
 	ON_BN_CLICKED(IDC_CACHEDEFAULT, &CSetOverlayPage::OnChange)
 	ON_BN_CLICKED(IDC_CACHESHELL, &CSetOverlayPage::OnChange)
 	ON_BN_CLICKED(IDC_CACHESHELL2, &CSetOverlayPage::OnChange)

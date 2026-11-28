@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2008-2019, 2023-2025 - TortoiseGit
 // Copyright (C) 2003-2008 - TortoiseSVN
@@ -66,14 +66,14 @@ void CGitProgressDlg::DoDataExchange(CDataExchange* pDX)
 }
 
 BEGIN_MESSAGE_MAP(CGitProgressDlg, CResizableStandAloneDialog)
-	ON_BN_CLICKED(IDC_LOGBUTTON, OnBnClickedLogbutton)
+	ON_BN_CLICKED(IDC_LOGBUTTON, &CGitProgressDlg::OnBnClickedLogbutton)
 	ON_WM_CLOSE()
 	ON_WM_SETCURSOR()
 	ON_EN_SETFOCUS(IDC_INFOTEXT, &CGitProgressDlg::OnEnSetfocusInfotext)
 	ON_WM_CTLCOLOR()
-	ON_MESSAGE(WM_PROG_CMD_FINISH, OnCmdEnd)
-	ON_MESSAGE(WM_PROG_CMD_START, OnCmdStart)
-	ON_REGISTERED_MESSAGE(TaskBarButtonCreated, OnTaskbarBtnCreated)
+	ON_MESSAGE(WM_PROG_CMD_FINISH, &CGitProgressDlg::OnCmdEnd)
+	ON_MESSAGE(WM_PROG_CMD_START, &CGitProgressDlg::OnCmdStart)
+	ON_REGISTERED_MESSAGE(TaskBarButtonCreated, &CGitProgressDlg::OnTaskbarBtnCreated)
 END_MESSAGE_MAP()
 
 

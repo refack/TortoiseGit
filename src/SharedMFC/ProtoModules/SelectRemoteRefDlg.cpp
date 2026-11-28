@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2012-2017, 2019-2020, 2024-2025 - TortoiseGit
 
@@ -44,7 +44,7 @@ void CSelectRemoteRefDlg::DoDataExchange(CDataExchange* pDX)
 }
 
 BEGIN_MESSAGE_MAP(CSelectRemoteRefDlg, CHorizontalResizableStandAloneDialog)
-	ON_BN_CLICKED(IDOK, OnBnClickedOk)
+	ON_BN_CLICKED(IDOK, &CSelectRemoteRefDlg::OnBnClickedOk)
 END_MESSAGE_MAP()
 
 BOOL CSelectRemoteRefDlg::OnInitDialog()

@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2022, 2025 - TortoiseGit
 
@@ -23,6 +23,7 @@
 import tgit;
 
 import AppUtils.Window;
+import wil.MFC;
 import BrowseFolder;
 import GitLogListBase;
 #include "CreateWorktreeDlg.h"
@@ -59,12 +60,12 @@ BEGIN_MESSAGE_MAP(CCreateWorktreeDlg, CResizableStandAloneDialog)
 	CHOOSE_VERSION_EVENT
 	ON_BN_CLICKED(IDOK, &CCreateWorktreeDlg::OnBnClickedOk)
 	ON_BN_CLICKED(IDC_BUTTON_DIR, &CCreateWorktreeDlg::OnBnClickedWorkdirDirBrowse)
-	ON_BN_CLICKED(IDC_CHECK_BRANCH, OnBnClickedCheckBranch)
-	ON_BN_CLICKED(IDC_CHECK_DETACH, OnBnClickedCheckDetach)
-	ON_CBN_SELCHANGE(IDC_COMBOBOXEX_BRANCH, OnCbnEditchangeComboboxexVersion)
-	ON_CBN_SELCHANGE(IDC_COMBOBOXEX_TAGS, OnCbnEditchangeComboboxexVersion)
-	ON_CBN_EDITCHANGE(IDC_COMBOBOXEX_VERSION, OnCbnEditchangeComboboxexVersion)
-	ON_EN_CHANGE(IDC_WORKTREE_DIR, OnCbnEditchangeComboboxexVersion)
+	ON_BN_CLICKED(IDC_CHECK_BRANCH, &CCreateWorktreeDlg::OnBnClickedCheckBranch)
+	ON_BN_CLICKED(IDC_CHECK_DETACH, &CCreateWorktreeDlg::OnBnClickedCheckDetach)
+	ON_CBN_SELCHANGE(IDC_COMBOBOXEX_BRANCH, &CCreateWorktreeDlg::OnCbnEditchangeComboboxexVersion)
+	ON_CBN_SELCHANGE(IDC_COMBOBOXEX_TAGS, &CCreateWorktreeDlg::OnCbnEditchangeComboboxexVersion)
+	ON_CBN_EDITCHANGE(IDC_COMBOBOXEX_VERSION, &CCreateWorktreeDlg::OnCbnEditchangeComboboxexVersion)
+	ON_EN_CHANGE(IDC_WORKTREE_DIR, &CCreateWorktreeDlg::OnCbnEditchangeComboboxexVersion)
 	ON_WM_DESTROY()
 END_MESSAGE_MAP()
 

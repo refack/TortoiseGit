@@ -24,6 +24,7 @@ import tgit;
 import TortoiseProc;
 import TGitMessageBox;
 import AppUtils.Window;
+import wil.MFC;
 import ConfigureGitExe;
 import GitLogListBase;
 #include "ExportDlg.h"
@@ -51,9 +52,9 @@ void CExportDlg::DoDataExchange(CDataExchange* pDX)
 
 
 BEGIN_MESSAGE_MAP(CExportDlg, CHorizontalResizableStandAloneDialog)
-	ON_BN_CLICKED(IDC_EXPORTFILE_BROWSE, OnBnClickedCheckoutdirectoryBrowse)
-	ON_EN_CHANGE(IDC_EXPORTFILE, OnEnChangeCheckoutdirectory)
-	ON_BN_CLICKED(IDC_WHOLE_PROJECT, OnBnClickedWholeProject)
+	ON_BN_CLICKED(IDC_EXPORTFILE_BROWSE, &CExportDlg::OnBnClickedCheckoutdirectoryBrowse)
+	ON_EN_CHANGE(IDC_EXPORTFILE, &CExportDlg::OnEnChangeCheckoutdirectory)
+	ON_BN_CLICKED(IDC_WHOLE_PROJECT, &CExportDlg::OnBnClickedWholeProject)
 	CHOOSE_VERSION_EVENT
 	ON_WM_DESTROY()
 END_MESSAGE_MAP()

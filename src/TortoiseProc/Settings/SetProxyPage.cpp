@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2010-2017, 2019, 2025 - TortoiseGit
 // Copyright (C) 2003-2007 - TortoiseSVN
@@ -58,13 +58,13 @@ void CSetProxyPage::DoDataExchange(CDataExchange* pDX)
 
 
 BEGIN_MESSAGE_MAP(CSetProxyPage, ISettingsPropPage)
-	ON_EN_CHANGE(IDC_SERVERADDRESS, OnChange)
-	ON_EN_CHANGE(IDC_SERVERPORT, OnChange)
-	ON_EN_CHANGE(IDC_USERNAME, OnChange)
-	ON_EN_CHANGE(IDC_PASSWORD, OnChange)
-	ON_EN_CHANGE(IDC_SSHCLIENT, OnChange)
-	ON_BN_CLICKED(IDC_ENABLE, OnBnClickedEnable)
-	ON_BN_CLICKED(IDC_SSHBROWSE, OnBnClickedSshbrowse)
+	ON_EN_CHANGE(IDC_SERVERADDRESS, &CSetProxyPage::OnChange)
+	ON_EN_CHANGE(IDC_SERVERPORT, &CSetProxyPage::OnChange)
+	ON_EN_CHANGE(IDC_USERNAME, &CSetProxyPage::OnChange)
+	ON_EN_CHANGE(IDC_PASSWORD, &CSetProxyPage::OnChange)
+	ON_EN_CHANGE(IDC_SSHCLIENT, &CSetProxyPage::OnChange)
+	ON_BN_CLICKED(IDC_ENABLE, &CSetProxyPage::OnBnClickedEnable)
+	ON_BN_CLICKED(IDC_SSHBROWSE, &CSetProxyPage::OnBnClickedSshbrowse)
 END_MESSAGE_MAP()
 
 HRESULT StringEscape(const CString& str_in, CString* escaped_string) {

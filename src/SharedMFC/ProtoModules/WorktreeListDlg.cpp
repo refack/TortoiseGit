@@ -43,7 +43,7 @@ BEGIN_MESSAGE_MAP(CWorktreeListDlg, CResizableStandAloneDialog)
 	ON_WM_SETCURSOR()
 	ON_BN_CLICKED(IDC_BUTTON_ADD, &CWorktreeListDlg::OnBnClickedButtonAdd)
 	ON_BN_CLICKED(IDC_BUTTON_PRUNE, &CWorktreeListDlg::OnBnClickedButtonPrune)
-	ON_NOTIFY(NM_DBLCLK, IDC_WORKTREE_LIST, OnNMDblclkWorktreeList)
+	ON_NOTIFY(NM_DBLCLK, IDC_WORKTREE_LIST, &CWorktreeListDlg::OnNMDblclkWorktreeList)
 END_MESSAGE_MAP()
 
 // CWorktreeListDlg message handlers

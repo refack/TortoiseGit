@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2003-2008 - TortoiseSVN
 // Copyright (C) 2011-2013, 2016-2017, 2020, 2025 - TortoiseGit
@@ -54,7 +54,7 @@ void CSettingsColors::DoDataExchange(CDataExchange* pDX)
 
 
 BEGIN_MESSAGE_MAP(CSettingsColors, ISettingsPropPage)
-	ON_BN_CLICKED(IDC_RESTORE, OnBnClickedRestore)
+	ON_BN_CLICKED(IDC_RESTORE, &CSettingsColors::OnBnClickedRestore)
 	ON_BN_CLICKED(IDC_CONFLICTCOLOR, &CSettingsColors::OnBnClickedColor)
 	ON_BN_CLICKED(IDC_ADDEDCOLOR, &CSettingsColors::OnBnClickedColor)
 	ON_BN_CLICKED(IDC_DELETEDCOLOR, &CSettingsColors::OnBnClickedColor)

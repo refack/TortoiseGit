@@ -51,9 +51,9 @@ void CLFSLocksDlg::DoDataExchange(CDataExchange* pDX)
 }
 
 BEGIN_MESSAGE_MAP(CLFSLocksDlg, CResizableStandAloneDialog)
-	ON_REGISTERED_MESSAGE(CGitStatusListCtrl::GITSLNM_NEEDSREFRESH, OnStatusListCtrlNeedsRefresh)
-	ON_BN_CLICKED(IDC_LFS_UNLOCK, OnBnClickedUnLock)
-	ON_BN_CLICKED(IDC_SELECTALL, OnBnClickedSelectall)
+	ON_REGISTERED_MESSAGE(CGitStatusListCtrl::GITSLNM_NEEDSREFRESH, &CLFSLocksDlg::OnStatusListCtrlNeedsRefresh)
+	ON_BN_CLICKED(IDC_LFS_UNLOCK, &CLFSLocksDlg::OnBnClickedUnLock)
+	ON_BN_CLICKED(IDC_SELECTALL, &CLFSLocksDlg::OnBnClickedSelectall)
 	ON_WM_TIMER()
 END_MESSAGE_MAP()
 

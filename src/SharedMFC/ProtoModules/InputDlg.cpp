@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2012, 2014-2020, 2023-2025 - TortoiseGit
 // Copyright (C) 2003-2008 - TortoiseSVN
@@ -47,7 +47,7 @@ void CInputDlg::DoDataExchange(CDataExchange* pDX)
 
 
 BEGIN_MESSAGE_MAP(CInputDlg, CResizableStandAloneDialog)
-	ON_EN_CHANGE(IDC_INPUTTEXT, OnEnChangeLogmessage)
+	ON_EN_CHANGE(IDC_INPUTTEXT, &CInputDlg::OnEnChangeLogmessage)
 END_MESSAGE_MAP()
 
 BOOL CInputDlg::OnInitDialog()

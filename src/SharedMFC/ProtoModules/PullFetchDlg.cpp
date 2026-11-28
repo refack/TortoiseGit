@@ -62,9 +62,9 @@ BEGIN_MESSAGE_MAP(CPullFetchDlg, CHorizontalResizableStandAloneDialog)
 	ON_BN_CLICKED(IDOK, &CPullFetchDlg::OnBnClickedOk)
 	ON_STN_CLICKED(IDC_REMOTE_MANAGE, &CPullFetchDlg::OnStnClickedRemoteManage)
 	ON_BN_CLICKED(IDC_BUTTON_BROWSE_REF, &CPullFetchDlg::OnBnClickedButtonBrowseRef)
-	ON_BN_CLICKED(IDC_CHECK_DEPTH, OnBnClickedCheckDepth)
-	ON_BN_CLICKED(IDC_CHECK_FFONLY, OnBnClickedCheckFfonly)
-	ON_BN_CLICKED(IDC_CHECK_NOFF, OnBnClickedCheckFfonly)
+	ON_BN_CLICKED(IDC_CHECK_DEPTH, &CPullFetchDlg::OnBnClickedCheckDepth)
+	ON_BN_CLICKED(IDC_CHECK_FFONLY, &CPullFetchDlg::OnBnClickedCheckFfonly)
+	ON_BN_CLICKED(IDC_CHECK_NOFF, &CPullFetchDlg::OnBnClickedCheckFfonly)
 END_MESSAGE_MAP()
 
 

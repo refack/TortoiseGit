@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2016, 2019, 2023-2024 - TortoiseGit
 // Copyright (C) 2003-2011 - TortoiseSVN
@@ -132,10 +132,10 @@ void CSetProgsAdvDlg::DoDataExchange(CDataExchange* pDX)
 
 
 BEGIN_MESSAGE_MAP(CSetProgsAdvDlg, CResizableStandAloneDialog)
-	ON_BN_CLICKED(IDC_ADDTOOL, OnBnClickedAddtool)
-	ON_BN_CLICKED(IDC_REMOVETOOL, OnBnClickedRemovetool)
-	ON_BN_CLICKED(IDC_EDITTOOL, OnBnClickedEdittool)
-	ON_NOTIFY(NM_DBLCLK, IDC_TOOLLISTCTRL, OnNMDblclkToollistctrl)
+	ON_BN_CLICKED(IDC_ADDTOOL, &CSetProgsAdvDlg::OnBnClickedAddtool)
+	ON_BN_CLICKED(IDC_REMOVETOOL, &CSetProgsAdvDlg::OnBnClickedRemovetool)
+	ON_BN_CLICKED(IDC_EDITTOOL, &CSetProgsAdvDlg::OnBnClickedEdittool)
+	ON_NOTIFY(NM_DBLCLK, IDC_TOOLLISTCTRL, &CSetProgsAdvDlg::OnNMDblclkToollistctrl)
 	ON_NOTIFY(LVN_ITEMCHANGED, IDC_TOOLLISTCTRL, &CSetProgsAdvDlg::OnLvnItemchangedToollistctrl)
 	ON_BN_CLICKED(IDC_RESTOREDEFAULTS, &CSetProgsAdvDlg::OnBnClickedRestoredefaults)
 END_MESSAGE_MAP()

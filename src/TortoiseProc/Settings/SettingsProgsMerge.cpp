@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2009, 2011, 2013-2016, 2019-2020 - TortoiseGit
 // Copyright (C) 2003-2007 - TortoiseSVN
@@ -60,11 +60,11 @@ void CSettingsProgsMerge::DoDataExchange(CDataExchange* pDX)
 
 
 BEGIN_MESSAGE_MAP(CSettingsProgsMerge, ISettingsPropPage)
-	ON_BN_CLICKED(IDC_EXTMERGE_OFF, OnBnClickedExtmergeOff)
-	ON_BN_CLICKED(IDC_EXTMERGE_ON, OnBnClickedExtmergeOn)
-	ON_BN_CLICKED(IDC_EXTMERGEBROWSE, OnBnClickedExtmergebrowse)
-	ON_BN_CLICKED(IDC_EXTMERGEADVANCED, OnBnClickedExtmergeadvanced)
-	ON_EN_CHANGE(IDC_EXTMERGE, OnEnChangeExtmerge)
+	ON_BN_CLICKED(IDC_EXTMERGE_OFF, &CSettingsProgsMerge::OnBnClickedExtmergeOff)
+	ON_BN_CLICKED(IDC_EXTMERGE_ON, &CSettingsProgsMerge::OnBnClickedExtmergeOn)
+	ON_BN_CLICKED(IDC_EXTMERGEBROWSE, &CSettingsProgsMerge::OnBnClickedExtmergebrowse)
+	ON_BN_CLICKED(IDC_EXTMERGEADVANCED, &CSettingsProgsMerge::OnBnClickedExtmergeadvanced)
+	ON_EN_CHANGE(IDC_EXTMERGE, &CSettingsProgsMerge::OnEnChangeExtmerge)
 	ON_BN_CLICKED(IDC_MERGEBLOCK, &CSettingsProgsMerge::OnBnClickedMergeblock)
 	ON_BN_CLICKED(IDC_TRUSTEXITCODE, &CSettingsProgsMerge::OnBnClickedTrustexitcode)
 END_MESSAGE_MAP()

@@ -1,4 +1,4 @@
-﻿module;
+module;
 #include "stdafx.h"
 #include "Utils/HighResClock.h"
 
@@ -9,6 +9,7 @@ import tgit;
 import StandAloneDlg;
 import TortoiseProc;
 import AppUtils.Window;
+import wil.MFC;
 
 // CAutoTextTestDlg dialog
 

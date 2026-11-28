@@ -43,9 +43,9 @@ void CFirstStartWizardAuthentication::DoDataExchange(CDataExchange* pDX)
 
 BEGIN_MESSAGE_MAP(CFirstStartWizardAuthentication, CFirstStartWizardBasePage)
 	ON_BN_CLICKED(IDC_ADVANCEDCONFIGURATION, &CFirstStartWizardAuthentication::OnBnClickedAdvancedconfiguration)
-	ON_BN_CLICKED(IDC_DONTSAVE, OnClickedNoSave)
-	ON_MESSAGE(WM_SETPAGEFOCUS, OnDialogDisplayed)
-	ON_NOTIFY(NM_CLICK, IDC_FIRSTSTART_SSHHINT, OnClickedLink)
+	ON_BN_CLICKED(IDC_DONTSAVE, &CFirstStartWizardAuthentication::OnClickedNoSave)
+	ON_MESSAGE(WM_SETPAGEFOCUS, &CFirstStartWizardAuthentication::OnDialogDisplayed)
+	ON_NOTIFY(NM_CLICK, IDC_FIRSTSTART_SSHHINT, &CFirstStartWizardAuthentication::OnClickedLink)
 END_MESSAGE_MAP()
 
 void CFirstStartWizardAuthentication::OnClickedNoSave()

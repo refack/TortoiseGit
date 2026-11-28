@@ -169,12 +169,12 @@ void CSetLookAndFeelPage::DoDataExchange(CDataExchange* pDX)
 
 
 BEGIN_MESSAGE_MAP(CSetLookAndFeelPage, ISettingsPropPage)
-	ON_NOTIFY(LVN_ITEMCHANGED, IDC_MENULIST, OnLvnItemchangedMenulist)
-	ON_BN_CLICKED(IDC_SELECTALL, OnBnClickedSelectall)
-	ON_BN_CLICKED(IDC_RESTORE, OnBnClickedRestoreDefaults)
-	ON_BN_CLICKED(IDC_HIDEMENUS, OnChange)
+	ON_NOTIFY(LVN_ITEMCHANGED, IDC_MENULIST, &CSetLookAndFeelPage::OnLvnItemchangedMenulist)
+	ON_BN_CLICKED(IDC_SELECTALL, &CSetLookAndFeelPage::OnBnClickedSelectall)
+	ON_BN_CLICKED(IDC_RESTORE, &CSetLookAndFeelPage::OnBnClickedRestoreDefaults)
+	ON_BN_CLICKED(IDC_HIDEMENUS, &CSetLookAndFeelPage::OnChange)
 	ON_EN_CHANGE(IDC_NOCONTEXTPATHS, &CSetLookAndFeelPage::OnEnChangeNocontextpaths)
-	ON_BN_CLICKED(IDC_ENABLEDRAGCONTEXTMENU, OnChange)
+	ON_BN_CLICKED(IDC_ENABLEDRAGCONTEXTMENU, &CSetLookAndFeelPage::OnChange)
 END_MESSAGE_MAP()
 
 
@@ -312,9 +312,9 @@ void CSetExtMenu::DoDataExchange(CDataExchange* pDX)
 }
 
 BEGIN_MESSAGE_MAP(CSetExtMenu, ISettingsPropPage)
-	ON_NOTIFY(LVN_ITEMCHANGED, IDC_MENULIST, OnLvnItemchangedMenulist)
-	ON_BN_CLICKED(IDC_SELECTALL, OnBnClickedSelectall)
-	ON_BN_CLICKED(IDC_RESTORE, OnBnClickedRestoreDefaults)
+	ON_NOTIFY(LVN_ITEMCHANGED, IDC_MENULIST, &CSetExtMenu::OnLvnItemchangedMenulist)
+	ON_BN_CLICKED(IDC_SELECTALL, &CSetExtMenu::OnBnClickedSelectall)
+	ON_BN_CLICKED(IDC_RESTORE, &CSetExtMenu::OnBnClickedRestoreDefaults)
 END_MESSAGE_MAP()
 
 BOOL CSetExtMenu::OnInitDialog()
@@ -430,9 +430,9 @@ void CSetWin11ContextMenu::DoDataExchange(CDataExchange* pDX)
 }
 
 BEGIN_MESSAGE_MAP(CSetWin11ContextMenu, ISettingsPropPage)
-	ON_NOTIFY(LVN_ITEMCHANGED, IDC_MENULIST, OnLvnItemchangedMenulist)
-	ON_BN_CLICKED(IDC_SELECTALL, OnBnClickedSelectall)
-	ON_BN_CLICKED(IDC_RESTORE, OnBnClickedRestoreDefaults)
+	ON_NOTIFY(LVN_ITEMCHANGED, IDC_MENULIST, &CSetWin11ContextMenu::OnLvnItemchangedMenulist)
+	ON_BN_CLICKED(IDC_SELECTALL, &CSetWin11ContextMenu::OnBnClickedSelectall)
+	ON_BN_CLICKED(IDC_RESTORE, &CSetWin11ContextMenu::OnBnClickedRestoreDefaults)
 	ON_BN_CLICKED(IDC_REGISTER, &CSetWin11ContextMenu::OnBnClickedRegister)
 END_MESSAGE_MAP()
 

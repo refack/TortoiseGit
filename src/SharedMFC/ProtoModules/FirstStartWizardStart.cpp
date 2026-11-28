@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2016, 2019-2020, 2024 - TortoiseGit
 
@@ -45,8 +45,8 @@ void CFirstStartWizardStart::DoDataExchange(CDataExchange* pDX)
 }
 
 BEGIN_MESSAGE_MAP(CFirstStartWizardStart, CFirstStartWizardBasePage)
-	ON_MESSAGE(WM_SETPAGEFOCUS, OnDialogDisplayed)
-	ON_NOTIFY(NM_CLICK, IDC_FIRSTSTART_HINT, OnClickedLink)
+	ON_MESSAGE(WM_SETPAGEFOCUS, &CFirstStartWizardStart::OnDialogDisplayed)
+	ON_NOTIFY(NM_CLICK, IDC_FIRSTSTART_HINT, &CFirstStartWizardStart::OnClickedLink)
 END_MESSAGE_MAP()
 
 static void AppendStringResource(CString& text, UINT resouceID)

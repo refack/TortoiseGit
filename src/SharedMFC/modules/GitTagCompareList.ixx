@@ -1,4 +1,4 @@
-﻿module;
+module;
 #include "stdafx.h"
 
 
@@ -76,8 +76,8 @@ IMPLEMENT_DYNAMIC(CGitTagCompareList, CHintCtrl<CListCtrl>)
 
 BEGIN_MESSAGE_MAP(CGitTagCompareList, CHintCtrl<CListCtrl>)
 	ON_WM_CONTEXTMENU()
-	ON_NOTIFY(HDN_ITEMCLICKA, 0, OnHdnItemclick)
-	ON_NOTIFY(HDN_ITEMCLICKW, 0, OnHdnItemclick)
+	ON_NOTIFY(HDN_ITEMCLICKA, 0, &CGitTagCompareList::OnHdnItemclick)
+	ON_NOTIFY(HDN_ITEMCLICKW, 0, &CGitTagCompareList::OnHdnItemclick)
 END_MESSAGE_MAP()
 
 BOOL CGitTagCompareList::m_bSortLogical = FALSE;

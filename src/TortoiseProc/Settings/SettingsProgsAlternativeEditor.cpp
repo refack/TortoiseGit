@@ -51,10 +51,10 @@ void CSettingsProgsAlternativeEditor::DoDataExchange(CDataExchange* pDX)
 
 
 BEGIN_MESSAGE_MAP(CSettingsProgsAlternativeEditor, ISettingsPropPage)
-	ON_BN_CLICKED(IDC_ALTERNATIVEEDITOR_OFF, OnBnClickedAlternativeEditorOff)
-	ON_BN_CLICKED(IDC_ALTERNATIVEEDITOR_ON, OnBnClickedAlternativeEditorOn)
-	ON_BN_CLICKED(IDC_ALTERNATIVEEDITORBROWSE, OnBnClickedAlternativeEditorBrowse)
-	ON_EN_CHANGE(IDC_ALTERNATIVEEDITOR, OnEnChangeAlternativeEditor)
+	ON_BN_CLICKED(IDC_ALTERNATIVEEDITOR_OFF, &CSettingsProgsAlternativeEditor::OnBnClickedAlternativeEditorOff)
+	ON_BN_CLICKED(IDC_ALTERNATIVEEDITOR_ON, &CSettingsProgsAlternativeEditor::OnBnClickedAlternativeEditorOn)
+	ON_BN_CLICKED(IDC_ALTERNATIVEEDITORBROWSE, &CSettingsProgsAlternativeEditor::OnBnClickedAlternativeEditorBrowse)
+	ON_EN_CHANGE(IDC_ALTERNATIVEEDITOR, &CSettingsProgsAlternativeEditor::OnEnChangeAlternativeEditor)
 END_MESSAGE_MAP()
 
 void CSettingsProgsAlternativeEditor::OnBnClickedAlternativeEditorOff()

@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2013, 2016, 2020, 2023 - TortoiseGit
 // Copyright (C) 2003-2008,2011 - TortoiseSVN
@@ -67,7 +67,7 @@ BEGIN_MESSAGE_MAP(CResizableStandAloneDialog, CStandAloneDialogTmpl<CResizableDi
 	ON_WM_NCMBUTTONUP()
 	ON_WM_NCRBUTTONUP()
 	ON_WM_NCHITTEST()
-	ON_BN_CLICKED(IDHELP, OnHelp)
+	ON_BN_CLICKED(IDHELP, &CResizableStandAloneDialog::OnHelp)
 END_MESSAGE_MAP()
 
 void CResizableStandAloneDialog::OnSizing(UINT fwSide, LPRECT pRect)
@@ -210,5 +210,5 @@ LRESULT CResizableStandAloneDialog::OnNcHitTest(CPoint point)
 }
 
 BEGIN_MESSAGE_MAP(CStateDialog, CDialog)
-	ON_BN_CLICKED(IDHELP, OnHelp)
+	ON_BN_CLICKED(IDHELP, &CStateDialog::OnHelp)
 END_MESSAGE_MAP()

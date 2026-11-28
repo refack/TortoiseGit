@@ -271,13 +271,13 @@ public:
 	DDX_Control(pDX, IDC_RADIO_TAGS, m_RadioTag);
 
 #define CHOOSE_VERSION_EVENT\
-	ON_REGISTERED_MESSAGE(WM_GUIUPDATES,	OnUpdateGUIHost)\
-	ON_BN_CLICKED(IDC_RADIO_HEAD,			OnBnClickedChooseRadioHost)\
-	ON_BN_CLICKED(IDC_RADIO_BRANCH,			OnBnClickedChooseRadioHost)\
-	ON_BN_CLICKED(IDC_RADIO_TAGS,			OnBnClickedChooseRadioHost)\
-	ON_BN_CLICKED(IDC_BUTTON_SHOW, 			OnBnClickedShow)\
-	ON_BN_CLICKED(IDC_RADIO_VERSION,		OnBnClickedChooseRadioHost)\
-	ON_BN_CLICKED(IDC_BUTTON_BROWSE_REF,	OnBnClickedButtonBrowseRefHost)
+	ON_REGISTERED_MESSAGE(WM_GUIUPDATES,	&ThisClass::OnUpdateGUIHost)\
+	ON_BN_CLICKED(IDC_RADIO_HEAD,			&ThisClass::OnBnClickedChooseRadioHost)\
+	ON_BN_CLICKED(IDC_RADIO_BRANCH,			&ThisClass::OnBnClickedChooseRadioHost)\
+	ON_BN_CLICKED(IDC_RADIO_TAGS,			&ThisClass::OnBnClickedChooseRadioHost)\
+	ON_BN_CLICKED(IDC_BUTTON_SHOW, 			&ThisClass::OnBnClickedShow)\
+	ON_BN_CLICKED(IDC_RADIO_VERSION,		&ThisClass::OnBnClickedChooseRadioHost)\
+	ON_BN_CLICKED(IDC_BUTTON_BROWSE_REF,	&ThisClass::OnBnClickedButtonBrowseRefHost)
 
 #define CHOOSE_VERSION_ADDANCHOR								\
 	{															\

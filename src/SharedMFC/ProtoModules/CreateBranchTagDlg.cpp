@@ -23,6 +23,7 @@ import tgit;
 
 import TortoiseProc;
 import AppUtils.Window;
+import wil.MFC;
 import TGitMessageBox;
 import GitLogListBase;
 #include "CreateBranchTagDlg.h"

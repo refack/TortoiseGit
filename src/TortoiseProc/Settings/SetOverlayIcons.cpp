@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2008-2011, 2013-2014, 2016, 2020, 2023-2026 - TortoiseGit
 // Copyright (C) 2003-2008, 2014 - TortoiseSVN
@@ -52,9 +52,9 @@ void CSetOverlayIcons::DoDataExchange(CDataExchange* pDX)
 
 
 BEGIN_MESSAGE_MAP(CSetOverlayIcons, ISettingsPropPage)
-	ON_BN_CLICKED(IDC_LISTRADIO, OnBnClickedListradio)
-	ON_BN_CLICKED(IDC_SYMBOLRADIO, OnBnClickedSymbolradio)
-	ON_CBN_SELCHANGE(IDC_ICONSETCOMBO, OnCbnSelchangeIconsetcombo)
+	ON_BN_CLICKED(IDC_LISTRADIO, &CSetOverlayIcons::OnBnClickedListradio)
+	ON_BN_CLICKED(IDC_SYMBOLRADIO, &CSetOverlayIcons::OnBnClickedSymbolradio)
+	ON_CBN_SELCHANGE(IDC_ICONSETCOMBO, &CSetOverlayIcons::OnCbnSelchangeIconsetcombo)
 END_MESSAGE_MAP()
 
 BOOL CSetOverlayIcons::OnInitDialog()

@@ -59,9 +59,9 @@ void CSubmoduleResolveConflictDlg::DoDataExchange(CDataExchange* pDX)
 }
 
 BEGIN_MESSAGE_MAP(CSubmoduleResolveConflictDlg, CHorizontalResizableStandAloneDialog)
-	ON_BN_CLICKED(IDC_LOG, &OnBnClickedLog)
-	ON_BN_CLICKED(IDC_LOG2, &OnBnClickedLog2)
-	ON_BN_CLICKED(IDC_LOG3, &OnBnClickedLog3)
+	ON_BN_CLICKED(IDC_LOG, &CSubmoduleResolveConflictDlg::OnBnClickedLog)
+	ON_BN_CLICKED(IDC_LOG2, &CSubmoduleResolveConflictDlg::OnBnClickedLog2)
+	ON_BN_CLICKED(IDC_LOG3, &CSubmoduleResolveConflictDlg::OnBnClickedLog3)
 	ON_WM_CTLCOLOR()
 	ON_BN_CLICKED(IDC_BUTTON_UPDATE2, &CSubmoduleResolveConflictDlg::OnBnClickedButtonUpdate2)
 	ON_BN_CLICKED(IDC_BUTTON_UPDATE3, &CSubmoduleResolveConflictDlg::OnBnClickedButtonUpdate3)

@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2013-2021, 2023-2025 - TortoiseGit
 
@@ -240,12 +240,12 @@ protected:
 	DDX_Control(pDX, IDC_COMBO_SETTINGS_SAFETO, m_cSaveTo);
 
 #define GITSETTINGS_RADIO_EVENT \
-	ON_CBN_SELCHANGE(IDC_COMBO_SETTINGS_SAFETO, &OnChange) \
-	ON_BN_CLICKED(IDC_RADIO_SETTINGS_EFFECTIVE, &OnBnClickedChangedConfigSource) \
-	ON_BN_CLICKED(IDC_RADIO_SETTINGS_LOCAL, &OnBnClickedChangedConfigSource) \
-	ON_BN_CLICKED(IDC_RADIO_SETTINGS_PROJECT, &OnBnClickedChangedConfigSource) \
-	ON_BN_CLICKED(IDC_RADIO_SETTINGS_GLOBAL, &OnBnClickedChangedConfigSource) \
-	ON_BN_CLICKED(IDC_RADIO_SETTINGS_SYSTEM, &OnBnClickedChangedConfigSource)
+	ON_CBN_SELCHANGE(IDC_COMBO_SETTINGS_SAFETO, &ThisClass::OnChange) \
+	ON_BN_CLICKED(IDC_RADIO_SETTINGS_EFFECTIVE, &ThisClass::OnBnClickedChangedConfigSource) \
+	ON_BN_CLICKED(IDC_RADIO_SETTINGS_LOCAL, &ThisClass::OnBnClickedChangedConfigSource) \
+	ON_BN_CLICKED(IDC_RADIO_SETTINGS_PROJECT, &ThisClass::OnBnClickedChangedConfigSource) \
+	ON_BN_CLICKED(IDC_RADIO_SETTINGS_GLOBAL, &ThisClass::OnBnClickedChangedConfigSource) \
+	ON_BN_CLICKED(IDC_RADIO_SETTINGS_SYSTEM, &ThisClass::OnBnClickedChangedConfigSource)
 
 #define GITSETTINGS_ADJUSTCONTROLSIZE \
 	AdjustControlSize(IDC_RADIO_SETTINGS_EFFECTIVE); \

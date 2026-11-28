@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2016, 2019 - TortoiseGit
 
@@ -26,9 +26,9 @@ import SyncDlg;
 IMPLEMENT_DYNAMIC(CSyncTabCtrl, CMFCTabCtrl)
 
 BEGIN_MESSAGE_MAP(CSyncTabCtrl, CMFCTabCtrl)
-	ON_NOTIFY(EN_LINK, IDC_CMD_LOG, OnEnLinkLog)
-	ON_EN_VSCROLL(IDC_CMD_LOG, OnEnscrollLog)
-	ON_EN_HSCROLL(IDC_CMD_LOG, OnEnscrollLog)
+	ON_NOTIFY(EN_LINK, IDC_CMD_LOG, &CSyncTabCtrl::OnEnLinkLog)
+	ON_EN_VSCROLL(IDC_CMD_LOG, &CSyncTabCtrl::OnEnscrollLog)
+	ON_EN_HSCROLL(IDC_CMD_LOG, &CSyncTabCtrl::OnEnscrollLog)
 END_MESSAGE_MAP()
 
 void CSyncTabCtrl::OnEnLinkLog(NMHDR *pNMHDR, LRESULT *pResult)

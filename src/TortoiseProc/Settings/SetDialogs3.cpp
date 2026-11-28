@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2013-2017, 2019, 2023, 2025 - TortoiseGit
 
@@ -57,15 +57,15 @@ void CSetDialogs3::DoDataExchange(CDataExchange* pDX)
 
 BEGIN_MESSAGE_MAP(CSetDialogs3, ISettingsPropPage)
 	GITSETTINGS_RADIO_EVENT
-	ON_CBN_SELCHANGE(IDC_LANGCOMBO, &OnChange)
-	ON_CBN_SELCHANGE(IDC_WARN_NO_SIGNED_OFF_BY, &OnChange)
-	ON_EN_CHANGE(IDC_LOGMINSIZE, &OnChange)
-	ON_EN_CHANGE(IDC_BORDER, &OnChange)
-	ON_EN_CHANGE(IDC_ICONFILE, &OnChange)
-	ON_BN_CLICKED(IDC_CHECK_INHERIT_LIMIT, &OnChange)
-	ON_BN_CLICKED(IDC_CHECK_INHERIT_BORDER, &OnChange)
-	ON_BN_CLICKED(IDC_CHECK_INHERIT_KEYID, &OnChange)
-	ON_BN_CLICKED(IDC_ICONFILE_BROWSE, &OnBnClickedIconfileBrowse)
+	ON_CBN_SELCHANGE(IDC_LANGCOMBO, &CSetDialogs3::OnChange)
+	ON_CBN_SELCHANGE(IDC_WARN_NO_SIGNED_OFF_BY, &CSetDialogs3::OnChange)
+	ON_EN_CHANGE(IDC_LOGMINSIZE, &CSetDialogs3::OnChange)
+	ON_EN_CHANGE(IDC_BORDER, &CSetDialogs3::OnChange)
+	ON_EN_CHANGE(IDC_ICONFILE, &CSetDialogs3::OnChange)
+	ON_BN_CLICKED(IDC_CHECK_INHERIT_LIMIT, &CSetDialogs3::OnChange)
+	ON_BN_CLICKED(IDC_CHECK_INHERIT_BORDER, &CSetDialogs3::OnChange)
+	ON_BN_CLICKED(IDC_CHECK_INHERIT_KEYID, &CSetDialogs3::OnChange)
+	ON_BN_CLICKED(IDC_ICONFILE_BROWSE, &CSetDialogs3::OnBnClickedIconfileBrowse)
 END_MESSAGE_MAP()
 
 // CSetDialogs2 message handlers

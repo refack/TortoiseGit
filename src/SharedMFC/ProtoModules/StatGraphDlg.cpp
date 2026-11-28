@@ -94,9 +94,9 @@ void CStatGraphDlg::DoDataExchange(CDataExchange* pDX)
 
 
 BEGIN_MESSAGE_MAP(CStatGraphDlg, CResizableStandAloneDialog)
-	ON_CBN_SELCHANGE(IDC_GRAPHCOMBO, OnCbnSelchangeGraphcombo)
+	ON_CBN_SELCHANGE(IDC_GRAPHCOMBO, &CStatGraphDlg::OnCbnSelchangeGraphcombo)
 	ON_WM_HSCROLL()
-	ON_NOTIFY(TTN_NEEDTEXT, nullptr, OnNeedText)
+	ON_NOTIFY(TTN_NEEDTEXT, nullptr, &CStatGraphDlg::OnNeedText)
 	ON_BN_CLICKED(IDC_AUTHORSCASESENSITIVE, &CStatGraphDlg::AuthorsCaseSensitiveChanged)
 	ON_BN_CLICKED(IDC_SORTBYCOMMITCOUNT, &CStatGraphDlg::SortModeChanged)
 	ON_BN_CLICKED(IDC_GRAPHBARBUTTON, &CStatGraphDlg::OnBnClickedGraphbarbutton)

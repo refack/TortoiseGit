@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2008-2013, 2016, 2018-2020, 2022-2023, 2026 - TortoiseGit
 
@@ -48,7 +48,7 @@ IMPLEMENT_DYNAMIC(COutputWnd, CDockablePane)
 BEGIN_MESSAGE_MAP(COutputWnd, CDockablePane)
 	ON_WM_CREATE()
 	ON_WM_SIZE()
-	ON_NOTIFY(LVN_ITEMCHANGED, IDC_LOG, OnLvnItemchangedLoglist)
+	ON_NOTIFY(LVN_ITEMCHANGED, IDC_LOG, &COutputWnd::OnLvnItemchangedLoglist)
 	ON_WM_SYSCOLORCHANGE()
 	ON_WM_ERASEBKGND()
 END_MESSAGE_MAP()
@@ -185,7 +185,7 @@ COutputList::~COutputList()
 
 BEGIN_MESSAGE_MAP(COutputList, CListBox)
 	ON_WM_CONTEXTMENU()
-	ON_COMMAND(ID_VIEW_OUTPUTWND, OnViewOutput)
+	ON_COMMAND(ID_VIEW_OUTPUTWND, &COutputList::OnViewOutput)
 	ON_WM_WINDOWPOSCHANGING()
 END_MESSAGE_MAP()
 /////////////////////////////////////////////////////////////////////////////

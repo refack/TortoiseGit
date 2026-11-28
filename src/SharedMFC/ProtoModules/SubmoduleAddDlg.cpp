@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2008-2013, 2015-2017, 2021-2022, 2024 - TortoiseGit
 
@@ -55,10 +55,10 @@ void CSubmoduleAddDlg::DoDataExchange(CDataExchange* pDX)
 
 
 BEGIN_MESSAGE_MAP(CSubmoduleAddDlg, CHorizontalResizableStandAloneDialog)
-	ON_COMMAND(IDC_REP_BROWSE,			OnRepBrowse)
-	ON_COMMAND(IDC_BUTTON_PATH_BROWSE,	OnPathBrowse)
-	ON_COMMAND(IDC_BRANCH_CHECK,		OnBranchCheck)
-	ON_NOTIFY_EX(CBEN_ENDEDIT, IDC_COMBOBOXEX_REPOSITORY, OnRepoEndEdit)
+	ON_COMMAND(IDC_REP_BROWSE,			&CSubmoduleAddDlg::OnRepBrowse)
+	ON_COMMAND(IDC_BUTTON_PATH_BROWSE,	&CSubmoduleAddDlg::OnPathBrowse)
+	ON_COMMAND(IDC_BRANCH_CHECK,		&CSubmoduleAddDlg::OnBranchCheck)
+	ON_NOTIFY_EX(CBEN_ENDEDIT, IDC_COMBOBOXEX_REPOSITORY, &CSubmoduleAddDlg::OnRepoEndEdit)
 END_MESSAGE_MAP()
 
 

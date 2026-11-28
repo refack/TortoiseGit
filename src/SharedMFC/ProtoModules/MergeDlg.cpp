@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2008-2017, 2019-2020, 2023-2024 - TortoiseGit
 
@@ -26,6 +26,7 @@ import tgit;
 import TortoiseProc;
 #include "MergeDlg.h"
 import AppUtils.Window;
+import wil.MFC;
 import HistoryDlg;
 
 // CMergeDlg dialog
@@ -83,8 +84,8 @@ BEGIN_MESSAGE_MAP(CMergeDlg, CResizableStandAloneDialog)
 	ON_BN_CLICKED(IDC_CHECK_MERGE_LOG, &CMergeDlg::OnBnClickedCheckMergeLog)
 	ON_CBN_SELCHANGE(IDC_COMBO_MERGESTRATEGY, &CMergeDlg::OnCbnSelchangeComboMergestrategy)
 	ON_CBN_SELCHANGE(IDC_COMBO_STRATEGYOPTION, &CMergeDlg::OnCbnSelchangeComboStrategyoption)
-	ON_BN_CLICKED(IDC_CHECK_FFONLY, OnBnClickedCheckFFonlyOrNoFF)
-	ON_BN_CLICKED(IDC_CHECK_NOFF, OnBnClickedCheckFFonlyOrNoFF)
+	ON_BN_CLICKED(IDC_CHECK_FFONLY, &CMergeDlg::OnBnClickedCheckFFonlyOrNoFF)
+	ON_BN_CLICKED(IDC_CHECK_NOFF, &CMergeDlg::OnBnClickedCheckFFonlyOrNoFF)
 END_MESSAGE_MAP()
 
 void CMergeDlg::ReloadHistoryEntries()

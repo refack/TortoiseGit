@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2016, 2020, 2023 - TortoiseGit
 // Copyright (C) 2003-2007, 2009, 2011 - TortoiseSVN
@@ -52,7 +52,7 @@ void CToolAssocDlg::DoDataExchange(CDataExchange* pDX)
 
 
 BEGIN_MESSAGE_MAP(CToolAssocDlg, CStandAloneDialog)
-	ON_BN_CLICKED(IDC_TOOLBROWSE, OnBnClickedToolbrowse)
+	ON_BN_CLICKED(IDC_TOOLBROWSE, &CToolAssocDlg::OnBnClickedToolbrowse)
 END_MESSAGE_MAP()
 
 BOOL CToolAssocDlg::OnInitDialog()

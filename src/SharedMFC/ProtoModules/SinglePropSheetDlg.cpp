@@ -1,4 +1,4 @@
-﻿// TortoiseGit - a Windows shell extension for easy version control
+// TortoiseGit - a Windows shell extension for easy version control
 
 // Copyright (C) 2009, 2013, 2018, 2024 - TortoiseGit
 
@@ -25,6 +25,7 @@
 import tgit;
 import TortoiseProc;
 import AppUtils.Window;
+import wil.MFC;
 import DPIAware;
 import DarkModeHelper;
 import TGitPath;
