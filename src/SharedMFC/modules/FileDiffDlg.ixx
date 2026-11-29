@@ -766,7 +766,7 @@ void CFileDiffDlg::OnContextMenu(CWnd* pWnd, CPoint point)
 					auto fd1 = fd2;
 					if (fd1->m_Action & TGitPath::Actions::LOGACTIONS_REPLACED)
 						fd2 = new CTGitPath(fd2->GetGitOldPathString().c_str());
-					CAppUtils::StartShowUnifiedDiff(m_hWnd, *fd1, CString((m_rev1.m_CommitHash.ToString()).c_str()), *fd2, CString((m_rev2.m_CommitHash.ToString()).c_str()), !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
+					CAppUtils::StartShowUnifiedDiff(m_hWnd, *fd1, m_rev1.m_CommitHash.ToCString(), *fd2, m_rev2.m_CommitHash.ToCString(), !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
 					if (fd1 != fd2)
 						delete fd2;
 				}

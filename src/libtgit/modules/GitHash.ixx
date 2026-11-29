@@ -11,12 +11,10 @@
 export module GitHash;
 import std;
 import wil;
-
 import invarients;
-
 import str_utils;
-using tgit::str::IsTCompString;
-using tgit::str::StringViewTraits;
+
+using namespace tgit;
 
 
 namespace TGitHash {
@@ -27,7 +25,7 @@ using namespace tgit::invarients;
  * Not exported: CGitHash::FromHexStr is its only caller. Module linkage, not
  * internal, because that caller is an exported template instantiated by importers.
  */
-template <IsTCompString Str>
+template <str::IsTCompString Str>
 bool IsFullHexLength(const Str& str) noexcept
 {
 	return tgit::str::StringView<Str>{ str }.size() == 2 * GitFormatHolder::GitHashSize();
@@ -80,46 +78,35 @@ public:
 		return *this;
 	}
 
-	// was TGIT_TESTS_ONLY; a module cannot vary its API by importer
-	static CGitHash FromHexStr(const wchar_t* str, bool* isHash = nullptr)
-	{
-		return FromHexStr(std::wstring_view(str), isHash);
-	}
-
-	template <IsTCompString Str>
-	static CGitHash FromHexStr(const Str& str, bool* isHash = nullptr)
-	{
-		if (!IsFullHexLength(str))
-		{
+	template <str::IsTCompString TStr>
+	static CGitHash FromHexStr(const TStr& str, bool* isHash = nullptr) {
+		if (!IsFullHexLength(str)) {
 			if (isHash)
 				*isHash = false;
 			return {};
 		}
 
 		CGitHash hash;
-		for (int i = 0; i < GitFormatHolder::GitHashSize(); ++i)
-		{
+		for (int i = 0; i < GitFormatHolder::GitHashSize(); ++i) {
 			unsigned char a = 0;
-			for (int j = 2 * i; j <= 2 * i + 1; ++j)
-			{
-				a = a << 4;
+			for (int j = 2 * i; j <= (2 * i) + 1; ++j) {
+				a = a << 4U;
 
 				const auto ch = str[j];
 				static_assert('_' == L'_', "This method expects that char and wchar_t literals are comparable for ASCII characters");
-				if (ch >= '0' && ch <= '9')
+				if (ch >= '0' && ch <= '9') {
 					a |= ch - '0' & 0xF;
-				else if (ch >= 'A' && ch <= 'F')
+				} else if (ch >= 'A' && ch <= 'F') {
 					a |= (ch - 'A' & 0xF) + 10;
-				else if (ch >= 'a' && ch <= 'f')
+				} else if (ch >= 'a' && ch <= 'f') {
 					a |= (ch - 'a' & 0xF) + 10;
-				else
-				{
+				} else {
 					if (isHash)
 						*isHash = false;
 					return {};
 				}
 			}
-			hash.m_oid.id[i] = a;
+			gsl::at(hash.m_oid.id, i) = a;
 		}
 		hash.StampOidType();
 		if (isHash)
@@ -127,8 +114,7 @@ public:
 		return hash;
 	}
 
-	static CGitHash FromRaw(const unsigned char* raw)
-	{
+	static CGitHash FromRaw(const unsigned char* raw) {
 		CGitHash hash;
 		std::ignore = git_oid_fromraw(&hash.m_oid, raw, GitFormatHolder::get());
 		const std::span src{ raw, GitFormatHolder::GitHashSize() };
@@ -138,57 +124,41 @@ public:
 		return hash;
 	}
 
-	void Empty()
-	{
+	void Empty() {
 		// clear the whole raw buffer, not just the active length, so the unused tail
 		// stays zeroed if the object format changes underneath us
-		std::memset(m_oid.id, 0, sizeof(m_oid.id));
+		std::ranges::fill(m_oid.id, 0);
 		StampOidType();
 	}
-	[[nodiscard]] bool IsEmpty() const
-	{
-		static constexpr std::byte empty[GIT_OID_MAX_SIZE]{};
-		return std::memcmp(m_oid.id, empty, GitFormatHolder::GitHashSize()) == 0;
+	[[nodiscard]] bool IsEmpty() const {
+		return std::ranges::fold_left(m_oid.id, 0U, std::bit_or{}) == 0U;
 	}
+	constexpr const unsigned char* ToRaw() const { return std::ranges::data(m_oid.id); }
+	constexpr auto ToSpan() const { return std::span(m_oid.id, GitFormatHolder::GitHashSize()); }
 
-	[[nodiscard]] std::wstring ToString() const
-	{
-		std::wstring str;
-		str.reserve(GitFormatHolder::GitHashSize() * 2);
-		for (int i = 0; i < GitFormatHolder::GitHashSize(); ++i)
-			str.append_range(std::format(L"{:02x}", m_oid.id[i]));
-		return str;
+	[[nodiscard]] std::wstring ToString() const {
+		return std::format(L"{:n:02x}", ToSpan());
 	}
-
 	[[nodiscard]] std::wstring ToString(const size_t len) const { return ToString().substr(0, len); };
+	// NOLINTNEXTLINE(*-explicit-constructor)
+	[[nodiscard]] str::CStringW ToCString() const { return str::to_atl(this->ToString()); }
+	// NOLINTNEXTLINE(*-explicit-constructor)
+	operator const git_oid*() const { return &m_oid; }
 
-	operator const git_oid*() const
-	{
-		return &m_oid;
-	}
 
-	[[nodiscard]] const unsigned char* ToRaw() const
-	{
-		return m_oid.id;
-	}
-
-	bool operator == (const CGitHash &hash) const
-	{
+	bool operator == (const CGitHash &hash) const {
 		return std::memcmp(m_oid.id, hash.m_oid.id, GitFormatHolder::GitHashSize()) == 0;
 	}
 
-	bool operator<(const CGitHash& other) const
-	{
+	bool operator<(const CGitHash& other) const {
 		return std::memcmp(m_oid.id, other.m_oid.id, GitFormatHolder::GitHashSize()) < 0;
 	}
 
-	bool operator>(const CGitHash& other) const
-	{
+	bool operator>(const CGitHash& other) const {
 		return std::memcmp(m_oid.id, other.m_oid.id, GitFormatHolder::GitHashSize()) > 0;
 	}
 
-	bool operator!=(const CGitHash& other) const
-	{
+	bool operator!=(const CGitHash& other) const {
 		return std::memcmp(m_oid.id, other.m_oid.id, GitFormatHolder::GitHashSize()) != 0;
 	}
 

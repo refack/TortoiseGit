@@ -202,6 +202,8 @@ private:
 	DWORD m_DateFormat = DATE_SHORTDATE; // DATE_SHORTDATE or DATE_LONGDATE
 	bool m_bRelativeTimes = false; // Show relative times
 
+	void OpenRefLogDlg(CBrowseRefsDlg* that, const CStringW refname) const;
+
 public:
 	static CString PickRef(bool returnAsHash = false,
 	                       CString initialRef = CString(),
@@ -1205,9 +1207,7 @@ void CBrowseRefsDlg::ShowContextMenu(CPoint point, HTREEITEM hTreePos, VectorPSh
 	}
 	break;
 	case eCmd_ShowReflog: {
-		CRefLogDlg refLogDlg(this);
-		refLogDlg.m_CurrentBranch = selectedLeafs[0]->GetRefName();
-		refLogDlg.DoModal();
+		OpenRefLogDlg(this, selectedLeafs[0]->GetRefName());
 	}
 	break;
 	case eCmd_Fetch: {
@@ -1276,10 +1276,7 @@ void CBrowseRefsDlg::ShowContextMenu(CPoint point, HTREEITEM hTreePos, VectorPSh
 	break;
 	case eCmd_Diff: {
 		CFileDiffDlg dlg;
-		dlg.SetDiff(
-			nullptr,
-			selectedLeafs[0]->GetRefName(),
-			selectedLeafs[1]->GetRefName());
+		dlg.SetDiff({}, selectedLeafs[0]->GetRefName(), selectedLeafs[1]->GetRefName());
 		dlg.DoModal();
 	}
 	break;
@@ -1295,7 +1292,7 @@ void CBrowseRefsDlg::ShowContextMenu(CPoint point, HTREEITEM hTreePos, VectorPSh
 	case eCmd_DiffWC: {
 		CString sCmd;
 		sCmd.Format(L"/command:showcompare /path:\"%s\" /revision1:%s /revision2:%s",
-		            GitCall::m_CurrentDirStorage,
+		            GitCall::m_CurrentDirStorage.c_str(),
 		            str::EscapeCmdValue(selectedLeafs[0]->GetRefName()),
 		            GitRev::GetWorkingCopyRef());
 		if (!!(GetAsyncKeyState(VK_SHIFT) & 0x8000))
@@ -1490,11 +1487,11 @@ void CBrowseRefsDlg::OnNMDblclkListRefLeafs(NMHDR* /*pNMHDR*/, LRESULT* pResult)
 	CString sCmd;
 	if (selectedLeafs[0]->m_objectType == libgit2::git_object_t::GIT_OBJECT_TREE)
 		sCmd.Format(L"/command:repobrowser /path:\"%s\" /rev:%s",
-		            GitCall::m_CurrentDirStorage,
+		            GitCall::m_CurrentDirStorage.c_str(),
 		            str::EscapeCmdValue(g_Git.FixBranchName(GetSelectedRef(true, false))));
 	else
 		sCmd.Format(L"/command:log /path:\"%s\" /range:%s",
-		            GitCall::m_CurrentDirStorage,
+		            GitCall::m_CurrentDirStorage.c_str(),
 		            str::EscapeCmdValue(g_Git.FixBranchName(GetSelectedRef(true, false))));
 	RunTortoiseGitProc(sCmd);
 }

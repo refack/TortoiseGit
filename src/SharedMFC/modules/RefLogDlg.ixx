@@ -13,10 +13,10 @@ import GitRev;
 import GitRevLoglistCore;
 import LogListActions;	// the stock ILogListActions for the reflog list
 import StandAloneDlg;
+import RefLogList;
 
 
-
-class CRefLogDlg : public CResizableStandAloneDialog {
+export class CRefLogDlg : public CResizableStandAloneDialog {
 public:
     DECLARE_DYNAMIC(CRefLogDlg)
 

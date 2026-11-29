@@ -710,6 +710,9 @@ const auto* data(const IsATLCStringDuck auto& s) noexcept { return s.GetString()
 auto size(const IsATLCStringDuck auto& s) noexcept { return size_t_cast(s.GetLength()); }
 auto ssize(const IsATLCStringDuck auto& s) noexcept { return ssize_t_cast(s.GetLength()); }
 
+template<IsATLCStringDuck TStr, typename char_type = std::ranges::range_value_t<TStr>>
+auto push_back(const IsATLCStringDuck auto& s, const char_type c) noexcept { return s.AppendChar(c); }
+
 
 auto find(const IsATLCStringDuck auto& text, auto ch) noexcept {
     const int pos = text.Find(ch);

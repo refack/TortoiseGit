@@ -151,10 +151,12 @@ target_sources(SharedMFC
 # the interface itself cannot import without a cycle.
 target_sources(SharedMFC
     PRIVATE
-        modules/GitLogListAction.cpp	# GitLogList: ContextMenuAction, which runs AppUtils.Workflow
-        modules/AppUtils.Workflow.cpp	# AppUtils.Workflow: Commit, which opens CCommitDlg
-        Utils/LogDlg.cpp				# LogDlg: CLogDlg's bodies, which wire LogListActions -> CommitDlg -> CLogDlg
-        modules/FileDiffDlg.cpp		# FileDiffDlg: ClickRevButton, which opens BrowseRefsDlg (it constructs a CFileDiffDlg)
+        modules/leafs/AppUtils.Workflow.cpp	# AppUtils.Workflow: Commit, which opens CCommitDlg
+        modules/leafs/BrowseRefsDlg.cpp		# FileDiffDlg: ClickRevButton, which opens BrowseRefsDlg (it constructs a CFileDiffDlg)
+        modules/leafs/CommitIsOnRefsDlg.cpp	# FileDiffDlg: ClickRevButton, which opens BrowseRefsDlg (it constructs a CFileDiffDlg)
+        modules/leafs/FileDiffDlg.cpp		# FileDiffDlg: ClickRevButton, which opens BrowseRefsDlg (it constructs a CFileDiffDlg)
+        modules/leafs/GitLogListAction.cpp	# GitLogList: ContextMenuAction, which runs AppUtils.Workflow
+        modules/leafs/LogDlg.cpp			# LogDlg: CLogDlg's bodies, which wire LogListActions -> CommitDlg -> CLogDlg
 )
 
 

@@ -10,9 +10,6 @@ import tgit;
 /////////////////////////////////////////////////////////////////////////////
 // Fenster CACListWnd
 
-export constexpr auto ENAC_UPDATE = WM_USER + 1200;
-export constexpr auto IDTimerInstall = 10;
-
 export class CACListWnd : public CWnd
 {
 	// Konstruktion

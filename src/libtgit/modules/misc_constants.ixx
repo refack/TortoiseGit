@@ -74,6 +74,10 @@ enum class GitDiffChangeType {
 };
 
 
+// ACListWnd
+constexpr auto ENAC_UPDATE = WM_USER + 1200;
+constexpr auto IDTimerInstall = 10;
+
 
 
 }

@@ -3,15 +3,12 @@ module;
 
 #include "../MiscUI/AnimationManager.h"
 
-#include "Utils/HistoryCombo.h"
 #include "Utils/SysImageList.h"
 #include "Utils/WindowsCredentialsStore.h"
 
 // No dialog headers here: every control and dialog imports this module, so a dialog in
 // this GMF is a cycle in waiting. The credential/certificate prompts are module Git2Prompts.
 #include "ProtoModules/VersioncheckParser.h"
-
-#include "../Resources/resource.h"
 
 #include <libtgit/sanity.h>
 

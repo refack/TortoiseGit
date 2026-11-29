@@ -162,11 +162,13 @@ void LatchObjectFormat(const GitObjectFormat inType) noexcept {
  * functions above under the name CGitHash and GitRev reach for.
  */
 namespace GitFormatHolder {
-git_oid_t get() noexcept { return ActiveOidType(); }
-void set(const git_oid_t oidType) noexcept { LatchObjectFormat(oidType); }
-size_t GitHashSize() noexcept { return HashSize(); }
-git_oid_t GitActiveOidType() noexcept { return ActiveOidType(); }
-const wchar_t* GitObjectFormatName() noexcept { return ObjectFormatName().data(); } // a literal: NUL-terminated
+
+constexpr git_oid_t get() noexcept { return ActiveOidType(); }
+constexpr void set(const git_oid_t oidType) noexcept { LatchObjectFormat(oidType); }
+constexpr size_t GitHashSize() noexcept { return HashSize(); }
+constexpr git_oid_t GitActiveOidType() noexcept { return ActiveOidType(); }
+constexpr const wchar_t* GitObjectFormatName() noexcept { return ObjectFormatName().data(); } // a literal: NUL-terminated
+
 }
 
 

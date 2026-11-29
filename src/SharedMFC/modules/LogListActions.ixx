@@ -14,6 +14,8 @@ import tgit;
 import GitLogList;					// ILogListActions, CGitLogList (its rebase flags), GitRevLoglist
 import CommitDlg;					// combine-commits
 import Dialogs.CommitIsOnRefsDlg;	// show branches
+import GitLogListBase;
+
 
 
 export class CDefaultLogListActions final : public ILogListActions {

@@ -37,11 +37,11 @@ static bool GetFirstEntryStartingWith(const std::vector<std::wstring>& heystack,
 int DiffCommit(HWND hWnd, const fs::path& path1, const fs::path& path2, const CString& r1, const CString& r2, const bool bAlternative = false) {
 	if (path1.empty()) {
 		CFileDiffDlg dlg(TortoiseProc::GetParentCWnd(hWnd));
-		dlg.SetDiff(nullptr, r2, r1);
+		dlg.SetDiff({}, r2, r1);
 		dlg.DoModal();
 	} else if (fs::is_directory(path1)) {
 		CFileDiffDlg dlg(TortoiseProc::GetParentCWnd(hWnd));
-		dlg.SetDiff(&path1, r2, r1);
+		dlg.SetDiff(path1, r2, r1);
 		dlg.DoModal();
 	} else {
 		return CGitDiff::Diff(hWnd, path1, path2, r1, r2, false, false, 0, bAlternative);
@@ -208,9 +208,9 @@ void CGitLogList::ContextMenuAction(int cmd, int FirstSelect, int LastSelect, CM
 	{
 		GitRev* r1 = m_arShownList.SafeGetAt(FirstSelect);
 		GitRev* r2 = m_arShownList.SafeGetAt(LastSelect);
-		if (m_Path.IsDirectory() || !(m_ShowMask & TGitH::LOG_INFO_FOLLOW))
+		if (m_Path.IsDirectory() || !(m_ShowMask & TGitH::LOG_INFO_FOLLOW)) {
 			DiffCommit(GetParentHWND(), m_Path, r1, r2, bShiftPressed);
-		else {
+		} else {
 			CString path1 = m_Path.GetGitPathString().c_str();
 			// start with 1 (0 = working copy changes)
 			for (int i = m_bShowWC ? 1 : 0; i < FirstSelect; ++i) {
@@ -230,7 +230,7 @@ void CGitLogList::ContextMenuAction(int cmd, int FirstSelect, int LastSelect, CM
 				if (file && !file->GetGitOldPathString().empty())
 					path2 = file->GetGitOldPathString().c_str();
 			}
-			DiffCommit(GetParentHWND(), CTGitPath(path1.GetString()), CTGitPath(path2.GetString()), r1, r2, bShiftPressed);
+			DiffCommit(GetParentHWND(), path1.GetString(), path2.GetString(), r1->, r2, bShiftPressed);
 		}
 
 	}

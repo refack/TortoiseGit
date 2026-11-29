@@ -18,6 +18,8 @@ import TortoiseProc;
 import StandAloneDlg;
 import FilterEdit;		// m_ctrlFilter
 import ACEdit;
+import GitLogListBase;
+import IconMenu;
 
 
 // CCommitIsOnRefsDlg dialog
@@ -25,631 +27,609 @@ import ACEdit;
 constexpr auto IDT_FILTER = 101;
 constexpr auto IDT_INPUT = 102;
 
-export class CCommitIsOnRefsDlg : public CResizableStandAloneDialog
-{
+
+
+export class CCommitIsOnRefsDlg : public CResizableStandAloneDialog {
 public:
+    DECLARE_DYNAMIC(CCommitIsOnRefsDlg)
 
-	DECLARE_DYNAMIC(CCommitIsOnRefsDlg)
+    CCommitIsOnRefsDlg(CWnd* pParent = nullptr); // standard constructor
+    virtual ~CCommitIsOnRefsDlg();
 
-	CCommitIsOnRefsDlg(CWnd* pParent = nullptr);   // standard constructor
-	virtual ~CCommitIsOnRefsDlg();
-	void Create(CWnd* pParent = nullptr) { m_bNonModalParentHWND = pParent->GetSafeHwnd(); CDialog::Create(IDD, pParent); ShowWindow(SW_SHOW); UpdateWindow(); }
 
-// Dialog Data
-	enum { IDD = IDD_COMMITISONREFS };
+    void Create(CWnd* pParent = nullptr) {
+        m_bNonModalParentHWND = pParent->GetSafeHwnd();
+        CDialog::Create(IDD, pParent);
+        ShowWindow(SW_SHOW);
+        UpdateWindow();
+    }
 
-	enum eCmd
-	{
-		eCmd_ViewLog = WM_APP,
-		eCmd_Diff,
-		eCmd_RepoBrowser,
-		eCmd_ViewLogRange,
-		eCmd_ViewLogRangeReachableFromOnlyOne,
-		eCmd_UnifiedDiff,
-		eCmd_Copy,
-		eCmd_DiffWC,
-	};
+
+
+    // Dialog Data
+    enum { IDD = IDD_COMMITISONREFS };
+
+
+
+    enum eCmd {
+        eCmd_ViewLog = WM_APP,
+        eCmd_Diff,
+        eCmd_RepoBrowser,
+        eCmd_ViewLogRange,
+        eCmd_ViewLogRangeReachableFromOnlyOne,
+        eCmd_UnifiedDiff,
+        eCmd_Copy,
+        eCmd_DiffWC,
+    };
 
 protected:
-	void DoDataExchange(CDataExchange* pDX) override;    // DDX/DDV support
-	void OnCancel() override;
-	BOOL OnInitDialog() override;
-	BOOL PreTranslateMessage(MSG* pMsg) override;
-	void PostNcDestroy() override;
-	afx_msg void OnEnChangeEditFilter();
-	afx_msg LRESULT OnClickedCancelFilter(WPARAM wParam, LPARAM lParam);
-	afx_msg void OnBnClickedSelRevBtn();
-	afx_msg void OnBnClickedShowLog();
-	afx_msg void OnTimer(UINT_PTR nIDEvent);
-	afx_msg LRESULT OnEnChangeCommit(WPARAM wParam, LPARAM lParam);
-	afx_msg void OnItemChangedListRefs(NMHDR* pNMHDR, LRESULT* pResult);
-	afx_msg void OnNMDblClickListRefs(NMHDR* pNMHDR, LRESULT* pResult);
-	afx_msg void OnContextMenu(CWnd* pWnd, CPoint point);
-	afx_msg BOOL OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message);
-	afx_msg LRESULT OnGettingRefsFinished(WPARAM, LPARAM);
+    void DoDataExchange(CDataExchange* pDX) override; // DDX/DDV support
+    void OnCancel() override;
+    BOOL OnInitDialog() override;
+    BOOL PreTranslateMessage(MSG* pMsg) override;
+    void PostNcDestroy() override;
+    afx_msg void OnEnChangeEditFilter();
+    afx_msg LRESULT OnClickedCancelFilter(WPARAM wParam, LPARAM lParam);
+    afx_msg void OnBnClickedSelRevBtn();
+    afx_msg void OnBnClickedShowLog();
+    afx_msg void OnTimer(UINT_PTR nIDEvent);
+    afx_msg LRESULT OnEnChangeCommit(WPARAM wParam, LPARAM lParam);
+    afx_msg void OnItemChangedListRefs(NMHDR* pNMHDR, LRESULT* pResult);
+    afx_msg void OnNMDblClickListRefs(NMHDR* pNMHDR, LRESULT* pResult);
+    afx_msg void OnContextMenu(CWnd* pWnd, CPoint point);
+    afx_msg BOOL OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message);
+    afx_msg LRESULT OnGettingRefsFinished(WPARAM, LPARAM);
 
-	DECLARE_MESSAGE_MAP()
+    DECLARE_MESSAGE_MAP()
 
-	std::vector<std::wstring>	m_RefList;
+    std::vector<std::wstring> m_RefList;
 
-	static CString GetTwoSelectedRefs(const std::vector<std::wstring>& selectedRefs, const CString& lastSelected, const CString& separator);
-	void AddToList();
-	void CopySelectionToClipboard();
+    static CString GetTwoSelectedRefs(const std::vector<std::wstring>& selectedRefs, const CString& lastSelected, const CString& separator);
+    void AddToList();
+    void CopySelectionToClipboard();
 
-	GitRev m_gitrev;
+    std::optional<str::CStringW> OpenRefLogDlg();
+
+    GitRev m_gitrev;
 
 public:
-	CString				m_Rev;
+    CString m_Rev;
 
 private:
-	HWND				m_bNonModalParentHWND = nullptr;
-	static UINT			WM_GETTINGREFSFINISHED;
-	void				StartGetRefsThread();
-	static UINT			GetRefsThreadEntry(LPVOID pVoid);
-	UINT				GetRefsThread();
+    HWND m_bNonModalParentHWND = nullptr;
+    static UINT WM_GETTINGREFSFINISHED;
+    void StartGetRefsThread();
+    static UINT GetRefsThreadEntry(LPVOID pVoid);
+    UINT GetRefsThread();
 
-	volatile LONG		m_bThreadRunning = FALSE;
-	bool				m_bRefsLoaded = false;
-	CString				m_sLastSelected;
-	CGestureEnabledControlTmpl<CHintCtrl<CListCtrl>>	m_cRefList;
-	CACEdit				m_cRevEdit;
-	CMenuButton			m_cSelRevBtn;
-	CFilterEdit			m_cFilter;
-	bool				m_bHasWC = true;
+    volatile LONG m_bThreadRunning = FALSE;
+    bool m_bRefsLoaded = false;
+    CString m_sLastSelected;
+    CGestureEnabledControlTmpl<CHintCtrl<CListCtrl>> m_cRefList;
+    CACEdit m_cRevEdit;
+    CMenuButton m_cSelRevBtn;
+    CFilterEdit m_cFilter;
+    bool m_bHasWC = true;
 };
+
+
+
 // CCommitIsOnRefsDlg dialog
 
 UINT CCommitIsOnRefsDlg::WM_GETTINGREFSFINISHED = RegisterWindowMessage(L"TORTOISEGIT_CommitIsOnRefs_GETTINGREFSFINISHED");
 
 IMPLEMENT_DYNAMIC(CCommitIsOnRefsDlg, CResizableStandAloneDialog)
 
+
 CCommitIsOnRefsDlg::CCommitIsOnRefsDlg(CWnd* pParent /*=nullptr*/)
-	: CResizableStandAloneDialog(CCommitIsOnRefsDlg::IDD, pParent)
-{
+    : CResizableStandAloneDialog(CCommitIsOnRefsDlg::IDD, pParent) {}
+
+
+CCommitIsOnRefsDlg::~CCommitIsOnRefsDlg() {}
+
+
+void CCommitIsOnRefsDlg::DoDataExchange(CDataExchange* pDX) {
+    CDialog::DoDataExchange(pDX);
+    DDX_Control(pDX, IDC_LIST_REF_LEAFS, m_cRefList);
+    DDX_Control(pDX, IDC_FILTER, m_cFilter);
+    DDX_Control(pDX, IDC_COMMIT, m_cRevEdit);
+    DDX_Control(pDX, IDC_SELREF, m_cSelRevBtn);
 }
 
-CCommitIsOnRefsDlg::~CCommitIsOnRefsDlg()
-{
-}
-
-void CCommitIsOnRefsDlg::DoDataExchange(CDataExchange* pDX)
-{
-	CDialog::DoDataExchange(pDX);
-	DDX_Control(pDX, IDC_LIST_REF_LEAFS, m_cRefList);
-	DDX_Control(pDX, IDC_FILTER, m_cFilter);
-	DDX_Control(pDX, IDC_COMMIT, m_cRevEdit);
-	DDX_Control(pDX, IDC_SELREF, m_cSelRevBtn);
-}
 
 BEGIN_MESSAGE_MAP(CCommitIsOnRefsDlg, CResizableStandAloneDialog)
-	ON_BN_CLICKED(IDC_SELREF, &CCommitIsOnRefsDlg::OnBnClickedSelRevBtn)
-	ON_BN_CLICKED(IDC_LOG, &CCommitIsOnRefsDlg::OnBnClickedShowLog)
-	ON_EN_CHANGE(IDC_FILTER, &CCommitIsOnRefsDlg::OnEnChangeEditFilter)
-	ON_REGISTERED_MESSAGE(CFilterEdit::WM_FILTEREDIT_CANCELCLICKED, &CCommitIsOnRefsDlg::OnClickedCancelFilter)
-	ON_NOTIFY(LVN_ITEMCHANGED, IDC_LIST_REF_LEAFS, &CCommitIsOnRefsDlg::OnItemChangedListRefs)
-	ON_NOTIFY(NM_DBLCLK, IDC_LIST_REF_LEAFS, &CCommitIsOnRefsDlg::OnNMDblClickListRefs)
-	ON_MESSAGE(ENAC_UPDATE, &CCommitIsOnRefsDlg::OnEnChangeCommit)
-	ON_WM_TIMER()
-	ON_WM_CONTEXTMENU()
-	ON_WM_SETCURSOR()
-	ON_REGISTERED_MESSAGE(WM_GETTINGREFSFINISHED, &CCommitIsOnRefsDlg::OnGettingRefsFinished)
+    ON_BN_CLICKED(IDC_SELREF, &CCommitIsOnRefsDlg::OnBnClickedSelRevBtn)
+    ON_BN_CLICKED(IDC_LOG, &CCommitIsOnRefsDlg::OnBnClickedShowLog)
+    ON_EN_CHANGE(IDC_FILTER, &CCommitIsOnRefsDlg::OnEnChangeEditFilter)
+    ON_REGISTERED_MESSAGE(CFilterEdit::WM_FILTEREDIT_CANCELCLICKED, &CCommitIsOnRefsDlg::OnClickedCancelFilter)
+    ON_NOTIFY(LVN_ITEMCHANGED, IDC_LIST_REF_LEAFS, &CCommitIsOnRefsDlg::OnItemChangedListRefs)
+    ON_NOTIFY(NM_DBLCLK, IDC_LIST_REF_LEAFS, &CCommitIsOnRefsDlg::OnNMDblClickListRefs)
+    ON_MESSAGE(ENAC_UPDATE, &CCommitIsOnRefsDlg::OnEnChangeCommit)
+    ON_WM_TIMER()
+    ON_WM_CONTEXTMENU()
+    ON_WM_SETCURSOR()
+    ON_REGISTERED_MESSAGE(WM_GETTINGREFSFINISHED, &CCommitIsOnRefsDlg::OnGettingRefsFinished)
 END_MESSAGE_MAP()
 
 // CCommitIsOnRefsDlg message handlers
 
-void CCommitIsOnRefsDlg::OnCancel()
-{
-	if (m_bThreadRunning)
-		return;
+void CCommitIsOnRefsDlg::OnCancel() {
+    if (m_bThreadRunning)
+        return;
 
-	if (m_bNonModalParentHWND)
-	{
-		DestroyWindow();
-		return;
-	}
+    if (m_bNonModalParentHWND) {
+        DestroyWindow();
+        return;
+    }
 
-	__super::OnCancel();
+    __super::OnCancel();
 }
 
-void CCommitIsOnRefsDlg::PostNcDestroy()
-{
-	if (m_bNonModalParentHWND)
-		delete this;
+
+void CCommitIsOnRefsDlg::PostNcDestroy() {
+    if (m_bNonModalParentHWND)
+        delete this;
 }
 
-BOOL CCommitIsOnRefsDlg::OnInitDialog()
-{
-	__super::OnInitDialog();
 
-	AddAnchor(IDC_FILTER, BOTTOM_LEFT, BOTTOM_RIGHT);
-	AddAnchor(IDC_LABEL_FILTER, BOTTOM_LEFT);
-	AddAnchor(IDC_SELREF, TOP_RIGHT);
-	AddAnchor(IDC_COMMIT, TOP_LEFT, TOP_RIGHT);
-	AddAnchor(IDC_STATIC_SUBJECT, TOP_LEFT, TOP_RIGHT);
-	AddAnchor(IDC_LIST_REF_LEAFS, TOP_LEFT, BOTTOM_RIGHT);
-	AddAnchor(IDC_LOG, TOP_RIGHT);
-	AddOthersToAnchor();
+BOOL CCommitIsOnRefsDlg::OnInitDialog() {
+    __super::OnInitDialog();
 
-	m_bHasWC = !GitAdminDir::IsBareRepo(GitCall::m_CurrentDirStorage);
+    AddAnchor(IDC_FILTER, BOTTOM_LEFT, BOTTOM_RIGHT);
+    AddAnchor(IDC_LABEL_FILTER, BOTTOM_LEFT);
+    AddAnchor(IDC_SELREF, TOP_RIGHT);
+    AddAnchor(IDC_COMMIT, TOP_LEFT, TOP_RIGHT);
+    AddAnchor(IDC_STATIC_SUBJECT, TOP_LEFT, TOP_RIGHT);
+    AddAnchor(IDC_LIST_REF_LEAFS, TOP_LEFT, BOTTOM_RIGHT);
+    AddAnchor(IDC_LOG, TOP_RIGHT);
+    AddOthersToAnchor();
 
-	m_cSelRevBtn.m_bRightArrow = TRUE;
-	m_cSelRevBtn.m_bDefaultClick = FALSE;
-	m_cSelRevBtn.m_bMarkDefault = FALSE;
-	m_cSelRevBtn.m_bShowCurrentItem = FALSE;
-	m_cSelRevBtn.AddEntry(CString(MAKEINTRESOURCE(IDS_REFBROWSE)));
-	m_cSelRevBtn.AddEntry(CString(MAKEINTRESOURCE(IDS_LOG)));
-	m_cSelRevBtn.AddEntry(CString(MAKEINTRESOURCE(IDS_REFLOG)));
+    m_bHasWC = !GitAdminDir::IsBareRepo(GitCall::m_CurrentDirStorage);
 
-	EnableSaveRestore(L"CommitIsOnRefsDlg");
-	SetTheme(CTheme::Instance().IsDarkTheme());
+    m_cSelRevBtn.m_bRightArrow = TRUE;
+    m_cSelRevBtn.m_bDefaultClick = FALSE;
+    m_cSelRevBtn.m_bMarkDefault = FALSE;
+    m_cSelRevBtn.m_bShowCurrentItem = FALSE;
+    m_cSelRevBtn.AddEntry(CString(MAKEINTRESOURCE(IDS_REFBROWSE)));
+    m_cSelRevBtn.AddEntry(CString(MAKEINTRESOURCE(IDS_LOG)));
+    m_cSelRevBtn.AddEntry(CString(MAKEINTRESOURCE(IDS_REFLOG)));
 
-	CImageList* imagelist = new CImageList();
-	imagelist->Create(IDB_BITMAP_REFTYPE, 16, 3, RGB(255, 255, 255));
-	m_cRefList.SetImageList(imagelist, LVSIL_SMALL);
+    EnableSaveRestore(L"CommitIsOnRefsDlg");
+    SetTheme(CTheme::Instance().IsDarkTheme());
 
-	CRect rect;
-	m_cRefList.GetClientRect(&rect);
-	m_cRefList.InsertColumn(0, L"Ref", 0, rect.Width() - 50);
-	if (CRegDWORD(L"Software\\TortoiseGit\\FullRowSelect", TRUE))
-		m_cRefList.SetExtendedStyle(m_cRefList.GetExtendedStyle() | LVS_EX_FULLROWSELECT);
+    CImageList* imagelist = new CImageList();
+    imagelist->Create(IDB_BITMAP_REFTYPE, 16, 3, RGB(255, 255, 255));
+    m_cRefList.SetImageList(imagelist, LVSIL_SMALL);
 
-	m_cFilter.SetCancelBitmaps(IDI_CANCELNORMAL, IDI_CANCELPRESSED, 14, 14);
-	m_cFilter.SetInfoIcon(IDI_FILTEREDIT, 19, 19);
+    CRect rect;
+    m_cRefList.GetClientRect(&rect);
+    m_cRefList.InsertColumn(0, L"Ref", 0, rect.Width() - 50);
+    if (CRegDWORD(L"Software\\TortoiseGit\\FullRowSelect", TRUE))
+        m_cRefList.SetExtendedStyle(m_cRefList.GetExtendedStyle() | LVS_EX_FULLROWSELECT);
 
-	m_cRevEdit.Init();
-	m_cRevEdit.SetWindowText(m_Rev);
+    m_cFilter.SetCancelBitmaps(IDI_CANCELNORMAL, IDI_CANCELPRESSED, 14, 14);
+    m_cFilter.SetInfoIcon(IDI_FILTEREDIT, 19, 19);
 
-	StartGetRefsThread();
+    m_cRevEdit.Init();
+    m_cRevEdit.SetWindowText(m_Rev);
 
-	m_cRevEdit.SetFocus();
+    StartGetRefsThread();
 
-	return FALSE;
+    m_cRevEdit.SetFocus();
+
+    return FALSE;
 }
 
-void CCommitIsOnRefsDlg::AddToList()
-{
-	m_cRefList.DeleteAllItems();
 
-	CString filter;
-	m_cFilter.GetWindowText(filter);
+void CCommitIsOnRefsDlg::AddToList() {
+    m_cRefList.DeleteAllItems();
 
-	int item = 0;
-	for (size_t i = 0; i < m_RefList.size(); ++i)
-	{
-		int nImage = -1;
-		CString ref = m_RefList[i].c_str();
-		if (StringUtils::StartsWith(ref, L"refs/tags/"))
-			nImage = 0;
-		else if (StringUtils::StartsWith(ref, L"refs/remotes/"))
-			nImage = 2;
-		else if (StringUtils::StartsWith(ref, L"refs/heads/"))
-			nImage = 1;
+    CString filter;
+    m_cFilter.GetWindowText(filter);
 
-		if (ref.Find(filter) >= 0)
-			m_cRefList.InsertItem(item++, ref, nImage);
-	}
+    int item = 0;
+    for (size_t i = 0; i < m_RefList.size(); ++i) {
+        int nImage = -1;
+        CString ref = m_RefList[i].c_str();
+        if (StringUtils::StartsWith(ref, L"refs/tags/"))
+            nImage = 0;
+        else if (StringUtils::StartsWith(ref, L"refs/remotes/"))
+            nImage = 2;
+        else if (StringUtils::StartsWith(ref, L"refs/heads/"))
+            nImage = 1;
 
-	if (item)
-		m_cRefList.ShowText(L"");
-	else
-		m_cRefList.ShowText(CString(MAKEINTRESOURCE(IDS_ERROR_NOREF)));
+        if (ref.Find(filter) >= 0)
+            m_cRefList.InsertItem(item++, ref, nImage);
+    }
+
+    if (item)
+        m_cRefList.ShowText(L"");
+    else
+        m_cRefList.ShowText(CString(MAKEINTRESOURCE(IDS_ERROR_NOREF)));
 }
 
-void CCommitIsOnRefsDlg::OnEnChangeEditFilter()
-{
-	SetTimer(IDT_FILTER, 1000, nullptr);
+
+void CCommitIsOnRefsDlg::OnEnChangeEditFilter() {
+    SetTimer(IDT_FILTER, 1000, nullptr);
 }
 
-void CCommitIsOnRefsDlg::OnTimer(UINT_PTR nIDEvent)
-{
-	if (nIDEvent == IDT_FILTER)
-	{
-		KillTimer(IDT_FILTER);
-		AddToList();
-	}
-	else if (nIDEvent == IDT_INPUT)
-	{
-		KillTimer(IDT_INPUT);
-		StartGetRefsThread();
-	}
 
-	__super::OnTimer(nIDEvent);
+void CCommitIsOnRefsDlg::OnTimer(UINT_PTR nIDEvent) {
+    if (nIDEvent == IDT_FILTER) {
+        KillTimer(IDT_FILTER);
+        AddToList();
+    } else if (nIDEvent == IDT_INPUT) {
+        KillTimer(IDT_INPUT);
+        StartGetRefsThread();
+    }
+
+    __super::OnTimer(nIDEvent);
 }
 
-LRESULT CCommitIsOnRefsDlg::OnClickedCancelFilter(WPARAM /*wParam*/, LPARAM /*lParam*/)
-{
-	OnTimer(IDT_FILTER);
-	return TRUE;
+
+LRESULT CCommitIsOnRefsDlg::OnClickedCancelFilter(WPARAM /*wParam*/, LPARAM /*lParam*/) {
+    OnTimer(IDT_FILTER);
+    return TRUE;
 }
 
-void CCommitIsOnRefsDlg::OnBnClickedShowLog()
-{
-	CString cmd;
-	cmd.Format(L"/command:log /endrev:%s /rev:%s", (m_gitrev.m_CommitHash.ToString()).c_str(), (m_gitrev.m_CommitHash.ToString()).c_str());
-	TortoiseProc::RunTortoiseGitProc(cmd);
+
+void CCommitIsOnRefsDlg::OnBnClickedShowLog() {
+    CString cmd;
+    cmd.Format(L"/command:log /endrev:%s /rev:%s", (m_gitrev.m_CommitHash.ToString()).c_str(), (m_gitrev.m_CommitHash.ToString()).c_str());
+    TortoiseProc::RunTortoiseGitProc(cmd);
 }
 
-void CCommitIsOnRefsDlg::OnBnClickedSelRevBtn()
-{
-	INT_PTR entry = m_cSelRevBtn.GetCurrentEntry();
-	if (entry == 0) /* Browse Refence*/
-	{
-		{
-			CString str = CBrowseRefsDlg::PickRef();
-			if (str.IsEmpty())
-				return;
 
-			m_cRevEdit.SetWindowText(str);
-		}
-	}
+void CCommitIsOnRefsDlg::OnBnClickedSelRevBtn() {
+    INT_PTR entry = m_cSelRevBtn.GetCurrentEntry();
+    if (entry == 0) /* Browse Refence*/
+    {
+        {
+            CString str = CBrowseRefsDlg::PickRef();
+            if (str.IsEmpty())
+                return;
 
-	if (entry == 1) /*Log*/
-	{
-		CLogDlg dlg;
-		if (dlg.IsThreadRunning())
-		{
-			CMessageBox::Show(GetSafeHwnd(), IDS_PROC_LOG_ONLYONCE, IDS_APPNAME, MB_ICONEXCLAMATION);
-			return;
-		}
-		CString revision;
-		m_cRevEdit.GetWindowText(revision);
-		dlg.SetParams(CTGitPath(), CTGitPath(), revision, revision, 0);
-		dlg.SetSelect(true);
-		if (dlg.DoModal() == IDOK && !dlg.GetSelectedHash().empty())
-		{
-			m_cRevEdit.SetWindowText((dlg.GetSelectedHash().at(0).ToString()).c_str());
-			BringWindowToTop(); /* cf. issue #3493 */
-		}
-		else
-		{
-			BringWindowToTop(); /* cf. issue #3493 */
-			return;
-		}
-	}
+            m_cRevEdit.SetWindowText(str);
+        }
+    }
 
-	if (entry == 2) /*RefLog*/
-	{
-		CRefLogDlg dlg;
-		if (dlg.DoModal() == IDOK)
-			m_cRevEdit.SetWindowText((dlg.m_SelectedHash.ToString()).c_str());
-		else
-			return;
-	}
+    if (entry == 1) /*Log*/
+    {
+        CLogDlg dlg;
+        if (dlg.IsThreadRunning()) {
+            CMessageBox::Show(GetSafeHwnd(), IDS_PROC_LOG_ONLYONCE, IDS_APPNAME, MB_ICONEXCLAMATION);
+            return;
+        }
+        CString revision;
+        m_cRevEdit.GetWindowText(revision);
+        dlg.SetParams(CTGitPath(), CTGitPath(), revision, revision, 0);
+        dlg.SetSelect(true);
+        if (dlg.DoModal() == IDOK && !dlg.GetSelectedHash().empty()) {
+            m_cRevEdit.SetWindowText((dlg.GetSelectedHash().at(0).ToString()).c_str());
+            BringWindowToTop(); /* cf. issue #3493 */
+        } else {
+            BringWindowToTop(); /* cf. issue #3493 */
+            return;
+        }
+    }
 
-	m_cRevEdit.SetFocus();
-	StartGetRefsThread();
+    if (entry == 2 /*RefLog*/) {
+        auto selected = CCommitIsOnRefsDlg::OpenRefLogDlg();
+        CRefLogDlg dlg;
+        if (selected)
+        if (dlg.DoModal() == IDOK)
+            m_cRevEdit.SetWindowText(*selected);
+            m_cRevEdit.SetWindowText(dlg.m_SelectedHash.ToString().c_str());
+        else
+            return;
+    }
+
+    m_cRevEdit.SetFocus();
+    StartGetRefsThread();
 }
 
-LRESULT CCommitIsOnRefsDlg::OnEnChangeCommit(WPARAM, LPARAM)
-{
-	SetTimer(IDT_INPUT, 1000, nullptr);
-	return 0;
+
+LRESULT CCommitIsOnRefsDlg::OnEnChangeCommit(WPARAM, LPARAM) {
+    SetTimer(IDT_INPUT, 1000, nullptr);
+    return 0;
 }
 
-void CCommitIsOnRefsDlg::OnContextMenu(CWnd* pWnd, CPoint point)
-{
-	if (!pWnd || pWnd != &m_cRefList)
-		return;
-	if (m_cRefList.GetSelectedCount() == 0)
-		return;
-	// if the context menu is invoked through the keyboard, we have to use
-	// a calculated position on where to anchor the menu on
-	if ((point.x == -1) && (point.y == -1))
-	{
-		CRect rect;
-		m_cRefList.GetItemRect(m_cRefList.GetSelectionMark(), &rect, LVIR_LABEL);
-		m_cRefList.ClientToScreen(&rect);
-		point = rect.CenterPoint();
-	}
-	CIconMenu popup;
-	if (popup.CreatePopupMenu())
-	{
-		std::vector<std::wstring> selectedRefs;
-		POSITION pos = m_cRefList.GetFirstSelectedItemPosition();
-		while (pos)
-			selectedRefs.push_back(std::wstring(m_cRefList.GetItemText(m_cRefList.GetNextSelectedItem(pos), 0)));
-		bool needSep = false;
-		if (selectedRefs.size() == 2)
-		{
-			popup.AppendMenuIcon(eCmd_Diff, IDS_LOG_POPUP_COMPARETWO, IDI_DIFF);
-			popup.AppendMenuIcon(eCmd_UnifiedDiff, IDS_LOG_POPUP_GNUDIFF, IDI_DIFF);
-			popup.AppendMenu(MF_SEPARATOR, NULL);
-			CString menu;
-			menu.Format(IDS_SHOWLOG_OF, GetTwoSelectedRefs(selectedRefs, m_sLastSelected, L".."));
-			popup.AppendMenuIcon(eCmd_ViewLogRange, menu, IDI_LOG);
-			menu.Format(IDS_SHOWLOG_OF, GetTwoSelectedRefs(selectedRefs, m_sLastSelected, L"..."));
-			popup.AppendMenuIcon(eCmd_ViewLogRangeReachableFromOnlyOne, menu, IDI_LOG);
-			needSep = true;
-		}
-		else if (selectedRefs.size() == 1)
-		{
-			popup.AppendMenuIcon(eCmd_ViewLog, IDS_FILEDIFF_LOG, IDI_LOG);
-			popup.AppendMenu(MF_SEPARATOR, NULL);
-			popup.AppendMenuIcon(eCmd_RepoBrowser, IDS_LOG_BROWSEREPO, IDI_REPOBROWSE);
-			if (m_bHasWC)
-			{
-				popup.AppendMenu(MF_SEPARATOR);
-				popup.AppendMenuIcon(eCmd_DiffWC, IDS_LOG_POPUP_COMPARE, IDI_DIFF);
-			}
-			needSep = true;
-		}
 
-		if (!selectedRefs.empty())
-		{
-			if (needSep)
-				popup.AppendMenu(MF_SEPARATOR, NULL);
+void CCommitIsOnRefsDlg::OnContextMenu(CWnd* pWnd, CPoint point) {
+    if (!pWnd || pWnd != &m_cRefList)
+        return;
+    if (m_cRefList.GetSelectedCount() == 0)
+        return;
+    // if the context menu is invoked through the keyboard, we have to use
+    // a calculated position on where to anchor the menu on
+    if ((point.x == -1) && (point.y == -1)) {
+        CRect rect;
+        m_cRefList.GetItemRect(m_cRefList.GetSelectionMark(), &rect, LVIR_LABEL);
+        m_cRefList.ClientToScreen(&rect);
+        point = rect.CenterPoint();
+    }
+    CIconMenu popup;
+    if (popup.CreatePopupMenu()) {
+        std::vector<std::wstring> selectedRefs;
+        POSITION pos = m_cRefList.GetFirstSelectedItemPosition();
+        while (pos)
+            selectedRefs.push_back(std::wstring(m_cRefList.GetItemText(m_cRefList.GetNextSelectedItem(pos), 0)));
+        bool needSep = false;
+        if (selectedRefs.size() == 2) {
+            popup.AppendMenuIcon(eCmd_Diff, IDS_LOG_POPUP_COMPARETWO, IDI_DIFF);
+            popup.AppendMenuIcon(eCmd_UnifiedDiff, IDS_LOG_POPUP_GNUDIFF, IDI_DIFF);
+            popup.AppendMenu(MF_SEPARATOR, NULL);
+            CString menu;
+            menu.Format(IDS_SHOWLOG_OF, GetTwoSelectedRefs(selectedRefs, m_sLastSelected, L".."));
+            popup.AppendMenuIcon(eCmd_ViewLogRange, menu, IDI_LOG);
+            menu.Format(IDS_SHOWLOG_OF, GetTwoSelectedRefs(selectedRefs, m_sLastSelected, L"..."));
+            popup.AppendMenuIcon(eCmd_ViewLogRangeReachableFromOnlyOne, menu, IDI_LOG);
+            needSep = true;
+        } else if (selectedRefs.size() == 1) {
+            popup.AppendMenuIcon(eCmd_ViewLog, IDS_FILEDIFF_LOG, IDI_LOG);
+            popup.AppendMenu(MF_SEPARATOR, NULL);
+            popup.AppendMenuIcon(eCmd_RepoBrowser, IDS_LOG_BROWSEREPO, IDI_REPOBROWSE);
+            if (m_bHasWC) {
+                popup.AppendMenu(MF_SEPARATOR);
+                popup.AppendMenuIcon(eCmd_DiffWC, IDS_LOG_POPUP_COMPARE, IDI_DIFF);
+            }
+            needSep = true;
+        }
 
-			popup.AppendMenuIcon(eCmd_Copy, IDS_SCIEDIT_COPY, IDI_COPYCLIP);
-		}
+        if (!selectedRefs.empty()) {
+            if (needSep)
+                popup.AppendMenu(MF_SEPARATOR, NULL);
 
-		int cmd = popup.TrackPopupMenu(TPM_RETURNCMD | TPM_LEFTALIGN | TPM_NONOTIFY, point.x, point.y, this);
-		switch (cmd)
-		{
-		case eCmd_Diff:
-		{
-			CFileDiffDlg dlg;
-			dlg.SetDiff(
-				nullptr,
-				selectedRefs[0].c_str(),
-				selectedRefs[1].c_str());
-			dlg.DoModal();
-		}
-		break;
-		case eCmd_UnifiedDiff:
-			CAppUtils::StartShowUnifiedDiff(GetSafeHwnd(), CTGitPath(), selectedRefs.at(0).c_str(), CTGitPath(), selectedRefs.at(1).c_str(), !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
-			break;
-		case eCmd_ViewLog:
-		{
-			CString sCmd = L"/command:log";
-			sCmd += std::format(L" /path:\"{}\" ", GitCall::m_CurrentDirStorage.native()).c_str();
-			sCmd += std::format(L" /endrev:{}", str::EscapeCmdValue(selectedRefs.at(0))).c_str();
-			TortoiseProc::RunTortoiseGitProc(sCmd);
-		}
-		break;
-		case eCmd_ViewLogRange:
-		{
-			CString sCmd;
-			sCmd.Format(L"/command:log /path:\"%s\" /range:%s", GitCall::m_CurrentDirStorage.c_str(), str::EscapeCmdValue(GetTwoSelectedRefs(selectedRefs, m_sLastSelected, L"..")).GetString());
-			TortoiseProc::RunTortoiseGitProc(sCmd);
-		}
-		break;
-		case eCmd_ViewLogRangeReachableFromOnlyOne:
-		{
-			CString sCmd;
-			sCmd.Format(L"/command:log /path:\"%s\" /range:%s", GitCall::m_CurrentDirStorage.c_str(), str::EscapeCmdValue(GetTwoSelectedRefs(selectedRefs, m_sLastSelected, L"...")).GetString());
-			TortoiseProc::RunTortoiseGitProc(sCmd);
-		}
-		break;
-		case eCmd_RepoBrowser:
-			TortoiseProc::RunTortoiseGitProc(std::format(L"/command:repobrowser /path:\"{}\" /rev:{}", GitCall::m_CurrentDirStorage, str::EscapeCmdValue(selectedRefs[0])).c_str());
-			break;
-		case eCmd_Copy:
-			CopySelectionToClipboard();
-			break;
-		case eCmd_DiffWC:
-		{
-			CString sCmd = std::format(L"/command:showcompare /path:\"{}\" /revision1:{} /revision2:{}", GitCall::m_CurrentDirStorage, str::EscapeCmdValue(selectedRefs[0]), GitRev::GetWorkingCopyRef()).c_str();
-			if (!!(GetAsyncKeyState(VK_SHIFT) & 0x8000))
-				sCmd += L" /alternative";
+            popup.AppendMenuIcon(eCmd_Copy, IDS_SCIEDIT_COPY, IDI_COPYCLIP);
+        }
 
-			TortoiseProc::RunTortoiseGitProc(sCmd);
-		}
-			break;
+        int cmd = popup.TrackPopupMenu(TPM_RETURNCMD | TPM_LEFTALIGN | TPM_NONOTIFY, point.x, point.y, this);
+        switch (cmd) {
+        case eCmd_Diff: {
+            CFileDiffDlg dlg;
+            dlg.SetDiff({}, selectedRefs[0].c_str(), selectedRefs[1].c_str());
+            dlg.DoModal();
+        }
+        break;
+        case eCmd_UnifiedDiff:
+            CAppUtils::StartShowUnifiedDiff(GetSafeHwnd(), CTGitPath(), selectedRefs.at(0).c_str(), CTGitPath(), selectedRefs.at(1).c_str(),
+                                            !!(GetAsyncKeyState(VK_SHIFT) & 0x8000));
+            break;
+        case eCmd_ViewLog: {
+            CString sCmd = L"/command:log";
+            sCmd += std::format(L" /path:\"{}\" ", GitCall::m_CurrentDirStorage.native()).c_str();
+            sCmd += std::format(L" /endrev:{}", str::EscapeCmdValue(selectedRefs.at(0))).c_str();
+            TortoiseProc::RunTortoiseGitProc(sCmd);
+        }
+        break;
+        case eCmd_ViewLogRange: {
+            CString sCmd;
+            sCmd.Format(L"/command:log /path:\"%s\" /range:%s", GitCall::m_CurrentDirStorage.c_str(),
+                        str::EscapeCmdValue(GetTwoSelectedRefs(selectedRefs, m_sLastSelected, L"..")).GetString());
+            TortoiseProc::RunTortoiseGitProc(sCmd);
+        }
+        break;
+        case eCmd_ViewLogRangeReachableFromOnlyOne: {
+            CString sCmd;
+            sCmd.Format(L"/command:log /path:\"%s\" /range:%s", GitCall::m_CurrentDirStorage.c_str(),
+                        str::EscapeCmdValue(GetTwoSelectedRefs(selectedRefs, m_sLastSelected, L"...")).GetString());
+            TortoiseProc::RunTortoiseGitProc(sCmd);
+        }
+        break;
+        case eCmd_RepoBrowser:
+            TortoiseProc::RunTortoiseGitProc(std::format(L"/command:repobrowser /path:\"{}\" /rev:{}", GitCall::m_CurrentDirStorage,
+                                                         str::EscapeCmdValue(selectedRefs[0])).c_str());
+            break;
+        case eCmd_Copy:
+            CopySelectionToClipboard();
+            break;
+        case eCmd_DiffWC: {
+            CString sCmd = std::format(L"/command:showcompare /path:\"{}\" /revision1:{} /revision2:{}", GitCall::m_CurrentDirStorage,
+                                       str::EscapeCmdValue(selectedRefs[0]), GitRev::GetWorkingCopyRef()).c_str();
+            if (!!(GetAsyncKeyState(VK_SHIFT) & 0x8000))
+                sCmd += L" /alternative";
 
-		default:
-			break;
-		}
-	}
+            TortoiseProc::RunTortoiseGitProc(sCmd);
+        }
+        break;
+
+        default:
+            break;
+        }
+    }
 }
 
-void CCommitIsOnRefsDlg::OnItemChangedListRefs(NMHDR* pNMHDR, LRESULT* pResult)
-{
-	LPNMLISTVIEW pNMListView = reinterpret_cast<LPNMLISTVIEW>(pNMHDR);
-	*pResult = 0;
 
-	if (pNMListView->iItem >= 0 && m_RefList.size() > static_cast<size_t>(pNMListView->iItem) && (pNMListView->uNewState & LVIS_SELECTED))
-		m_sLastSelected = m_RefList[pNMListView->iItem].c_str();
+void CCommitIsOnRefsDlg::OnItemChangedListRefs(NMHDR* pNMHDR, LRESULT* pResult) {
+    LPNMLISTVIEW pNMListView = reinterpret_cast<LPNMLISTVIEW>(pNMHDR);
+    *pResult = 0;
+
+    if (pNMListView->iItem >= 0 && m_RefList.size() > static_cast<size_t>(pNMListView->iItem) && (pNMListView->uNewState & LVIS_SELECTED))
+        m_sLastSelected = m_RefList[pNMListView->iItem].c_str();
 }
 
-void CCommitIsOnRefsDlg::OnNMDblClickListRefs(NMHDR* pNMHDR, LRESULT* pResult)
-{
-	*pResult = 0;
 
-	LPNMLISTVIEW pNMListView = reinterpret_cast<LPNMLISTVIEW>(pNMHDR);
-	if (m_bNonModalParentHWND && pNMListView->iItem >= 0 && m_RefList.size() > static_cast<size_t>(pNMListView->iItem))
-	{
-		if (::SendMessage(m_bNonModalParentHWND, CGitLogListBase::m_ScrollToRef, reinterpret_cast<WPARAM>(&m_RefList[pNMListView->iItem]), 0) != 0)
-			FlashWindowEx(FLASHW_ALL, 2, 100);
-	}
+void CCommitIsOnRefsDlg::OnNMDblClickListRefs(NMHDR* pNMHDR, LRESULT* pResult) {
+    *pResult = 0;
+
+    LPNMLISTVIEW pNMListView = reinterpret_cast<LPNMLISTVIEW>(pNMHDR);
+    if (m_bNonModalParentHWND && pNMListView->iItem >= 0 && m_RefList.size() > static_cast<size_t>(pNMListView->iItem)) {
+        if (::SendMessage(m_bNonModalParentHWND, GitLogList::CGitLogListBase::m_ScrollToRef, reinterpret_cast<WPARAM>(&m_RefList[pNMListView->iItem]), 0) != 0)
+            FlashWindowEx(FLASHW_ALL, 2, 100);
+    }
 }
 
-CString CCommitIsOnRefsDlg::GetTwoSelectedRefs(const std::vector<std::wstring>& selectedRefs, const CString& lastSelected, const CString& separator)
-{
-	ASSERT(selectedRefs.size() == 2);
 
-	if (selectedRefs.at(0) == tgit::str::StringView(lastSelected))
-		return TGitH::StripRefName(selectedRefs.at(1).c_str()) + separator + TGitH::StripRefName(lastSelected);
-	else
-		return TGitH::StripRefName(selectedRefs.at(0).c_str()) + separator + TGitH::StripRefName(lastSelected);
+CString CCommitIsOnRefsDlg::GetTwoSelectedRefs(const std::vector<std::wstring>& selectedRefs, const CString& lastSelected, const CString& separator) {
+    ASSERT(selectedRefs.size() == 2);
+
+    if (selectedRefs.at(0) == tgit::str::StringView(lastSelected))
+        return TGitH::StripRefName(selectedRefs.at(1).c_str()) + separator + TGitH::StripRefName(lastSelected);
+    else
+        return TGitH::StripRefName(selectedRefs.at(0).c_str()) + separator + TGitH::StripRefName(lastSelected);
 }
 
-void CCommitIsOnRefsDlg::StartGetRefsThread()
-{
-	if (InterlockedExchange(&m_bThreadRunning, TRUE))
-		return;
 
-	KillTimer(IDT_INPUT);
+void CCommitIsOnRefsDlg::StartGetRefsThread() {
+    if (InterlockedExchange(&m_bThreadRunning, TRUE))
+        return;
 
-	SetDlgItemText(IDC_STATIC_SUBJECT, L"");
-	m_tooltips.DelTool(IDC_STATIC_SUBJECT);
+    KillTimer(IDT_INPUT);
 
-	DialogEnableWindow(IDC_LOG, FALSE);
-	DialogEnableWindow(IDC_SELREF, FALSE);
-	DialogEnableWindow(IDC_FILTER, FALSE);
+    SetDlgItemText(IDC_STATIC_SUBJECT, L"");
+    m_tooltips.DelTool(IDC_STATIC_SUBJECT);
 
-	m_RefList.clear();
-	m_cRefList.ShowText(CString(MAKEINTRESOURCE(IDS_STATUSLIST_BUSYMSG)));
-	m_cRefList.DeleteAllItems();
-	RefreshCursor();
+    DialogEnableWindow(IDC_LOG, FALSE);
+    DialogEnableWindow(IDC_SELREF, FALSE);
+    DialogEnableWindow(IDC_FILTER, FALSE);
 
-	m_cRevEdit.GetWindowText(m_Rev);
+    m_RefList.clear();
+    m_cRefList.ShowText(CString(MAKEINTRESOURCE(IDS_STATUSLIST_BUSYMSG)));
+    m_cRefList.DeleteAllItems();
+    RefreshCursor();
 
-	if (!AfxBeginThread(GetRefsThreadEntry, this))
-	{
-		InterlockedExchange(&m_bThreadRunning, FALSE);
-		CMessageBox::Show(GetSafeHwnd(), IDS_ERR_THREADSTARTFAILED, IDS_APPNAME, MB_OK | MB_ICONERROR);
-	}
+    m_cRevEdit.GetWindowText(m_Rev);
+
+    if (!AfxBeginThread(GetRefsThreadEntry, this)) {
+        InterlockedExchange(&m_bThreadRunning, FALSE);
+        CMessageBox::Show(GetSafeHwnd(), IDS_ERR_THREADSTARTFAILED, IDS_APPNAME, MB_OK | MB_ICONERROR);
+    }
 }
 
-UINT CCommitIsOnRefsDlg::GetRefsThreadEntry(LPVOID pVoid)
-{
-	return static_cast<CCommitIsOnRefsDlg*>(pVoid)->GetRefsThread();
+
+UINT CCommitIsOnRefsDlg::GetRefsThreadEntry(LPVOID pVoid) {
+    return static_cast<CCommitIsOnRefsDlg*>(pVoid)->GetRefsThread();
 }
 
-UINT CCommitIsOnRefsDlg::GetRefsThread()
-{
-	if (!m_bRefsLoaded)
-	{
-		m_cRevEdit.RemoveSearchAll();
-		std::vector<std::wstring> refs;
-		g_Git.GetRefList(refs);
-		for (const auto& ref : refs)
-			m_cRevEdit.AddSearchString(ref.c_str());
-		m_bRefsLoaded = true;
-	}
 
-	if (m_Rev.IsEmpty() || m_gitrev.GetCommit(m_Rev))
-	{
-		std::ignore = SendMessage(WM_GETTINGREFSFINISHED);
+UINT CCommitIsOnRefsDlg::GetRefsThread() {
+    if (!m_bRefsLoaded) {
+        m_cRevEdit.RemoveSearchAll();
+        std::vector<std::wstring> refs;
+        g_Git.GetRefList(refs);
+        for (const auto& ref : refs)
+            m_cRevEdit.AddSearchString(ref.c_str());
+        m_bRefsLoaded = true;
+    }
 
-		InterlockedExchange(&m_bThreadRunning, FALSE);
-		return 0;
-	}
-	m_gitrev.ApplyMailmap();
+    if (m_Rev.IsEmpty() || m_gitrev.GetCommit(m_Rev)) {
+        std::ignore = SendMessage(WM_GETTINGREFSFINISHED);
 
-	if (g_Git.GetRefsCommitIsOn(m_RefList, m_gitrev.m_CommitHash, true, true, TGitH::BRANCH_ALL))
-	{
-		MessageBox(g_Git.GetGitLastErr(L"Could not get all refs."), L"TortoiseGit", MB_ICONERROR);
-		return 0;
-	}
-	std::ignore = SendMessage(WM_GETTINGREFSFINISHED);
+        InterlockedExchange(&m_bThreadRunning, FALSE);
+        return 0;
+    }
+    m_gitrev.ApplyMailmap();
 
-	InterlockedExchange(&m_bThreadRunning, FALSE);
-	return 0;
+    if (g_Git.GetRefsCommitIsOn(m_RefList, m_gitrev.m_CommitHash, true, true, TGitH::BRANCH_ALL)) {
+        MessageBox(g_Git.GetGitLastErr(L"Could not get all refs."), L"TortoiseGit", MB_ICONERROR);
+        return 0;
+    }
+    std::ignore = SendMessage(WM_GETTINGREFSFINISHED);
+
+    InterlockedExchange(&m_bThreadRunning, FALSE);
+    return 0;
 }
 
-BOOL CCommitIsOnRefsDlg::OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message)
-{
-	if (pWnd != &m_cRefList)
-		return CResizableStandAloneDialog::OnSetCursor(pWnd, nHitTest, message);
-	if (!m_bThreadRunning)
-	{
-		HCURSOR hCur = LoadCursor(nullptr, IDC_ARROW);
-		SetCursor(hCur);
-		return CResizableStandAloneDialog::OnSetCursor(pWnd, nHitTest, message);
-	}
-	HCURSOR hCur = LoadCursor(nullptr, IDC_WAIT);
-	SetCursor(hCur);
-	return TRUE;
+
+BOOL CCommitIsOnRefsDlg::OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message) {
+    if (pWnd != &m_cRefList)
+        return CResizableStandAloneDialog::OnSetCursor(pWnd, nHitTest, message);
+    if (!m_bThreadRunning) {
+        HCURSOR hCur = LoadCursor(nullptr, IDC_ARROW);
+        SetCursor(hCur);
+        return CResizableStandAloneDialog::OnSetCursor(pWnd, nHitTest, message);
+    }
+    HCURSOR hCur = LoadCursor(nullptr, IDC_WAIT);
+    SetCursor(hCur);
+    return TRUE;
 }
 
-LRESULT CCommitIsOnRefsDlg::OnGettingRefsFinished(WPARAM, LPARAM)
-{
-	DialogEnableWindow(IDC_SELREF, TRUE);
 
-	if (m_Rev.IsEmpty())
-	{
-		m_cRefList.ShowText(L"");
-		InvalidateRect(nullptr);
-		RefreshCursor();
-		return 0;
-	}
+LRESULT CCommitIsOnRefsDlg::OnGettingRefsFinished(WPARAM, LPARAM) {
+    DialogEnableWindow(IDC_SELREF, TRUE);
 
-	if (!m_gitrev.GetLastErr().IsEmpty())
-	{
-		CString msg;
-		msg.Format(IDS_PROC_REFINVALID, m_Rev);
-		m_cRefList.ShowText(msg + L'\n' + m_gitrev.GetLastErr());
+    if (m_Rev.IsEmpty()) {
+        m_cRefList.ShowText(L"");
+        InvalidateRect(nullptr);
+        RefreshCursor();
+        return 0;
+    }
 
-		InvalidateRect(nullptr);
-		RefreshCursor();
-		return 0;
-	}
+    if (!m_gitrev.GetLastErr().IsEmpty()) {
+        CString msg;
+        msg.Format(IDS_PROC_REFINVALID, m_Rev);
+        m_cRefList.ShowText(msg + L'\n' + m_gitrev.GetLastErr());
 
-	DialogEnableWindow(IDC_LOG, TRUE);
-	DialogEnableWindow(IDC_FILTER, TRUE);
-	SetDlgItemText(IDC_STATIC_SUBJECT, CString(m_gitrev.m_CommitHash.ToString(g_Git.GetShortHASHLength()).c_str()) + L": " + m_gitrev.GetSubject());
-	if (!m_gitrev.m_CommitHash.IsEmpty())
-		m_tooltips.AddTool(IDC_STATIC_SUBJECT, CLoglistUtils::FormatDateAndTime(m_gitrev.GetAuthorDate(), DATE_SHORTDATE) + L"  " + m_gitrev.GetAuthorName());
+        InvalidateRect(nullptr);
+        RefreshCursor();
+        return 0;
+    }
 
-	AddToList();
+    DialogEnableWindow(IDC_LOG, TRUE);
+    DialogEnableWindow(IDC_FILTER, TRUE);
+    SetDlgItemText(IDC_STATIC_SUBJECT, CString(m_gitrev.m_CommitHash.ToString(g_Git.GetShortHASHLength()).c_str()) + L": " + m_gitrev.GetSubject());
+    if (!m_gitrev.m_CommitHash.IsEmpty())
+        m_tooltips.AddTool(IDC_STATIC_SUBJECT, CLoglistUtils::FormatDateAndTime(m_gitrev.GetAuthorDate(), DATE_SHORTDATE) + L"  " + m_gitrev.GetAuthorName());
 
-	InvalidateRect(nullptr);
-	RefreshCursor();
-	return 0;
+    AddToList();
+
+    InvalidateRect(nullptr);
+    RefreshCursor();
+    return 0;
 }
 
-BOOL CCommitIsOnRefsDlg::PreTranslateMessage(MSG* pMsg)
-{
-	if (pMsg->message == WM_KEYDOWN)
-	{
-		switch (pMsg->wParam)
-		{
-		case 'A':
-		{
-			if (GetFocus() != GetDlgItem(IDC_LIST_REF_LEAFS))
-				break;
-			if (GetAsyncKeyState(VK_CONTROL) & 0x8000)
-			{
-				// select all entries
-				for (int i = 0; i < m_cRefList.GetItemCount(); ++i)
-					m_cRefList.SetItemState(i, LVIS_SELECTED, LVIS_SELECTED);
-				return TRUE;
-			}
-		}
-		break;
-		case 'C':
-		case VK_INSERT:
-		{
-			if (GetFocus() != GetDlgItem(IDC_LIST_REF_LEAFS))
-				break;
-			if (GetAsyncKeyState(VK_CONTROL) & 0x8000)
-			{
-				CopySelectionToClipboard();
-				return TRUE;
-			}
-		}
-		break;
-		case VK_F5:
-		{
-			m_bRefsLoaded = false;
-			OnTimer(IDT_INPUT);
-		}
-		break;
-		case VK_ESCAPE:
-			if (GetFocus() == GetDlgItem(IDC_FILTER) && m_cFilter.GetWindowTextLength())
-			{
-				m_cFilter.SetWindowText(L"");
-				OnTimer(IDT_FILTER);
-				return TRUE;
-			}
-		default:
-			break;
-		}
-	}
-	return __super::PreTranslateMessage(pMsg);
+
+BOOL CCommitIsOnRefsDlg::PreTranslateMessage(MSG* pMsg) {
+    if (pMsg->message == WM_KEYDOWN) {
+        switch (pMsg->wParam) {
+        case 'A': {
+            if (GetFocus() != GetDlgItem(IDC_LIST_REF_LEAFS))
+                break;
+            if (GetAsyncKeyState(VK_CONTROL) & 0x8000) {
+                // select all entries
+                for (int i = 0; i < m_cRefList.GetItemCount(); ++i)
+                    m_cRefList.SetItemState(i, LVIS_SELECTED, LVIS_SELECTED);
+                return TRUE;
+            }
+        }
+        break;
+        case 'C':
+        case VK_INSERT: {
+            if (GetFocus() != GetDlgItem(IDC_LIST_REF_LEAFS))
+                break;
+            if (GetAsyncKeyState(VK_CONTROL) & 0x8000) {
+                CopySelectionToClipboard();
+                return TRUE;
+            }
+        }
+        break;
+        case VK_F5: {
+            m_bRefsLoaded = false;
+            OnTimer(IDT_INPUT);
+        }
+        break;
+        case VK_ESCAPE:
+            if (GetFocus() == GetDlgItem(IDC_FILTER) && m_cFilter.GetWindowTextLength()) {
+                m_cFilter.SetWindowText(L"");
+                OnTimer(IDT_FILTER);
+                return TRUE;
+            }
+        default:
+            break;
+        }
+    }
+    return __super::PreTranslateMessage(pMsg);
 }
 
-void CCommitIsOnRefsDlg::CopySelectionToClipboard()
-{
-	// copy all selected paths to the clipboard
-	POSITION pos = m_cRefList.GetFirstSelectedItemPosition();
-	int index;
-	CString sTextForClipboard;
-	while ((index = m_cRefList.GetNextSelectedItem(pos)) >= 0)
-	{
-		sTextForClipboard += m_cRefList.GetItemText(index, 0);
-		sTextForClipboard += L"\r\n";
-	}
-	wil::SetClipboardText(sTextForClipboard);
+
+void CCommitIsOnRefsDlg::CopySelectionToClipboard() {
+    // copy all selected paths to the clipboard
+    POSITION pos = m_cRefList.GetFirstSelectedItemPosition();
+    int index;
+    CString sTextForClipboard;
+    while ((index = m_cRefList.GetNextSelectedItem(pos)) >= 0) {
+        sTextForClipboard += m_cRefList.GetItemText(index, 0);
+        sTextForClipboard += L"\r\n";
+    }
+    wil::SetClipboardText(sTextForClipboard);
 }

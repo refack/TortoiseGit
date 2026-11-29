@@ -1,20 +1,20 @@
 module;
 #include "stdafx.h"
-#include <libtgit/sanity.h>	// SCOPE_EXIT
-
-import GitDiff;
 #include "ProtoModules/IgnoreDlg.h"
 #include "ProtoModules/DeleteConflictDlg.h"
 #include "ProtoModules/SubmoduleResolveConflictDlg.h"
-
-
+#include <libtgit/sanity.h>	// SCOPE_EXIT
 export module AppUtils.WorkingTree;
+
+
 import tgit;
 import TortoiseProc;
 import AppUtils.Launch;
 import TGitMessageBox;
-import Registry;
 import AppUtils.Conflicts;	// GetConflictTitles, for ConflictEdit's merge-tool titles
+import GitDiff;
+
+using namespace tgit;
 
 /**
  * \ingroup TortoiseProc
@@ -101,7 +101,7 @@ bool OpenIgnoreFile(const HWND hWnd, CIgnoreFile &file, const CString& filename)
 
 bool IgnoreFile(const HWND hWnd, const CTGitPathList& path, const bool IsMask)
 {
-	CIgnoreDlg ignoreDlg(GetParentCWnd(hWnd));
+	CIgnoreDlg ignoreDlg(TortoiseProc::GetParentCWnd(hWnd));
 	if (ignoreDlg.DoModal() == IDOK)
 	{
 		CString ignorefile = (GitCall::m_CurrentDirStorage / L"").c_str();
@@ -330,7 +330,7 @@ bool ConflictEdit(HWND hWnd, CTGitPath& path, bool bAlternativeTool = false, boo
 		else
 			return FALSE;
 
-		CSubmoduleResolveConflictDlg resolveSubmoduleConflictDialog(GetParentCWnd(hWnd));
+		CSubmoduleResolveConflictDlg resolveSubmoduleConflictDialog(TortoiseProc::GetParentCWnd(hWnd));
 		resolveSubmoduleConflictDialog.SetDiff(merge.GetGitPathString().c_str(), isRebase, baseTitle, mineTitle, theirsTitle, baseHash, baseSubject, baseOK, localHash, mineSubject, mineOK, changeTypeMine, remoteHash, theirsSubject, theirsOK, changeTypeTheirs);
 		resolveSubmoduleConflictDialog.DoModal();
 		if (resolveSubmoduleConflictDialog.m_bResolved && resolveMsgHwnd)
@@ -398,7 +398,7 @@ bool ConflictEdit(HWND hWnd, CTGitPath& path, bool bAlternativeTool = false, boo
 				::DeleteFile(base.GetWinPathString().c_str());
 		};
 
-		CDeleteConflictDlg dlg(GetParentCWnd(hWnd));
+		CDeleteConflictDlg dlg(TortoiseProc::GetParentCWnd(hWnd));
 		if (!isRebase)
 		{
 			DescribeConflictFile(!localHash.IsEmpty(), !baseHash.IsEmpty(), dlg.m_LocalStatus);

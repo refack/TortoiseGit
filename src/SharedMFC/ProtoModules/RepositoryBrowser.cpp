@@ -34,12 +34,12 @@ import DragDrop;
 import TGitDataObject;
 import TempFiles;	// TempFiles::GetTempFilePath
 import LogDataVector;
-
 import LogDlg;			// CLogDlg
 import GitDiff;
 
 #include "RepositoryBrowser.h"
 #include "Utils/SysImageList.h"
+import ColumnManager;
 
 
 #define OVERLAY_EXTERNAL	1
@@ -201,8 +201,14 @@ BOOL CRepositoryBrowser::OnInitDialog()
 		CRepositoryBrowser::s_bSortLogical = !CRegDWORD(L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer\\NoStrCmpLogical", 0, false, HKEY_LOCAL_MACHINE);
 
 	const int columnWidth = CDPIAware::Instance().ScaleX(GetSafeHwnd(), 100);
-	const ColumnDefinition columns[] = {
-		{ eCol_Name, IDS_STATUSLIST_COLFILENAME, true, true, CDPIAware::Instance().ScaleX(GetSafeHwnd(), 150) },
+	const auto columns = std::array<ColumnDefinition,3>{
+		ColumnDefinition{
+			.localId = eCol_Name,
+			.title = IDS_STATUSLIST_COLFILENAME,
+			.visibleByDefault = true,
+			.available = true,
+			.defaultWidth = CDPIAware::Instance().ScaleX(GetSafeHwnd(), 150)
+		},
 		{ eCol_Extension, IDS_STATUSLIST_COLEXT, true, true, columnWidth },
 		{ eCol_FileSize, IDS_LOG_SIZE, true, true, columnWidth },
 	};
@@ -476,7 +482,7 @@ int CRepositoryBrowser::ReadTree(CShadowFilesTree* treeroot, const CString& root
 	}
 
 	wil::unique_git_object object;
-	if (git_object_lookup(object.put(), repository.get(), hash, GIT_OBJECT_ANY) < 0)
+	if (git_object_lookup(object.put(), repository.get(), hash, git_object_t::GIT_OBJECT_ANY) < 0)
 	{
 		MessageBox(TGitH::GetLibGit2LastErr(L"Could not lookup object."), L"TortoiseGit", MB_ICONERROR);
 		return -1;
@@ -489,7 +495,7 @@ int CRepositoryBrowser::ReadTree(CShadowFilesTree* treeroot, const CString& root
 	};
 
 	wil::unique_git_tree tree;
-	if (git_object_type(object.get()) == GIT_OBJECT_COMMIT)
+	if (git_object_type(object.get()) == git_object_t::GIT_OBJECT_COMMIT)
 	{
 		// the object is known to be a commit: ownership moves over as it did in CAutoCommit(CAutoObject&&)
 		const wil::unique_git_commit commit{ reinterpret_cast<git_commit*>(object.release()) };
@@ -499,7 +505,7 @@ int CRepositoryBrowser::ReadTree(CShadowFilesTree* treeroot, const CString& root
 			return -1;
 		}
 	}
-	else if (git_object_type(object.get()) == GIT_OBJECT_TREE)
+	else if (git_object_type(object.get()) == git_object_t::GIT_OBJECT_TREE)
 		takeTree(tree, std::move(object));
 	else
 	{
@@ -515,7 +521,7 @@ int CRepositoryBrowser::ReadTree(CShadowFilesTree* treeroot, const CString& root
 			MessageBox(TGitH::GetLibGit2LastErr(L"Could not lookup path."), L"TortoiseGit", MB_ICONERROR);
 			return -1;
 		}
-		if (git_tree_entry_type(treeEntry.get()) != GIT_OBJECT_TREE)
+		if (git_tree_entry_type(treeEntry.get()) != git_object_t::GIT_OBJECT_TREE)
 		{
 			MessageBox(TGitH::GetLibGit2LastErr(L"Could not lookup path."), L"TortoiseGit", MB_ICONERROR);
 			return -1;
@@ -609,7 +615,7 @@ void CRepositoryBrowser::FillListCtrlForShadowTree(CShadowFilesTree* pTree)
 		m_RepoList.SetItemData(indexItem, reinterpret_cast<DWORD_PTR>(&itShadowTree.second));
 		if (!itShadowTree.second.m_bFolder && !itShadowTree.second.m_bSubmodule)
 		{
-			CString temp = str::to_path(itShadowTree->second.m_sName).extension().c_str();
+			CString temp = str::to_path(itShadowTree.second.m_sName).extension().c_str();
 			m_RepoList.SetItemText(indexItem, eCol_Extension, temp);
 
 			StrFormatByteSize64(itShadowTree.second.m_iSize, CStrBuf(temp, 20), 20);
@@ -656,11 +662,11 @@ void CRepositoryBrowser::UpdateInfoLabel()
 			if (pTree != nullptr)
 			{
 				size_t files = 0, submodules = 0;
-				for (auto itShadowTree = pTree->m_ShadowTree.cbegin(); itShadowTree != pTree->m_ShadowTree.cend(); ++itShadowTree)
+				for (auto val : pTree->m_ShadowTree | std::views::values)
 				{
-					if (!itShadowTree.second.m_bFolder && !itShadowTree.second.m_bSubmodule)
+					if (!val.m_bFolder && !val.m_bSubmodule)
 						++files;
-					if (itShadowTree.second.m_bSubmodule)
+					if (val.m_bSubmodule)
 						++submodules;
 				}
 				temp.FormatMessage(IDS_REPOBROWSE_INFO, pTree->m_sName, files, submodules, pTree->m_ShadowTree.size() - files - submodules, pTree->m_ShadowTree.size());
@@ -864,8 +870,7 @@ void CRepositoryBrowser::ShowContextMenu(CPoint point, TShadowFilesTreeList &sel
 	case eCmd_Revert:
 		{
 			int count = 0;
-			for (auto itShadowTree = selectedLeafs.cbegin(); itShadowTree != selectedLeafs.cend(); ++itShadowTree)
-			{
+			for (const auto itShadowTree : selectedLeafs) {
 				if (RevertItemToVersion(itShadowTree->GetFullName()))
 					++count;
 				else
@@ -879,14 +884,9 @@ void CRepositoryBrowser::ShowContextMenu(CPoint point, TShadowFilesTreeList &sel
 	case eCmd_SaveAs:
 		FileSaveAs(selectedLeafs.at(0)->GetFullName());
 		break;
-	case eCmd_CopyPath:
-		{
-			CString sClipboard;
-			for (auto itShadowTree = selectedLeafs.cbegin(); itShadowTree != selectedLeafs.cend(); ++itShadowTree)
-			{
-				sClipboard += itShadowTree->m_sName + L"\r\n";
-			}
-			wil::SetClipboardText(sClipboard);
+	case eCmd_CopyPath: {
+			CString sClipboard_ranged = selectedLeafs | std::views::transform(&CShadowFilesTree::m_sName) | std::views::join_with(L"\r\n"_zv) | std::ranges::to<CString>();
+			wil::SetClipboardText(sClipboard_ranged);
 		}
 		break;
 	case eCmd_CopyHash:
@@ -914,7 +914,7 @@ void CRepositoryBrowser::ShowContextMenu(CPoint point, TShadowFilesTreeList &sel
 				MessageBox(g_Git.GetGitLastErr(L"Could not get SHA-1 for \"" + m_sRevision + L"^{}\"."), L"TortoiseGit", MB_ICONERROR);
 				return;
 			}
-			CGitDiff::Diff(GetSafeHwnd(), &selectedFile, &savedFile, CString((currentHash.ToString()).c_str()), CString((m_sMarkForDiffVersion.ToString()).c_str()));
+			CGitDiff::Diff(GetSafeHwnd(), selectedFile, savedFile, currentHash.ToString().c_str(), m_sMarkForDiffVersion.ToString().c_str());
 		}
 		break;
 	}
@@ -1243,11 +1243,11 @@ void CRepositoryBrowser::FileSaveAs(const CString path)
 	}
 
 	CString filename;
-	filename.Format(L"%s\\%s-%s%s", g_Git.CombinePath(gitPath.GetContainingDirectory()), gitPath.GetBaseFilename().c_str(), (hash.ToString(g_Git.GetShortHASHLength())).c_str(), gitPath.GetFileExtension().c_str());
+	filename.Format(L"%s\\%s-%s%s", g_Git.CombinePath(gitPath.GetContainingDirectory()).c_str(), gitPath.GetBaseFilename().c_str(), hash.ToString(g_Git.GetShortHASHLength()).c_str(), gitPath.GetFileExtension().c_str());
 	if (!ConfigureGitExe::FileOpenSave(filename, nullptr, 0, 0, false, GetSafeHwnd()))
 		return;
 
-	if (g_Git.GetOneFile(m_sRevision, gitPath, filename))
+	if (g_Git.GetOneFile(m_sRevision, gitPath.GetStdPath(), filename))
 	{
 		CString out;
 		out.FormatMessage(IDS_STATUSLIST_CHECKOUTFILEFAILED, gitPath.GetGitPathString().c_str(), m_sRevision, filename);
@@ -1299,7 +1299,7 @@ void CRepositoryBrowser::OpenFile(const CString path, eOpenType mode, bool isSub
 		CStringA commitInfo = "Subproject commit " + CUnicodeUtils::GetUTF8<CStringA>(itemHash.ToString());
 		submoduleCommit.Write(commitInfo, commitInfo.GetLength());
 	}
-	else if (g_Git.GetOneFile(m_sRevision, gitPath, file))
+	else if (g_Git.GetOneFile(m_sRevision, gitPath.GetStdPath(), file))
 	{
 		CString out;
 		out.FormatMessage(IDS_STATUSLIST_CHECKOUTFILEFAILED, gitPath.GetGitPathString().c_str(), m_sRevision, file);
@@ -1388,23 +1388,23 @@ void CRepositoryBrowser::OnLvnBegindragRepolist(NMHDR* pNMHDR, LRESULT* pResult)
 	BeginDrag(m_RepoList, toExport, pTree->GetFullName(), pNMLV->ptAction);
 }
 
+
 void CRepositoryBrowser::RecursivelyAdd(CTGitPathList& toExport, CShadowFilesTree* pTree)
 {
 	if (!pTree->m_bLoaded)
 		ReadTree(pTree, pTree->GetFullName(), true);
 
-	for (auto itShadowTree = pTree->m_ShadowTree.begin(); itShadowTree != pTree->m_ShadowTree.end(); ++itShadowTree)
-	{
-		if (itShadowTree.second.m_bFolder)
-		{
-			RecursivelyAdd(toExport, &itShadowTree.second);
+	for (auto& itShadowTree : pTree->m_ShadowTree | std::views::values) {
+		if (itShadowTree.m_bFolder) {
+			RecursivelyAdd(toExport, &itShadowTree);
 			continue;
 		}
 		CTGitPath path;
-		path.SetFromGit(tgit::str::StringView(itShadowTree.second.GetFullName()), itShadowTree.second.m_bSubmodule);
+		path.SetFromGit(tgit::str::StringView(itShadowTree.GetFullName()), itShadowTree.m_bSubmodule);
 		toExport.AddPath(path);
 	}
 }
+
 
 void CRepositoryBrowser::OnTvnBegindragRepotree(NMHDR* pNMHDR, LRESULT* pResult)
 {
